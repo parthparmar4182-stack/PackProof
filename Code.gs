@@ -1,0 +1,1638 @@
+/****************************************************************************
+ *  PACKPROOF v3  —  Code.gs   (Dermatouch · Cloud Wellness)
+ *
+ *  Is file me pura server hai:
+ *   - Users (admin / packer), PIN login, signed session tokens
+ *   - Storage targets: kai Drive folder / dusre Google account (Relay) —
+ *     ek bhar jaye to apne-aap agle par switch (auto failover)
+ *   - Doc number ko hamesha ek hi format me rakhna (DOC-PI-1234)
+ *   - Order Google Sheet se Party Name / Product / SKU / Qty lookup
+ *   - Fast upload (folder-id cache, idempotent retry, kam Drive calls)
+ *   - Upload log sheet, manifest log sheet, dashboard, lookup, PDF, reconcile
+ *
+ *  Deploy:  Deploy > New deployment > Web app
+ *           Execute as: Me      Who has access: Anyone
+ ****************************************************************************/
+
+var APP_VERSION = '3.4.0';
+// All PackProof photos go into this Drive folder (manifests in its "Courier Manifests" subfolder).
+var DEFAULT_FOLDER_ID = '1G_JU-uXmXW0j4--Y4lpvQj0QuE2a7S3H';
+var OLD_FOLDER_ID = '1BYUgAle1KvALY7P1Puw_oaW1u1yjhS-Y';
+var DEFAULT_MANIFEST_FOLDER_ID = '1lYBPLSyTCgCdHoZhU6T2AUS6Kqk3H8wV';
+var DEFAULT_ORDER_SHEET_ID = '1Pz10Hhzkq4PMxvW58x1XHJGuXyXAJeWqs4mvU5Kg3rY';
+var DEFAULT_DOC_PREFIX = 'DOC-PI-';
+var TOKEN_DAYS = 365; // phones stay signed in (revoke = regenerate the user's link)
+
+/* ---------------------------------------------------------------------
+ *  The app UI is hosted on Netlify (GitHub). This script is the API.
+ *  The Netlify app sends: POST {fn, args} as text/plain  ->  JSON reply.
+ * --------------------------------------------------------------------- */
+function doGet(e) {
+  if (e && e.parameter && e.parameter.ping) return json_({ ok: true, app: 'PackProof API', version: APP_VERSION });
+  return ContentService.createTextOutput('PackProof API v' + APP_VERSION + ' is running. Open the app from your Netlify link.');
+}
+function json_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+function apiMap_() {
+  return { getBoot: getBoot, setupFirstAdmin: setupFirstAdmin, loginByName: loginByName, login: login, whoami: whoami,
+    changeMyPin: changeMyPin, setMyAvatar: setMyAvatar, adminListUsers: adminListUsers, adminSaveUser: adminSaveUser,
+    adminDeleteUser: adminDeleteUser, uploadPhoto: uploadPhoto, deleteFile: deleteFile, getOrderInfo: getOrderInfo,
+    getOrderIndex: getOrderIndex, logDoc: logDoc, getLogSheetUrl: getLogSheetUrl, getHomeStats: getHomeStats,
+    getManifestLogSheetUrl: getManifestLogSheetUrl, getCourierList: getCourierList, addCourier: addCourier,
+    removeCourier: removeCourier, getMyManifests: getMyManifests, getDocFolderUrl: getDocFolderUrl, lookupOrder: lookupOrder,
+    getOrderImagesForPdf: getOrderImagesForPdf, listRecentOrders: listRecentOrders, checkDocsStatus: checkDocsStatus,
+    getDashboard: getDashboard, adminGetSettings: adminGetSettings, adminSaveSettings: adminSaveSettings,
+    adminTestOrderSheet: adminTestOrderSheet, adminAddTarget: adminAddTarget, adminSetTargetStatus: adminSetTargetStatus,
+    adminRemoveTarget: adminRemoveTarget, adminRepairDocFolders: adminRepairDocFolders, adminNewRelayKey: adminNewRelayKey,
+    adminInvite: adminInvite, redeemInvite: redeemInvite, getOverview: getOverview,
+    logReship: logReship, listReships: listReships, getReshipLogSheetUrl: getReshipLogSheetUrl };
+}
+function doPost(e) {
+  var out;
+  try {
+    var req = JSON.parse(e.postData.contents);
+    var fn = apiMap_()[req.fn];
+    out = fn ? fn.apply(null, req.args || []) : fail_('Unknown function: ' + req.fn);
+  } catch (err) { out = fail_((err && err.message) || String(err)); }
+  return json_(out);
+}
+
+/* =========================================================================
+ *  SMALL HELPERS
+ * ========================================================================= */
+function P_() { return PropertiesService.getScriptProperties(); }
+function C_() { return CacheService.getScriptCache(); }
+function getJSON_(k, fb) {
+  try { var r = P_().getProperty(k); return r ? JSON.parse(r) : fb; } catch (e) { return fb; }
+}
+function setJSON_(k, v) { P_().setProperty(k, JSON.stringify(v)); }
+function ok_(o) { o = o || {}; o.ok = true; return o; }
+function fail_(msg, code) { return { ok: false, error: String(msg || 'Error'), code: code || '' }; }
+function tz_() { return Session.getScriptTimeZone(); }
+function fmt_(d, f) { return Utilities.formatDate(d, tz_(), f); }
+function withLock_(ms, fn) {
+  var lock = LockService.getScriptLock();
+  try { lock.waitLock(ms || 15000); } catch (e) { throw new Error('Server busy, dobara try karo'); }
+  try { return fn(); } finally { try { lock.releaseLock(); } catch (e2) {} }
+}
+function AuthErr_(msg) { var e = new Error(msg); e.auth = true; return e; }
+
+// Wraps every client-callable function so it ALWAYS returns {ok,...} and
+// never throws to the browser (a thrown error used to show as a scary
+// generic "failure" with no message).
+function api_(token, needAdmin, fn) {
+  try {
+    var user = auth_(token, needAdmin);
+    return fn(user);
+  } catch (e) {
+    if (e && e.auth) return fail_(e.message, 'AUTH');
+    return fail_((e && e.message) || String(e));
+  }
+}
+
+/* =========================================================================
+ *  SETTINGS
+ * ========================================================================= */
+function settings_() {
+  var s = getJSON_('PP_SETTINGS', {}) || {};
+  if (!s.docPrefix) s.docPrefix = DEFAULT_DOC_PREFIX;
+  if (!s.orderSheetId) s.orderSheetId = DEFAULT_ORDER_SHEET_ID;
+  if (s.orderTab == null) s.orderTab = '';
+  if (s.statusTab == null) s.statusTab = '';
+  if (s.reshipFolderId == null) s.reshipFolderId = '';
+  if (s.reshipSheetId == null) s.reshipSheetId = '';
+  return s;
+}
+function publicSettings_() {
+  var s = settings_();
+  return { docPrefix: s.docPrefix, hasOrderSheet: !!s.orderSheetId, version: APP_VERSION, allowGallery: !!s.allowGallery };
+}
+
+/* =========================================================================
+ *  DOC NUMBER — one canonical format everywhere
+ *  "8138", "doc pi 8138", "DOC-PI8138", "DOCPI-8138", "pi-8138"  ->  DOC-PI-8138
+ *  (Same logic is mirrored in Index.html.)
+ * ========================================================================= */
+function canonDoc_(raw, prefix) {
+  prefix = (prefix || settings_().docPrefix || DEFAULT_DOC_PREFIX).toUpperCase();
+  var s = String(raw == null ? '' : raw).toUpperCase().replace(/\s+/g, '');
+  if (!s) return '';
+  var m = s.match(/^(.*?)(\d+)$/);
+  if (!m) return s.replace(/[^A-Z0-9-]/g, '');
+  var letters = m[1].replace(/[^A-Z]/g, '');
+  var digits = m[2].replace(/^0+(?=\d)/, '');
+  var pfxLetters = prefix.replace(/[^A-Z]/g, '');
+  if (!letters || letters === pfxLetters || pfxLetters.indexOf(letters) === 0 ||
+      (pfxLetters.length > letters.length && pfxLetters.slice(-letters.length) === letters)) {
+    return prefix + digits;
+  }
+  // A different series (e.g. DOC-SO-12): keep its letters, normalise hyphens.
+  var groups = m[1].split(/[^A-Z]+/).filter(String);
+  return groups.join('-') + '-' + digits;
+}
+function docRegex_(doc) {
+  var m = String(doc).match(/^(.*?)(\d+)$/);
+  if (!m) return '^\\s*' + String(doc).replace(/[^A-Z0-9]/gi, '') + '\\s*$';
+  var groups = m[1].split(/[^A-Z]+/i).filter(String);
+  return '^\\s*' + groups.join('[\\s-]*') + (groups.length ? '[\\s-]*' : '') + '0*' + m[2] + '\\s*$';
+}
+
+/* =========================================================================
+ *  USERS + LOGIN
+ * ========================================================================= */
+var AVATAR_COLORS_ = ['#1FA38A', '#E07A5F', '#3D5A80', '#8E6CCF', '#D4A017', '#C2185B', '#00838F', '#6D4C41', '#2E7D32', '#5C6BC0'];
+
+function users_() { return getJSON_('PP_USERS', []) || []; }
+function saveUsers_(list) { setJSON_('PP_USERS', list); }
+function publicUser_(u) {
+  return { id: u.id, name: u.name, gender: u.gender || 'm', role: u.role || 'packer', color: u.color, active: u.active !== false,
+    photo: P_().getProperty('PP_AV_' + u.id) || '' };
+}
+// Profile photo: a small (~120px) JPEG data URL, kept in Script Properties.
+function saveAvatar_(id, dataUrl) {
+  if (!dataUrl) { P_().deleteProperty('PP_AV_' + id); return; }
+  if (!/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+\/=]+$/.test(dataUrl)) throw new Error('Photo format sahi nahi');
+  if (dataUrl.length > 8800) throw new Error('Photo bahut badi hai');
+  P_().setProperty('PP_AV_' + id, dataUrl);
+}
+function setMyAvatar(token, dataUrl) {
+  return api_(token, false, function (u) { saveAvatar_(u.id, dataUrl || ''); return ok_({ user: publicUser_(u) }); });
+}
+function secret_() {
+  var s = P_().getProperty('PP_SECRET');
+  if (!s) { s = Utilities.getUuid() + Utilities.getUuid(); P_().setProperty('PP_SECRET', s); }
+  return s;
+}
+function hashPin_(pin, salt) {
+  var d = Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, salt + ':' + pin, Utilities.Charset.UTF_8);
+  return Utilities.base64Encode(d);
+}
+function sign_(body) {
+  return Utilities.base64EncodeWebSafe(Utilities.computeHmacSha256Signature(body, secret_())).replace(/=+$/, '');
+}
+function makeToken_(u) {
+  var body = Utilities.base64EncodeWebSafe(JSON.stringify({ u: u.id, v: u.tv || 0, e: Date.now() + TOKEN_DAYS * 864e5 })).replace(/=+$/, '');
+  return body + '.' + sign_(body);
+}
+function auth_(token, needAdmin) {
+  if (!token || typeof token !== 'string' || token.indexOf('.') < 0) throw AuthErr_('Please login again');
+  var parts = token.split('.');
+  if (sign_(parts[0]) !== parts[1]) throw AuthErr_('Session invalid — login again');
+  var pl;
+  try {
+    var pad = parts[0] + '==='.slice((parts[0].length + 3) % 4);
+    pl = JSON.parse(Utilities.newBlob(Utilities.base64DecodeWebSafe(pad)).getDataAsString());
+  } catch (e) { throw AuthErr_('Session invalid — login again'); }
+  if (!pl || pl.e < Date.now()) throw AuthErr_('Session expired — login again');
+  var u = users_().filter(function (x) { return x.id === pl.u; })[0];
+  if (!u || u.active === false) throw AuthErr_('User disabled — admin se baat karo');
+  if ((u.tv || 0) !== (pl.v || 0)) throw AuthErr_('PIN changed — login again');
+  if (needAdmin && u.role !== 'admin') throw AuthErr_('Sirf Admin ye kar sakta hai');
+  return u;
+}
+function validPin_(pin) { return /^\d{4}$/.test(String(pin || '')); }
+function cleanName_(n) { return String(n || '').replace(/\s+/g, ' ').trim().slice(0, 40); }
+
+// No login needed: what the login screen shows.
+function getBoot() {
+  try {
+    var list = users_();
+    // The user list is NOT sent: each person types their own name + PIN.
+    return ok_({ hasUsers: list.length > 0, settings: publicSettings_() });
+  } catch (e) { return fail_(e.message); }
+}
+
+function setupFirstAdmin(name, gender, pin) {
+  try {
+    return withLock_(15000, function () {
+      if (users_().length) return fail_('Admin pehle se bana hua hai — login karo');
+      name = cleanName_(name);
+      if (!name) return fail_('Naam likho');
+      if (!validPin_(pin)) return fail_('PIN 4 digit ka hona chahiye');
+      var salt = Utilities.getUuid();
+      var u = { id: 'u' + Date.now().toString(36), name: name, gender: gender === 'f' ? 'f' : 'm', role: 'admin', inv: newInviteCode_(),
+        salt: salt, pin: hashPin_(pin, salt), color: AVATAR_COLORS_[0], active: true, tv: 0, createdAt: Date.now() };
+      saveUsers_([u]);
+      return ok_({ token: makeToken_(u), user: publicUser_(u), settings: publicSettings_() });
+    });
+  } catch (e) { return fail_(e.message); }
+}
+
+function login(userId, pin) {
+  try {
+    var cache = C_(), fk = 'lf:' + userId;
+    var fails = parseInt(cache.get(fk) || '0', 10);
+    if (fails >= 5) return fail_('Bahut galat try — 1 minute baad try karo', 'LOCKED');
+    var u = users_().filter(function (x) { return x.id === userId; })[0];
+    if (!u || u.active === false) return fail_('User nahi mila');
+    if (!u.pin || hashPin_(String(pin), u.salt) !== u.pin) {
+      cache.put(fk, String(fails + 1), 60);
+      return fail_('Galat PIN (' + (fails + 1) + '/5)', 'BADPIN');
+    }
+    cache.remove(fk);
+    return ok_({ token: makeToken_(u), user: publicUser_(u), settings: publicSettings_() });
+  } catch (e) { return fail_(e.message); }
+}
+
+function loginByName(name, pin) {
+  try {
+    var n = cleanName_(name).toLowerCase();
+    if (!n) return fail_('Apna naam likho');
+    var u = users_().filter(function (x) { return x.name.toLowerCase() === n; })[0];
+    if (!u) return fail_('Is naam ka user nahi mila — Admin se add karwao', 'NOUSER');
+    return login(u.id, pin);
+  } catch (e) { return fail_(e.message); }
+}
+
+/* ---------- personal links (no login screen) ----------
+ * Admin shares  https://<netlify-site>/?u=<code>  with each person once.
+ * Opening it signs that phone in for a year. Regenerating the code
+ * signs out every phone that used the old link. */
+function newInviteCode_() { return Utilities.getUuid().replace(/-/g, '').slice(0, 22); }
+function adminInvite(token, userId, regenerate) {
+  return api_(token, true, function () {
+    return withLock_(15000, function () {
+      var list = users_();
+      var u = list.filter(function (x) { return x.id === userId; })[0];
+      if (!u) return fail_('User nahi mila');
+      if (!u.inv || regenerate) {
+        if (u.inv) u.tv = (u.tv || 0) + 1;
+        u.inv = newInviteCode_();
+        saveUsers_(list);
+      }
+      return ok_({ code: u.inv, user: publicUser_(u) });
+    });
+  });
+}
+function redeemInvite(code) {
+  try {
+    code = String(code || '').trim();
+    if (code.length < 16) return fail_('Link galat hai', 'BADLINK');
+    var u = users_().filter(function (x) { return x.inv === code; })[0];
+    if (!u) return fail_('Ye link purana ya galat hai — Admin se naya link lo', 'BADLINK');
+    if (u.active === false) return fail_('Aapka account band hai — Admin se baat karo', 'BADLINK');
+    return ok_({ token: makeToken_(u), user: publicUser_(u), settings: publicSettings_() });
+  } catch (e) { return fail_(e.message); }
+}
+
+function whoami(token) {
+  return api_(token, false, function (u) { return ok_({ user: publicUser_(u), settings: publicSettings_() }); });
+}
+
+function changeMyPin(token, oldPin, newPin) {
+  return api_(token, false, function (me) {
+    if (!validPin_(newPin)) return fail_('Naya PIN 4 digit ka hona chahiye');
+    return withLock_(15000, function () {
+      var list = users_();
+      var u = list.filter(function (x) { return x.id === me.id; })[0];
+      if (hashPin_(String(oldPin), u.salt) !== u.pin) return fail_('Purana PIN galat hai');
+      u.salt = Utilities.getUuid(); u.pin = hashPin_(newPin, u.salt); u.tv = (u.tv || 0) + 1;
+      saveUsers_(list);
+      return ok_({ token: makeToken_(u) });
+    });
+  });
+}
+
+function adminListUsers(token) {
+  return api_(token, true, function () { return ok_({ users: users_().map(publicUser_) }); });
+}
+
+// u = {id?, name, gender, role, pin?, active}
+function adminSaveUser(token, data) {
+  return api_(token, true, function (me) {
+    return withLock_(15000, function () {
+      var list = users_();
+      var name = cleanName_(data && data.name);
+      if (!name) return fail_('Naam likho');
+      var dup = list.filter(function (x) { return x.name.toLowerCase() === name.toLowerCase() && x.id !== data.id; })[0];
+      if (dup) return fail_('Is naam ka user pehle se hai');
+      var u;
+      if (data.id) {
+        u = list.filter(function (x) { return x.id === data.id; })[0];
+        if (!u) return fail_('User nahi mila');
+      } else {
+        if (data.pin && !validPin_(data.pin)) return fail_('PIN 4 digit ka hona chahiye');
+        u = { id: 'u' + Date.now().toString(36) + Math.floor(Math.random() * 1e3), tv: 0, createdAt: Date.now(), inv: newInviteCode_(),
+          color: AVATAR_COLORS_[list.length % AVATAR_COLORS_.length] };
+        list.push(u);
+      }
+      var newRole = data.role === 'admin' ? 'admin' : 'packer';
+      var newActive = data.active !== false;
+      if (u.id === me.id && (newRole !== 'admin' || !newActive)) return fail_('Aap khud ko admin se hata/disable nahi kar sakte');
+      u.name = name;
+      u.gender = data.gender === 'f' ? 'f' : 'm';
+      u.role = newRole;
+      if (u.active !== false && !newActive) u.tv = (u.tv || 0) + 1; // logs them out everywhere
+      u.active = newActive;
+      if (data.color && /^#[0-9A-Fa-f]{6}$/.test(data.color)) u.color = data.color;
+      if (data.photo !== undefined && data.photo !== null) saveAvatar_(u.id, data.photo);
+      if (data.pin) {
+        if (!validPin_(data.pin)) return fail_('PIN 4 digit ka hona chahiye');
+        u.salt = Utilities.getUuid(); u.pin = hashPin_(data.pin, u.salt); u.tv = (u.tv || 0) + 1;
+      } else if (!u.pin) { u.salt = Utilities.getUuid(); u.pin = hashPin_(Utilities.getUuid(), u.salt); } // link-only user
+      saveUsers_(list);
+      return ok_({ users: list.map(publicUser_) });
+    });
+  });
+}
+
+function adminDeleteUser(token, id) {
+  return api_(token, true, function (me) {
+    if (id === me.id) return fail_('Aap khud ko delete nahi kar sakte');
+    return withLock_(15000, function () {
+      var list = users_().filter(function (x) { return x.id !== id; });
+      if (!list.some(function (x) { return x.role === 'admin' && x.active !== false; })) return fail_('Kam se kam ek admin chahiye');
+      saveUsers_(list);
+      P_().deleteProperty('PP_AV_' + id);
+      return ok_({ users: list.map(publicUser_) });
+    });
+  });
+}
+
+/* =========================================================================
+ *  STORAGE TARGETS (multi folder / multi account, auto failover)
+ *
+ *  kind 'folder' : a Drive folder this script can write to (this account,
+ *                  or a Shared Drive). NOTE: a folder in someone else's
+ *                  normal "My Drive" does NOT give extra space — files this
+ *                  script creates are owned by (and count against) THIS
+ *                  account. For a second 15 GB use kind 'relay'.
+ *  kind 'relay'  : Relay.gs deployed as a web app from ANOTHER Google
+ *                  account. Files are created by that account, so they use
+ *                  that account's own 15 GB.
+ *  status: 'active' (uploads go here) | 'standby' (next in line) | 'full' | 'off'
+ * ========================================================================= */
+function targets_() {
+  var t = getJSON_('PP_TARGETS', null);
+  if (!t || !t.length) {
+    t = [{ id: 't1', label: 'PackProof Drive', kind: 'folder', folderId: DEFAULT_FOLDER_ID,
+      manifestFolderId: '', status: 'active', addedAt: Date.now() }];
+    setJSON_('PP_TARGETS', t);
+  }
+  // One-time move to the new PackProof folder: new uploads + manifests go there.
+  var t1 = t.filter(function (x) { return x.id === 't1'; })[0];
+  if (t1 && t1.folderId === OLD_FOLDER_ID) {
+    t1.folderId = DEFAULT_FOLDER_ID; t1.manifestFolderId = ''; t1.label = 'PackProof Drive';
+    setJSON_('PP_TARGETS', t);
+  }
+  return t;
+}
+function saveTargets_(t) { setJSON_('PP_TARGETS', t); }
+function targetById_(id) { return targets_().filter(function (x) { return x.id === id; })[0] || null; }
+function activeTarget_() {
+  var t = targets_();
+  return t.filter(function (x) { return x.status === 'active'; })[0] || null;
+}
+function storageEvent_(msg) {
+  var ev = getJSON_('PP_STORAGE_EVENTS', []) || [];
+  ev.unshift({ at: fmt_(new Date(), 'dd MMM yyyy, HH:mm'), msg: msg });
+  setJSON_('PP_STORAGE_EVENTS', ev.slice(0, 25));
+}
+// Called when a target reports "storage full". Moves to the next standby.
+function markTargetFull_(id) {
+  return withLock_(20000, function () {
+    var list = targets_();
+    var t = list.filter(function (x) { return x.id === id; })[0];
+    if (!t || t.status !== 'active') return; // someone else already switched
+    t.status = 'full';
+    var next = list.filter(function (x) { return x.status === 'standby'; })[0];
+    if (next) next.status = 'active';
+    saveTargets_(list);
+    storageEvent_('"' + t.label + '" full ho gaya' + (next ? ' → ab uploads "' + next.label + '" me ja rahe hain' : ' — koi standby storage nahi hai!'));
+  });
+}
+function isQuotaErr_(e) {
+  if (e && e.quota) return true;
+  var m = String((e && e.message) || e || '');
+  return /storage quota|quota has been exceeded|storageQuotaExceeded|insufficient.{0,20}storage|drive storage|storage (is )?full|exceeded your storage/i.test(m);
+}
+function myEmail_() { try { return Session.getEffectiveUser().getEmail() || ''; } catch (e) { return ''; } }
+function myQuota_() {
+  var c = C_(), k = 'quota:me';
+  var hit = c.get(k);
+  if (hit) return JSON.parse(hit);
+  var q = { used: 0, limit: 0 };
+  try { q.used = DriveApp.getStorageUsed(); q.limit = DriveApp.getStorageLimit(); } catch (e) {}
+  c.put(k, JSON.stringify(q), 600);
+  return q;
+}
+// Folder targets in this account's own Drive share this account's quota.
+function targetNearlyFull_(t) {
+  if (t.kind !== 'folder' || t.sharedDrive) return false;
+  var q = myQuota_();
+  return q.limit > 0 && q.used / q.limit > 0.99;
+}
+
+function extractDriveId_(s) {
+  s = String(s || '').trim();
+  var m = s.match(/\/folders\/([-\w]{20,})/) || s.match(/[?&]id=([-\w]{20,})/) || s.match(/\/d\/([-\w]{20,})/) || s.match(/^([-\w]{20,})$/);
+  return m ? m[1] : '';
+}
+
+/* ---------- path resolution inside a folder target (cached) ---------- */
+function shareFolder_(f) { try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) {} }
+
+// Atomic get-or-create of a child folder. Fast path needs no lock; creation
+// or duplicate-merge is serialised so parallel uploads never make two copies.
+function getOrCreateChild_(parent, name, share) {
+  var it = parent.getFoldersByName(name);
+  var first = it.hasNext() ? it.next() : null;
+  if (first && !it.hasNext()) return first;
+  return withLock_(20000, function () {
+    var it2 = parent.getFoldersByName(name);
+    var canon = it2.hasNext() ? it2.next() : null;
+    if (!canon) { canon = parent.createFolder(name); if (share) shareFolder_(canon); return canon; }
+    while (it2.hasNext()) mergeFolderInto_(it2.next(), canon);
+    return canon;
+  });
+}
+function findChild_(parent, name) {
+  var it = parent.getFoldersByName(name);
+  return it.hasNext() ? it.next() : null;
+}
+function mergeFolderInto_(extra, canon) {
+  try {
+    var ef = extra.getFiles();
+    while (ef.hasNext()) { try { ef.next().moveTo(canon); } catch (me) {} }
+    var sub = extra.getFolders();
+    while (sub.hasNext()) { try { sub.next().moveTo(canon); } catch (me2) {} }
+    extra.setTrashed(true);
+  } catch (e) {}
+}
+// pathSpec = { base: 'root'|'manifest', parts: [...] }
+function resolveFolder_(t, spec, create) {
+  var key = 'fp:' + t.id + ':' + t.folderId + ':' + spec.base + ':' + spec.parts.join('/');
+  var cache = C_();
+  var hit = cache.get(key);
+  if (hit) {
+    try { var f = DriveApp.getFolderById(hit); if (!f.isTrashed()) return f; } catch (e) {}
+    cache.remove(key);
+  }
+  var cur;
+  if (spec.base === 'manifest' && t.manifestFolderId) {
+    cur = DriveApp.getFolderById(t.manifestFolderId);
+  } else {
+    cur = DriveApp.getFolderById(t.folderId);
+    if (spec.base === 'manifest') cur = create ? getOrCreateChild_(cur, 'Courier Manifests', false) : findChild_(cur, 'Courier Manifests');
+    if (spec.base === 'reship') cur = create ? getOrCreateChild_(cur, 'Reship', false) : findChild_(cur, 'Reship');
+  }
+  for (var i = 0; i < spec.parts.length && cur; i++) {
+    cur = create ? getOrCreateChild_(cur, spec.parts[i], true) : findChild_(cur, spec.parts[i]);
+  }
+  if (cur) cache.put(key, cur.getId(), 21600);
+  return cur;
+}
+
+/* ---------- relay calls ---------- */
+function relay_(t, payload) {
+  payload.key = t.key;
+  var res = UrlFetchApp.fetch(t.url, {
+    method: 'post', contentType: 'application/json', payload: JSON.stringify(payload),
+    muteHttpExceptions: true, followRedirects: true
+  });
+  var txt = res.getContentText();
+  var r;
+  try { r = JSON.parse(txt); } catch (e) {
+    throw new Error('Relay ne sahi jawab nahi diya (HTTP ' + res.getResponseCode() + '). Relay deployment "Anyone" access ke saath hai?');
+  }
+  if (!r.ok) {
+    var err = new Error(r.error || 'Relay error');
+    if (r.code === 'QUOTA') err.quota = true;
+    throw err;
+  }
+  return r;
+}
+
+/* ---------- generic target operations ---------- */
+function T_save_(t, spec, filename, mime, b64, replace, desc) {
+  if (t.kind === 'relay') {
+    var r = relay_(t, { action: 'save', base: spec.base, path: spec.parts, filename: filename, mime: mime, b64: b64, replace: !!replace, desc: desc || '' });
+    return { id: r.id, url: r.url, name: r.name, replaced: !!r.replaced, folderUrl: r.folderUrl };
+  }
+  var fold = resolveFolder_(t, spec, true);
+  var replaced = false;
+  if (replace) {
+    var dupes = fold.getFilesByName(filename);
+    while (dupes.hasNext()) { try { dupes.next().setTrashed(true); replaced = true; } catch (e) {} }
+  }
+  var file = fold.createFile(Utilities.newBlob(Utilities.base64Decode(b64), mime, filename));
+  if (desc) { try { file.setDescription(desc); } catch (e) {} }
+  return { id: file.getId(), url: 'https://drive.google.com/file/d/' + file.getId() + '/view', name: filename,
+    replaced: replaced, folderUrl: 'https://drive.google.com/drive/folders/' + fold.getId() };
+}
+// Read-only listing of a doc folder on one target. Returns null if no folder.
+function T_list_(t, spec) {
+  if (t.kind === 'relay') {
+    try { var r = relay_(t, { action: 'list', base: spec.base, path: spec.parts }); return r.found ? r : null; }
+    catch (e) { return null; }
+  }
+  var fold = resolveFolder_(t, spec, false);
+  if (!fold) return null;
+  var out = [], it = fold.getFiles();
+  while (it.hasNext()) {
+    var f = it.next();
+    out.push({ id: f.getId(), name: f.getName(), mime: f.getMimeType(), desc: f.getDescription() || '',
+      url: 'https://drive.google.com/file/d/' + f.getId() + '/view',
+      thumb: 'https://drive.google.com/thumbnail?id=' + f.getId() + '&sz=w400', created: f.getDateCreated().getTime() });
+  }
+  return { found: true, files: out, folderId: fold.getId(), folderUrl: 'https://drive.google.com/drive/folders/' + fold.getId() };
+}
+function T_images_(t, spec) {
+  if (t.kind === 'relay') {
+    try { return relay_(t, { action: 'images', base: spec.base, path: spec.parts }).images || []; } catch (e) { return []; }
+  }
+  var fold = resolveFolder_(t, spec, false);
+  if (!fold) return [];
+  var out = [], it = fold.getFiles();
+  while (it.hasNext()) {
+    var f = it.next(), mime = f.getMimeType();
+    if (!/^image\//.test(mime) || /-ITEMS/.test(f.getName())) continue;
+    try { out.push({ name: f.getName(), mime: mime, dataUrl: 'data:' + mime + ';base64,' + Utilities.base64Encode(f.getBlob().getBytes()) }); } catch (e) {}
+  }
+  return out;
+}
+function T_usage_(t) {
+  if (t.kind === 'relay') {
+    var c = C_(), k = 'quota:' + t.id, hit = c.get(k);
+    if (hit) return JSON.parse(hit);
+    var q = { used: 0, limit: 0, email: '', error: '' };
+    try { var r = relay_(t, { action: 'ping' }); q.used = r.used; q.limit = r.limit; q.email = r.email; }
+    catch (e) { q.error = e.message; }
+    c.put(k, JSON.stringify(q), 600);
+    return q;
+  }
+  var mq = myQuota_();
+  return { used: t.sharedDrive ? 0 : mq.used, limit: t.sharedDrive ? 0 : mq.limit, email: t.sharedDrive ? 'Shared Drive' : myEmail_(), shared: !!t.sharedDrive };
+}
+function docSpec_(doc) { return { base: 'root', parts: [doc] }; }
+function isProofFile_(f) {
+  return f && /^image\//.test(f.mime || 'image/') && !/-ITEMS$/.test(f.name) && !/-ITEMS-SUMMARY$/.test(f.name);
+}
+
+// Save with automatic failover to the next storage when one is full.
+function saveWithFailover_(specFn, filename, mime, b64, replace, desc) {
+  var tried = {};
+  for (var i = 0; i < 6; i++) {
+    var t = activeTarget_();
+    if (!t) return fail_('Storage full! Admin ko Settings > Storage me nayi storage add karni hogi.', 'STORAGE_FULL');
+    if (tried[t.id]) return fail_('Storage error, thodi der baad try karo');
+    tried[t.id] = 1;
+    if (targetNearlyFull_(t)) { markTargetFull_(t.id); continue; }
+    try {
+      var r = T_save_(t, specFn(t), filename, mime, b64, replace, desc);
+      r.target = t.label; r.targetId = t.id;
+      return ok_(r);
+    } catch (e) {
+      if (isQuotaErr_(e)) { C_().remove('quota:me'); markTargetFull_(t.id); continue; }
+      throw e;
+    }
+  }
+  return fail_('Storage full! Admin ko nayi storage add karni hogi.', 'STORAGE_FULL');
+}
+
+/* =========================================================================
+ *  UPLOAD  (box / checklist / custom photo, or courier manifest)
+ *  d = { jobId, kind:'doc'|'manifest', doc, filename, type, b64, mime,
+ *        courier, dateStr, party }
+ * ========================================================================= */
+function uploadPhoto(token, d) {
+  return api_(token, false, function (u) {
+    if (!d || !d.b64) return fail_('Photo data nahi mila');
+    var cache = C_();
+    // Idempotent: a retry of the SAME job (lost response on bad network)
+    // returns the first result instead of creating a duplicate file.
+    if (d.jobId) {
+      var prev = cache.get('job:' + d.jobId);
+      if (prev) return JSON.parse(prev);
+    }
+    var mime = d.mime || 'image/jpeg';
+    var res;
+    if (d.kind === 'manifest') {
+      var courier = String(d.courier || '').trim();
+      if (!courier) return fail_('Courier select karo');
+      var dateLbl = resolveManifestDate_(d.dateStr);
+      var mName = String(d.filename || ('Manifest-' + fmt_(new Date(), 'HHmmss'))).slice(0, 80);
+      res = saveWithFailover_(function () { return { base: 'manifest', parts: [dateLbl, courier] }; }, mName, mime, d.b64, true, '');
+      if (res.ok) {
+        try { bumpManifestStats_(courier, u.id); } catch (e) {}
+        try { logManifestRow_(courier, u.name, res.url, dateLbl); } catch (e) {}
+      }
+    } else if (d.kind === 'reship') {
+      var rdoc = canonDoc_(d.doc);
+      if (!rdoc) return fail_('Doc number galat hai');
+      var rname = String(d.filename || 'RESHIP').replace(/[\\\/]/g, '-').slice(0, 100);
+      var rparts = [rdoc, resolveManifestDate_(d.dateStr)];
+      var rdesc = JSON.stringify({ by: u.name, at: fmt_(new Date(), 'dd-MM-yyyy HH:mm'), type: 'reship', reshipId: d.reshipId || '', party: d.party || '' });
+      res = null;
+      var rsId = settings_().reshipFolderId;
+      if (rsId) {
+        try {
+          var rr = T_save_({ id: 'reship', kind: 'folder', folderId: rsId }, { base: 'root', parts: rparts }, rname, mime, d.b64, true, rdesc);
+          rr.target = 'Reship folder'; rr.targetId = 'reship';
+          res = ok_(rr);
+        } catch (e) { if (!isQuotaErr_(e)) throw e; }
+      }
+      // No reship folder set (or it is full): "Reship" folder inside the active storage.
+      if (!res) res = saveWithFailover_(function () { return { base: 'reship', parts: rparts }; }, rname, mime, d.b64, true, rdesc);
+      if (res.ok) res.doc = rdoc;
+    } else {
+      var doc = canonDoc_(d.doc);
+      if (!doc) return fail_('Doc number galat hai');
+      var fname = String(d.filename || 'PHOTO').replace(/[\\\/]/g, '-').slice(0, 100);
+      var replace = d.type === 'box';
+      var desc = JSON.stringify({ by: u.name, at: fmt_(new Date(), 'dd-MM-yyyy HH:mm'), type: d.type || '', party: d.party || '' });
+      res = saveWithFailover_(function () { return docSpec_(doc); }, fname, mime, d.b64, replace, desc);
+      if (res.ok) {
+        res.doc = doc;
+        cache.remove('cnt:' + doc);
+        try { if (!res.replaced) bumpStats_(d.type, doc, u.id); } catch (e) {}
+      }
+    }
+    if (res.ok) {
+      cache.put('own:' + res.id, u.id, 21600);
+      if (d.jobId) cache.put('job:' + d.jobId, JSON.stringify(res), 21600);
+    }
+    return res;
+  });
+}
+
+function resolveManifestDate_(raw) {
+  if (raw && /^\d{4}-\d{2}-\d{2}$/.test(raw)) {
+    var p = raw.split('-'), y = +p[0], m = +p[1], dd = +p[2];
+    var dt = new Date(y, m - 1, dd);
+    if (dt.getFullYear() === y && dt.getMonth() + 1 === m && dt.getDate() === dd) return fmt_(dt, 'dd-MM-yyyy');
+  }
+  return fmt_(new Date(), 'dd-MM-yyyy');
+}
+
+// Cancel a just-uploaded wrong photo: allowed for the uploader (within 6h)
+// or any admin.
+function deleteFile(token, fileId, targetId) {
+  return api_(token, false, function (u) {
+    var owner = C_().get('own:' + fileId);
+    if (u.role !== 'admin' && owner !== u.id) return fail_('Ye photo sirf Admin delete kar sakta hai');
+    var t = targetId ? targetById_(targetId) : null;
+    if (t && t.kind === 'relay') { relay_(t, { action: 'del', fileId: fileId }); return ok_(); }
+    DriveApp.getFileById(fileId).setTrashed(true);
+    return ok_();
+  });
+}
+
+/* =========================================================================
+ *  ORDER SHEET LOOKUP  (Name · DOC No. · Product · SKU · Qty)
+ * ========================================================================= */
+function normHead_(h) { return String(h == null ? '' : h).toUpperCase().replace(/[^A-Z0-9]/g, ''); }
+function findCol_(heads, tests) {
+  for (var i = 0; i < heads.length; i++) for (var j = 0; j < tests.length; j++) if (tests[j].test(heads[i])) return i;
+  return -1;
+}
+function orderMeta_(ss) {
+  var s = settings_();
+  var key = 'ordmeta:' + s.orderSheetId + ':' + s.orderTab + ':' + s.statusTab;
+  var hit = C_().get(key);
+  if (hit) return JSON.parse(hit);
+  var meta = { data: null, status: null };
+  ss.getSheets().forEach(function (sh) {
+    var lc = Math.min(sh.getLastColumn(), 40);
+    if (lc < 2) return;
+    var heads = sh.getRange(1, 1, 1, lc).getValues()[0].map(normHead_);
+    var name = sh.getName();
+    var docC = findCol_(heads, [/^DOCNO/, /^DOCNUMBER/, /^DOC$/]);
+    if (docC < 0) return;
+    var skuC = findCol_(heads, [/^SKU/]);
+    var qtyC = findCol_(heads, [/^QTY/, /^QUANTITY/]);
+    var isData = s.orderTab ? name.trim() === s.orderTab.trim() : (skuC >= 0 && qtyC >= 0);
+    if (isData && !meta.data) {
+      meta.data = { name: name, doc: docC, sku: skuC, qty: qtyC,
+        party: findCol_(heads, [/^NAME$/, /^PARTY/, /^CUSTOMER/, /NAME$/]),
+        product: findCol_(heads, [/^PRODUCT/, /^ITEM/, /^DESCRIPTION/]),
+        date: findCol_(heads, [/^DATE$/]), time: findCol_(heads, [/^TIME$/]) };
+      return;
+    }
+    var boxC = findCol_(heads, [/^TOTALBOX/, /^BOXES?$/, /^NOOFBOX/]);
+    var isStatus = s.statusTab ? name.trim() === s.statusTab.trim() : boxC >= 0;
+    if (isStatus && !meta.status) {
+      meta.status = { name: name, doc: docC, boxes: boxC,
+        dispatch: findCol_(heads, [/^DISPATCH$/, /^COURIER/]),
+        packing: findCol_(heads, [/^PACKING/]),
+        dispatchDate: findCol_(heads, [/^DAYDIS/, /^DISPATCHDATE/]),
+        party: findCol_(heads, [/^NAME$/, /^PARTY/]) };
+    }
+  });
+  C_().put(key, JSON.stringify(meta), 3600);
+  return meta;
+}
+function cellStr_(v, isDate) {
+  if (v instanceof Date) return fmt_(v, isDate === 'time' ? 'HH:mm' : 'dd-MM-yyyy');
+  return v == null ? '' : String(v).trim();
+}
+function rowsForDoc_(sh, docCol, doc) {
+  var last = sh.getLastRow();
+  if (last < 2) return [];
+  var found = sh.getRange(2, docCol + 1, last - 1, 1)
+    .createTextFinder(docRegex_(doc)).useRegularExpression(true).matchCase(false).findAll();
+  if (!found.length) return [];
+  var rowsIdx = found.map(function (r) { return r.getRow(); });
+  var min = Math.min.apply(null, rowsIdx), max = Math.max.apply(null, rowsIdx);
+  var lc = sh.getLastColumn();
+  var out = [];
+  if (max - min < 600) {
+    var block = sh.getRange(min, 1, max - min + 1, lc).getValues();
+    rowsIdx.forEach(function (r) { out.push(block[r - min]); });
+  } else {
+    rowsIdx.forEach(function (r) { out.push(sh.getRange(r, 1, 1, lc).getValues()[0]); });
+  }
+  return out;
+}
+function orderInfo_(docRaw) {
+  var doc = canonDoc_(docRaw);
+  if (!doc) return { found: false, doc: '' };
+  var cache = C_(), key = 'ord3:' + doc;
+  var hit = cache.get(key);
+  if (hit) return JSON.parse(hit);
+  var s = settings_();
+  if (!s.orderSheetId) return { found: false, doc: doc, noSheet: true };
+  var ss = SpreadsheetApp.openById(s.orderSheetId);
+  var meta = orderMeta_(ss);
+  var res = { found: false, doc: doc, party: '', date: '', time: '', items: [], totalQty: 0, status: null };
+  if (meta.data) {
+    var m = meta.data, sh = ss.getSheetByName(m.name);
+    var rows = sh ? rowsForDoc_(sh, m.doc, doc) : [];
+    rows.forEach(function (r) {
+      if (canonDoc_(r[m.doc]) !== doc) return;
+      res.found = true;
+      if (!res.party && m.party >= 0) res.party = cellStr_(r[m.party]);
+      if (!res.date && m.date >= 0) res.date = cellStr_(r[m.date]);
+      if (!res.time && m.time >= 0) res.time = cellStr_(r[m.time], 'time');
+      var qty = m.qty >= 0 ? parseFloat(r[m.qty]) : NaN;
+      var item = { product: m.product >= 0 ? cellStr_(r[m.product]) : '', sku: m.sku >= 0 ? cellStr_(r[m.sku]) : '', qty: isNaN(qty) ? 0 : qty };
+      if (!item.product && !item.sku) return;
+      res.items.push(item);
+      res.totalQty += item.qty;
+    });
+  }
+  if (meta.status) {
+    try {
+      var ms = meta.status, sh2 = ss.getSheetByName(ms.name);
+      var rows2 = sh2 ? rowsForDoc_(sh2, ms.doc, doc) : [];
+      var r2 = rows2.filter(function (r) { return canonDoc_(r[ms.doc]) === doc; }).pop();
+      if (r2) {
+        res.status = {
+          boxes: ms.boxes >= 0 ? (parseInt(r2[ms.boxes], 10) || 0) : 0,
+          dispatch: ms.dispatch >= 0 ? cellStr_(r2[ms.dispatch]) : '',
+          packing: ms.packing >= 0 ? cellStr_(r2[ms.packing]) : '',
+          dispatchDate: ms.dispatchDate >= 0 ? cellStr_(r2[ms.dispatchDate]) : ''
+        };
+        if (!res.party && ms.party >= 0) res.party = cellStr_(r2[ms.party]);
+        res.found = true;
+      }
+    } catch (e) {}
+  }
+  var json = JSON.stringify(res);
+  if (json.length < 90000) cache.put(key, json, res.found ? 300 : 60);
+  return res;
+}
+
+function getOrderInfo(token, docRaw) {
+  return api_(token, false, function () {
+    var info = orderInfo_(docRaw);
+    // How many proof photos already exist for this doc (any device).
+    info.uploaded = countDocPhotos_(info.doc);
+    return ok_({ info: info });
+  });
+}
+
+// Recent docs + party names so the app can suggest while typing (and work
+// offline from its local copy).
+function getOrderIndex(token) {
+  return api_(token, false, function () {
+    var s = settings_();
+    var hit = C_().get('ordidx:' + s.orderSheetId);
+    if (hit) return ok_({ list: JSON.parse(hit) });
+    if (!s.orderSheetId) return ok_({ list: [] });
+    var ss = SpreadsheetApp.openById(s.orderSheetId);
+    var meta = orderMeta_(ss);
+    if (!meta.data) return ok_({ list: [] });
+    var m = meta.data, sh = ss.getSheetByName(m.name);
+    var last = sh.getLastRow();
+    if (last < 2) return ok_({ list: [] });
+    var start = Math.max(2, last - 9000);
+    var lc = Math.max(m.doc, m.party, m.date) + 1;
+    var vals = sh.getRange(start, 1, last - start + 1, lc).getValues();
+    var seen = {}, list = [];
+    for (var i = vals.length - 1; i >= 0 && list.length < 900; i--) {
+      var d = canonDoc_(vals[i][m.doc]);
+      if (!d || seen[d]) continue;
+      seen[d] = 1;
+      list.push({ d: d, p: m.party >= 0 ? cellStr_(vals[i][m.party]).slice(0, 40) : '', t: m.date >= 0 ? cellStr_(vals[i][m.date]) : '' });
+    }
+    var json = JSON.stringify(list);
+    if (json.length < 95000) C_().put('ordidx:' + s.orderSheetId, json, 300);
+    return ok_({ list: list });
+  });
+}
+
+/* =========================================================================
+ *  DOC FOLDER HELPERS ACROSS ALL TARGETS
+ * ========================================================================= */
+function listDocAll_(doc) {
+  var out = { files: [], folderUrl: '', targets: [] };
+  targets_().forEach(function (t) {
+    if (t.status === 'off') return;
+    try {
+      var r = T_list_(t, docSpec_(doc));
+      if (r && r.found) {
+        (r.files || []).forEach(function (f) { f.targetId = t.id; out.files.push(f); });
+        if (!out.folderUrl || t.status === 'active') out.folderUrl = r.folderUrl;
+        out.targets.push(t.label);
+      }
+    } catch (e) {}
+  });
+  return out;
+}
+function countDocPhotos_(doc) {
+  if (!doc) return { count: 0, boxes: [] };
+  var cache = C_(), key = 'cnt:' + doc;
+  var hit = cache.get(key);
+  if (hit) return JSON.parse(hit);
+  var all = listDocAll_(doc);
+  var boxes = [], n = 0;
+  all.files.forEach(function (f) {
+    if (!isProofFile_(f)) return;
+    n++;
+    var m = f.name.match(/^BOX-(\d+)$/i);
+    if (m) boxes.push(parseInt(m[1], 10));
+  });
+  boxes.sort(function (a, b) { return a - b; });
+  var res = { count: n, boxes: boxes, folderUrl: all.folderUrl };
+  cache.put(key, JSON.stringify(res), 45);
+  return res;
+}
+
+/* =========================================================================
+ *  UPLOAD LOG SHEET  (one row per Doc)
+ *  Columns kept compatible with the old sheet: A Date&Time, B Packer,
+ *  C Doc Number, D Photos, E Folder Link, F Party Name, G Storage
+ * ========================================================================= */
+var LOG_HEAD_ = ['Date & Time', 'Packer', 'Doc Number', 'Photos', 'Drive Folder Link', 'Party Name', 'Storage'];
+function getLogSheet_() {
+  var props = P_();
+  var id = props.getProperty('PP_LOG_SHEET_ID');
+  var ss = null;
+  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
+  if (!ss) {
+    ss = withLock_(20000, function () {
+      var id2 = props.getProperty('PP_LOG_SHEET_ID');
+      if (id2) { try { return SpreadsheetApp.openById(id2); } catch (e) {} }
+      var n = SpreadsheetApp.create('PackProof Upload Log');
+      props.setProperty('PP_LOG_SHEET_ID', n.getId());
+      try { DriveApp.getFileById(n.getId()).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.EDIT); } catch (e) {}
+      return n;
+    });
+  }
+  var sh = ss.getSheetByName('Uploads') || ss.getSheets()[0];
+  if (sh.getName() !== 'Uploads' && sh.getLastRow() === 0) sh.setName('Uploads');
+  if (sh.getLastColumn() < LOG_HEAD_.length || sh.getRange(1, 6).getValue() !== 'Party Name') {
+    sh.getRange(1, 1, 1, LOG_HEAD_.length).setValues([LOG_HEAD_]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+    try { sh.setColumnWidth(1, 150); sh.setColumnWidth(5, 330); sh.setColumnWidth(6, 200); } catch (e) {}
+  }
+  return ss;
+}
+function logDoc(token, docRaw, party) {
+  return api_(token, false, function (u) {
+    var doc = canonDoc_(docRaw);
+    if (!doc) return fail_('No doc');
+    C_().remove('cnt:' + doc);
+    ['1', '7', '30', '3650'].forEach(function (k) { C_().remove('ov3:' + k); });
+    var cnt = countDocPhotos_(doc);
+    if (!party) { try { party = orderInfo_(doc).party; } catch (e) {} }
+    var at = activeTarget_();
+    var sh = getLogSheet_().getSheetByName('Uploads');
+    withLock_(20000, function () {
+      var row = [new Date(), u.name, doc, cnt.count, cnt.folderUrl || '', party || '', at ? at.label : ''];
+      var last = sh.getLastRow(), rowIdx = -1;
+      if (last > 1) {
+        var f = sh.getRange(2, 3, last - 1, 1).createTextFinder(doc).matchEntireCell(true).findNext();
+        if (f) rowIdx = f.getRow();
+      }
+      if (rowIdx > 0) sh.getRange(rowIdx, 1, 1, row.length).setValues([row]);
+      else sh.appendRow(row);
+    });
+    return ok_({ count: cnt.count });
+  });
+}
+function getLogSheetUrl(token) {
+  return api_(token, false, function () { return ok_({ url: getLogSheet_().getUrl() }); });
+}
+
+/* ---------- home counters (shared across all phones) ---------- */
+// Per-user counters live in their own property so the team blob stays small.
+function userStats_(uid, today) {
+  var us = getJSON_('PP_USTATS_' + uid, null) || { total: 0, manifests: 0 };
+  if (!us.today || us.today.date !== today) us.today = { date: today, boxes: 0, other: 0, orders: {}, manifests: 0 };
+  return us;
+}
+function bumpStats_(type, doc, uid) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(4000)) return;
+  try {
+    var s = getJSON_('PP_STATS', null) || { totalFiles: 0, checklists: 0, today: { date: '', boxes: 0, orders: {} } };
+    var today = fmt_(new Date(), 'yyyy-MM-dd');
+    if (!s.today || s.today.date !== today) s.today = { date: today, boxes: 0, orders: {} };
+    s.totalFiles = (s.totalFiles || 0) + 1;
+    if (type === 'box') { s.today.boxes = (s.today.boxes || 0) + 1; s.today.orders[doc] = 1; }
+    else s.checklists = (s.checklists || 0) + 1;
+    if (uid) {
+      var us = userStats_(uid, today);
+      us.total = (us.total || 0) + 1;
+      if (type === 'box') { us.today.boxes++; us.today.orders[doc] = 1; } else us.today.other++;
+      var ok2 = Object.keys(us.today.orders); if (ok2.length > 200) { var t2 = {}; ok2.slice(-200).forEach(function (k) { t2[k] = 1; }); us.today.orders = t2; }
+      setJSON_('PP_USTATS_' + uid, us);
+    }
+    var keys = Object.keys(s.today.orders);
+    if (keys.length > 300) { var t = {}; keys.slice(-300).forEach(function (k) { t[k] = 1; }); s.today.orders = t; }
+    setJSON_('PP_STATS', s);
+  } finally { lock.releaseLock(); }
+}
+function getHomeStats(token) {
+  return api_(token, false, function (u) {
+    var s = getJSON_('PP_STATS', null);
+    var m = getJSON_('PP_MANIFEST_STATS', null);
+    var today = fmt_(new Date(), 'yyyy-MM-dd');
+    var r = { totalFiles: 0, checklists: 0, todayBoxes: 0, todayOrders: 0, totalManifests: 0, totalCouriers: 0, todayManifests: 0 };
+    if (s) {
+      r.totalFiles = s.totalFiles || 0; r.checklists = s.checklists || 0;
+      if (s.today && s.today.date === today) { r.todayBoxes = s.today.boxes || 0; r.todayOrders = Object.keys(s.today.orders || {}).length; }
+    }
+    if (m) {
+      r.totalManifests = m.totalManifests || 0; r.totalCouriers = Object.keys(m.couriers || {}).length;
+      if (m.today && m.today.date === today) r.todayManifests = m.today.count || 0;
+    }
+    var at = activeTarget_();
+    r.storage = at ? at.label : 'NONE';
+    r.storageFull = !at;
+    var us = userStats_(u.id, today);
+    r.me = { todayBoxes: us.today.boxes, todayOrders: Object.keys(us.today.orders || {}).length, todayOther: us.today.other,
+      todayManifests: us.today.manifests || 0, total: us.total || 0, manifests: us.manifests || 0 };
+    r.isAdmin = u.role === 'admin';
+    return ok_(r);
+  });
+}
+
+/* =========================================================================
+ *  MANIFEST: stats + log sheet + courier list
+ * ========================================================================= */
+function bumpManifestStats_(courier, uid) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(4000)) return;
+  try {
+    var s = getJSON_('PP_MANIFEST_STATS', null) || { totalManifests: 0, couriers: {}, today: { date: '', count: 0 } };
+    var today = fmt_(new Date(), 'yyyy-MM-dd');
+    if (!s.today || s.today.date !== today) s.today = { date: today, count: 0, byCourier: {} };
+    s.totalManifests = (s.totalManifests || 0) + 1;
+    s.today.count = (s.today.count || 0) + 1;
+    s.today.byCourier = s.today.byCourier || {};
+    if (courier) { s.couriers[courier] = 1; s.today.byCourier[courier] = (s.today.byCourier[courier] || 0) + 1; }
+    if (uid) { var us = userStats_(uid, today); us.manifests = (us.manifests || 0) + 1; us.today.manifests = (us.today.manifests || 0) + 1; setJSON_('PP_USTATS_' + uid, us); }
+    setJSON_('PP_MANIFEST_STATS', s);
+  } finally { lock.releaseLock(); }
+}
+function getManifestLogSheet_() {
+  var props = P_();
+  var id = props.getProperty('PP_MANIFEST_LOG_SHEET_ID');
+  if (id) { try { return SpreadsheetApp.openById(id); } catch (e) {} }
+  return withLock_(20000, function () {
+    var id2 = props.getProperty('PP_MANIFEST_LOG_SHEET_ID');
+    if (id2) { try { return SpreadsheetApp.openById(id2); } catch (e) {} }
+    var ss = SpreadsheetApp.create('PackProof Manifest Log');
+    var sh = ss.getSheets()[0];
+    sh.setName('Manifests');
+    sh.getRange(1, 1, 1, 5).setValues([['Date', 'Time', 'Courier', 'Hyperlink', 'Uploaded By']]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+    props.setProperty('PP_MANIFEST_LOG_SHEET_ID', ss.getId());
+    try { DriveApp.getFileById(ss.getId()).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.EDIT); } catch (e) {}
+    return ss;
+  });
+}
+function logManifestRow_(courier, packer, url, dateStr) {
+  var ss = getManifestLogSheet_();
+  var sh = ss.getSheetByName('Manifests') || ss.getSheets()[0];
+  sh.appendRow([dateStr || '', fmt_(new Date(), 'HH:mm'), courier || '', url || '', packer || '']);
+}
+function getManifestLogSheetUrl(token) {
+  return api_(token, false, function () { return ok_({ url: getManifestLogSheet_().getUrl() }); });
+}
+var DEFAULT_COURIERS_ = ['Amazon', 'DTDC', 'Bluedart', 'XpressBees', 'Delhivery', 'Shadowfax', 'Porter'];
+function getCourierList(token) {
+  return api_(token, false, function () {
+    var list = getJSON_('PP_COURIERS', null);
+    var m = getJSON_('PP_MANIFEST_STATS', null), today = fmt_(new Date(), 'yyyy-MM-dd');
+    var counts = m && m.today && m.today.date === today ? (m.today.byCourier || {}) : {};
+    return ok_({ couriers: Array.isArray(list) ? list : DEFAULT_COURIERS_.slice(), today: counts });
+  });
+}
+function removeCourier(token, name) {
+  return api_(token, true, function () {
+    return withLock_(10000, function () {
+      var list = getJSON_('PP_COURIERS', null) || DEFAULT_COURIERS_.slice();
+      list = list.filter(function (c) { return c.toLowerCase() !== String(name || '').toLowerCase(); });
+      setJSON_('PP_COURIERS', list);
+      return ok_({ couriers: list });
+    });
+  });
+}
+// Manifests uploaded for a date (default today). Packers see only their own.
+function getMyManifests(token, dateIso) {
+  return api_(token, false, function (u) {
+    if (!P_().getProperty('PP_MANIFEST_LOG_SHEET_ID')) return ok_({ list: [] });
+    var ss = getManifestLogSheet_(), sh = ss.getSheetByName('Manifests') || ss.getSheets()[0];
+    var last = sh.getLastRow();
+    if (last < 2) return ok_({ list: [] });
+    var want = resolveManifestDate_(dateIso);
+    var start = Math.max(2, last - 600);
+    var vals = sh.getRange(start, 1, last - start + 1, 5).getValues(), out = [];
+    for (var i = vals.length - 1; i >= 0; i--) {
+      var r = vals[i], d = r[0] instanceof Date ? fmt_(r[0], 'dd-MM-yyyy') : String(r[0]);
+      if (d !== want) continue;
+      if (u.role !== 'admin' && String(r[4]) !== u.name) continue;
+      out.push({ date: d, time: r[1] instanceof Date ? fmt_(r[1], 'HH:mm') : String(r[1]), courier: String(r[2]), url: String(r[3]), by: String(r[4]) });
+    }
+    return ok_({ list: out });
+  });
+}
+function addCourier(token, name) {
+  return api_(token, false, function () {
+    name = cleanName_(name);
+    if (!name) return fail_('Courier naam likho');
+    return withLock_(10000, function () {
+      var list = getJSON_('PP_COURIERS', null) || DEFAULT_COURIERS_.slice();
+      var ex = list.filter(function (c) { return c.toLowerCase() === name.toLowerCase(); })[0];
+      if (!ex) list.push(name);
+      setJSON_('PP_COURIERS', list);
+      return ok_({ couriers: list, name: ex || name });
+    });
+  });
+}
+
+/* =========================================================================
+ *  RESHIP LOG  (courier lost / damaged a shipment → we send it again)
+ *  Separate sheet: one row per reship, updated in place on retry.
+ * ========================================================================= */
+var RESHIP_HEAD_ = ['Date', 'Time', 'Doc Number', 'Party Name', 'Reason', 'Old Courier', 'Old AWB', 'New Courier', 'New AWB',
+  'Boxes', 'Photos', 'Remarks', 'Reshipped By', 'Photo Folder', 'Reship ID'];
+function getReshipLogSheet_() {
+  var s = settings_(), props = P_(), ss = null;
+  if (s.reshipSheetId) ss = SpreadsheetApp.openById(s.reshipSheetId);
+  else {
+    var id = props.getProperty('PP_RESHIP_LOG_SHEET_ID');
+    if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
+    if (!ss) ss = withLock_(20000, function () {
+      var id2 = props.getProperty('PP_RESHIP_LOG_SHEET_ID');
+      if (id2) { try { return SpreadsheetApp.openById(id2); } catch (e) {} }
+      var n = SpreadsheetApp.create('PackProof Reship Log');
+      props.setProperty('PP_RESHIP_LOG_SHEET_ID', n.getId());
+      try { DriveApp.getFileById(n.getId()).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.EDIT); } catch (e) {}
+      return n;
+    });
+  }
+  var sh = ss.getSheetByName('Reship');
+  if (!sh) {
+    var first = ss.getSheets()[0];
+    sh = (first.getLastRow() === 0) ? first : ss.insertSheet('Reship');
+    if (sh.getName() !== 'Reship') sh.setName('Reship');
+  }
+  if (sh.getLastRow() === 0 || sh.getRange(1, 15).getValue() !== 'Reship ID') {
+    sh.getRange(1, 1, 1, RESHIP_HEAD_.length).setValues([RESHIP_HEAD_]).setFontWeight('bold');
+    sh.setFrozenRows(1);
+  }
+  return sh;
+}
+// m = { reshipId, doc, party, reason, oldCourier, oldAwb, newCourier, newAwb, boxes, remarks }
+function logReship(token, m) {
+  return api_(token, false, function (u) {
+    m = m || {};
+    var doc = canonDoc_(m.doc);
+    if (!doc || !m.reshipId) return fail_('Reship data adhura hai');
+    var day = resolveManifestDate_(m.dateStr);
+    var files = [], folderUrl = '';
+    var rsId = settings_().reshipFolderId;
+    var tlist = (rsId ? [{ id: 'reship', kind: 'folder', folderId: rsId, status: 'active' }] : []).concat(targets_());
+    tlist.forEach(function (t) {
+      if (t.status === 'off') return;
+      var spec = t.id === 'reship' ? { base: 'root', parts: [doc, day] } : { base: 'reship', parts: [doc, day] };
+      try {
+        var r = T_list_(t, spec);
+        if (r && r.found) {
+          r.files.forEach(function (f) { if (f.name.indexOf('R' + String(m.reshipId).slice(-5)) === 0) files.push(f); });
+          if (!folderUrl && files.length) folderUrl = r.folderUrl;
+        }
+      } catch (e) {}
+    });
+    if (!files.length) return fail_('Reship photos abhi Drive me nahi mili — upload hone do');
+    var party = m.party; if (!party) { try { party = orderInfo_(doc).party; } catch (e) {} }
+    var sh = getReshipLogSheet_();
+    var row = [day, fmt_(new Date(), 'HH:mm'), doc, party || '', String(m.reason || ''), String(m.oldCourier || ''), String(m.oldAwb || ''),
+      String(m.newCourier || ''), String(m.newAwb || ''), parseInt(m.boxes, 10) || files.length, files.length, String(m.remarks || '').slice(0, 300),
+      u.name, folderUrl, String(m.reshipId)];
+    withLock_(20000, function () {
+      var last = sh.getLastRow(), idx = -1;
+      if (last > 1) { var f = sh.getRange(2, 15, last - 1, 1).createTextFinder(String(m.reshipId)).matchEntireCell(true).findNext(); if (f) idx = f.getRow(); }
+      if (idx > 0) sh.getRange(idx, 1, 1, row.length).setValues([row]); else sh.appendRow(row);
+    });
+    return ok_({ photos: files.length, folderUrl: folderUrl });
+  });
+}
+function listReships(token, limit) {
+  return api_(token, false, function (u) {
+    var s = settings_();
+    if (!s.reshipSheetId && !P_().getProperty('PP_RESHIP_LOG_SHEET_ID')) return ok_({ list: [] });
+    var sh = getReshipLogSheet_(), last = sh.getLastRow();
+    if (last < 2) return ok_({ list: [] });
+    var start = Math.max(2, last - 300);
+    var vals = sh.getRange(start, 1, last - start + 1, RESHIP_HEAD_.length).getValues(), out = [];
+    for (var i = vals.length - 1; i >= 0 && out.length < (parseInt(limit, 10) || 30); i--) {
+      var r = vals[i];
+      if (u.role !== 'admin' && String(r[12]) !== u.name) continue;
+      out.push({ date: r[0] instanceof Date ? fmt_(r[0], 'dd-MM-yyyy') : String(r[0]), time: r[1] instanceof Date ? fmt_(r[1], 'HH:mm') : String(r[1]),
+        doc: String(r[2]), party: String(r[3]), reason: String(r[4]), oldCourier: String(r[5]), newCourier: String(r[7]), newAwb: String(r[8]),
+        photos: parseInt(r[10], 10) || 0, by: String(r[12]), url: String(r[13]) });
+    }
+    return ok_({ list: out });
+  });
+}
+function getReshipLogSheetUrl(token) {
+  return api_(token, false, function () { var sh = getReshipLogSheet_(); return ok_({ url: sh.getParent().getUrl() }); });
+}
+
+/* =========================================================================
+ *  QR STICKER / ORDER LOOKUP / PDF / RECONCILE / DASHBOARD
+ * ========================================================================= */
+function getDocFolderUrl(token, docRaw) {
+  return api_(token, false, function () {
+    var doc = canonDoc_(docRaw);
+    if (!doc) return fail_('No doc number');
+    var cnt = countDocPhotos_(doc);
+    if (cnt.folderUrl) return ok_({ url: cnt.folderUrl, count: cnt.count, doc: doc });
+    // No photos yet: create the folder on the active storage so the QR works.
+    var t = activeTarget_();
+    if (!t) return fail_('Storage full', 'STORAGE_FULL');
+    if (t.kind === 'relay') { var r = relay_(t, { action: 'folder', base: 'root', path: [doc] }); return ok_({ url: r.folderUrl, count: 0, doc: doc }); }
+    var f = resolveFolder_(t, docSpec_(doc), true);
+    return ok_({ url: 'https://drive.google.com/drive/folders/' + f.getId(), count: 0, doc: doc });
+  });
+}
+
+function lookupOrder(token, docRaw) {
+  return api_(token, true, function () {
+    var doc = canonDoc_(docRaw);
+    if (!doc) return ok_({ found: false });
+    var all = listDocAll_(doc);
+    var info = {};
+    try { info = orderInfo_(doc); } catch (e) {}
+    var photos = [], pdfUrl = null;
+    all.files.forEach(function (f) {
+      if (f.mime === 'application/pdf') { pdfUrl = f.url; return; }
+      if (!isProofFile_(f)) return;
+      var meta = {}; try { meta = JSON.parse(f.desc || '{}'); } catch (e) {}
+      photos.push({ name: f.name, id: f.id, url: f.url, thumb: f.thumb, by: meta.by || '', at: meta.at || '', targetId: f.targetId });
+    });
+    photos.sort(function (a, b) { return a.name.localeCompare(b.name, undefined, { numeric: true }); });
+    var packer = null, date = null;
+    try {
+      var sh = getLogSheet_().getSheetByName('Uploads');
+      var last = sh.getLastRow();
+      if (last > 1) {
+        var f = sh.getRange(2, 3, last - 1, 1).createTextFinder(doc).matchEntireCell(true).findNext();
+        if (f) {
+          var rv = sh.getRange(f.getRow(), 1, 1, 2).getValues()[0];
+          packer = String(rv[1] || '');
+          date = rv[0] instanceof Date ? fmt_(rv[0], 'dd MMM yyyy, HH:mm') : String(rv[0] || '');
+        }
+      }
+    } catch (e) {}
+    if (!all.folderUrl && !info.found) return ok_({ found: false, docNo: doc });
+    return ok_({ found: true, docNo: doc, folderUrl: all.folderUrl, count: photos.length, photos: photos, pdfUrl: pdfUrl,
+      packer: packer, date: date, party: info.party || '', items: info.items || [], totalQty: info.totalQty || 0, status: info.status || null,
+      storage: all.targets.join(', ') });
+  });
+}
+
+function getOrderImagesForPdf(token, docRaw) {
+  return api_(token, true, function () {
+    var doc = canonDoc_(docRaw);
+    var imgs = [];
+    targets_().forEach(function (t) { if (t.status !== 'off') imgs = imgs.concat(T_images_(t, docSpec_(doc))); });
+    if (!imgs.length) return fail_('Is order ki koi photo nahi mili');
+    imgs.sort(function (a, b) { return a.name.localeCompare(b.name, undefined, { numeric: true }); });
+    var info = {}; try { info = orderInfo_(doc); } catch (e) {}
+    return ok_({ docNo: doc, images: imgs, party: info.party || '', items: info.items || [] });
+  });
+}
+
+function listRecentOrders(token, limit, all) {
+  return api_(token, false, function (u) {
+    limit = parseInt(limit, 10) || 15;
+    var id = P_().getProperty('PP_LOG_SHEET_ID');
+    if (!id) return ok_({ orders: [] });
+    var sh = getLogSheet_().getSheetByName('Uploads');
+    var last = sh.getLastRow();
+    if (last < 2) return ok_({ orders: [] });
+    var start = Math.max(2, last - 400);
+    var vals = sh.getRange(start, 1, last - start + 1, 6).getValues();
+    var rows = vals.filter(function (r) { return r[2]; }).map(function (r) {
+      var ts = r[0] instanceof Date ? r[0].getTime() : (new Date(r[0])).getTime() || 0;
+      return { ts: ts, doc: String(r[2]), packer: String(r[1] || ''), photos: parseInt(r[3], 10) || 0, party: String(r[5] || ''),
+        date: r[0] instanceof Date ? fmt_(r[0], 'dd MMM, HH:mm') : String(r[0] || '') };
+    });
+    if (!(all && u.role === 'admin')) rows = rows.filter(function (r) { return r.packer === u.name; });
+    rows.sort(function (a, b) { return b.ts - a.ts; });
+    return ok_({ orders: rows.slice(0, limit) });
+  });
+}
+
+function checkDocsStatus(token, docList) {
+  return api_(token, true, function () {
+    if (!docList || !docList.length) return ok_({ results: [] });
+    var map = {};
+    try {
+      var sh = getLogSheet_().getSheetByName('Uploads');
+      var vals = sh.getDataRange().getValues();
+      for (var i = 1; i < vals.length; i++) {
+        var dn = canonDoc_(vals[i][2]);
+        if (dn) map[dn] = Math.max(map[dn] || 0, parseInt(vals[i][3], 10) || 0);
+      }
+    } catch (e) {}
+    var seen = {}, results = [];
+    docList.slice(0, 500).forEach(function (raw) {
+      var doc = canonDoc_(raw);
+      if (!doc || seen[doc]) return;
+      seen[doc] = 1;
+      var photos = map.hasOwnProperty(doc) ? map[doc] : countDocPhotos_(doc).count;
+      results.push({ doc: doc, photos: photos, ok: photos > 0 });
+    });
+    return ok_({ results: results });
+  });
+}
+
+function getDashboard(token, rangeDays) {
+  return api_(token, true, function () {
+    rangeDays = parseInt(rangeDays, 10) || 1;
+    var isAll = rangeDays >= 3650;
+    if (!P_().getProperty('PP_LOG_SHEET_ID')) return ok_({ empty: true });
+    var values = getLogSheet_().getSheetByName('Uploads').getDataRange().getValues();
+    if (values.length < 2) return ok_({ empty: true });
+    var todayKey = fmt_(new Date(), 'yyyy-MM-dd');
+    var dayKeys = [], dayLabel = {}, periodSet = {};
+    for (var d = 6; d >= 0; d--) {
+      var dt = new Date(); dt.setDate(dt.getDate() - d);
+      var k = fmt_(dt, 'yyyy-MM-dd'); dayKeys.push(k); dayLabel[k] = fmt_(dt, 'EEE');
+    }
+    for (var p = 0; p < rangeDays && !isAll; p++) { var pd = new Date(); pd.setDate(pd.getDate() - p); periodSet[fmt_(pd, 'yyyy-MM-dd')] = 1; }
+    var week = {}; dayKeys.forEach(function (k) { week[k] = { photos: 0, orders: 0 }; });
+    var packers = {}, tot = { orders: 0, photos: 0 }, today = { orders: 0, photos: 0 }, period = { orders: 0, photos: 0 };
+    for (var i = 1; i < values.length; i++) {
+      var row = values[i];
+      if (!row[2]) continue;
+      var name = String(row[1] || 'Unknown').trim() || 'Unknown';
+      var ph = parseInt(row[3], 10) || 0;
+      var key = row[0] instanceof Date ? fmt_(row[0], 'yyyy-MM-dd') : '';
+      if (!packers[name]) packers[name] = { name: name, orders: 0, photos: 0, todayOrders: 0, todayPhotos: 0, periodOrders: 0, periodPhotos: 0 };
+      var pk = packers[name];
+      tot.orders++; tot.photos += ph; pk.orders++; pk.photos += ph;
+      if (key === todayKey) { today.orders++; today.photos += ph; pk.todayOrders++; pk.todayPhotos += ph; }
+      if (isAll || periodSet[key]) { period.orders++; period.photos += ph; pk.periodOrders++; pk.periodPhotos += ph; }
+      if (week[key]) { week[key].photos += ph; week[key].orders++; }
+    }
+    var arr = Object.keys(packers).map(function (k) { return packers[k]; });
+    arr.sort(function (a, b) { return (b.periodPhotos - a.periodPhotos) || (b.photos - a.photos); });
+    period.packers = arr.filter(function (x) { return x.periodOrders > 0; }).length;
+    period.days = rangeDays; period.all = isAll;
+    var userMap = {}; users_().forEach(function (u) { userMap[u.name] = publicUser_(u); });
+    arr.forEach(function (x) { var pu = userMap[x.name]; if (pu) { x.gender = pu.gender; x.color = pu.color; x.photo = pu.photo; } });
+    return ok_({ totals: tot, today: today, period: period,
+      week: dayKeys.map(function (k) { return { label: dayLabel[k], photos: week[k].photos, orders: week[k].orders }; }),
+      packers: arr });
+  });
+}
+
+/* =========================================================================
+ *  OVERVIEW  —  order sheet  vs  uploaded proof
+ *  An order (doc) is COMPLETE once its proof photos are uploaded.
+ *  Everything else in the sheet is PENDING: docs, pieces, SKUs, ageing.
+ * ========================================================================= */
+function parseSheetDate_(v) {
+  if (v instanceof Date) return new Date(v.getFullYear(), v.getMonth(), v.getDate());
+  var m = String(v || '').trim().match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{2,4})/);
+  if (!m) return null;
+  var y = +m[3]; if (y < 100) y += 2000;
+  return new Date(y, +m[2] - 1, +m[1]);
+}
+function dayKey_(d) { return d ? fmt_(d, 'yyyy-MM-dd') : ''; }
+function getOverview(token, days) {
+  return api_(token, false, function (u) {
+    days = parseInt(days, 10) || 30;
+    var ck = 'ov3:' + days;
+    var hit = C_().get(ck);
+    if (hit) { var o = JSON.parse(hit); o.cached = true; return ok_(o); }
+    var s = settings_();
+    var ss = SpreadsheetApp.openById(s.orderSheetId);
+    var meta = orderMeta_(ss);
+    if (!meta.data) return fail_('Order sheet me DOC No. + SKU + Qty wala tab nahi mila');
+    var m = meta.data, sh = ss.getSheetByName(m.name), last = sh.getLastRow();
+    var lc = sh.getLastColumn();
+    var vals = last > 1 ? sh.getRange(2, 1, last - 1, lc).getValues() : [];
+    var orders = {}, order = [];
+    vals.forEach(function (r) {
+      var d = canonDoc_(r[m.doc]); if (!d) return;
+      var o = orders[d];
+      if (!o) {
+        var dt = m.date >= 0 ? parseSheetDate_(r[m.date]) : null;
+        o = orders[d] = { doc: d, party: m.party >= 0 ? cellStr_(r[m.party]) : '', day: dayKey_(dt), dt: dt ? dt.getTime() : 0,
+          time: m.time >= 0 ? cellStr_(r[m.time], 'time') : '', qty: 0, lines: 0, skus: {} };
+        order.push(o);
+      }
+      var q = m.qty >= 0 ? (parseFloat(r[m.qty]) || 0) : 0, sku = m.sku >= 0 ? cellStr_(r[m.sku]) : '';
+      o.qty += q; o.lines++;
+      if (sku) { o.skus[sku] = o.skus[sku] || { q: 0, p: m.product >= 0 ? cellStr_(r[m.product]) : '' }; o.skus[sku].q += q; }
+    });
+    // proof uploaded? (upload log: one row per doc)
+    var done = {};
+    if (P_().getProperty('PP_LOG_SHEET_ID')) {
+      var lv = getLogSheet_().getSheetByName('Uploads').getDataRange().getValues();
+      for (var i = 1; i < lv.length; i++) {
+        var dd = canonDoc_(lv[i][2]), ph = parseInt(lv[i][3], 10) || 0;
+        if (!dd || ph <= 0) continue;
+        var at = lv[i][0] instanceof Date ? lv[i][0] : null;
+        done[dd] = { photos: ph, packer: String(lv[i][1] || ''), at: at ? at.getTime() : 0, day: at ? dayKey_(at) : '' };
+      }
+    }
+    var status = {};
+    if (meta.status) {
+      try {
+        var ms = meta.status, s2 = ss.getSheetByName(ms.name), l2 = s2.getLastRow();
+        if (l2 > 1) s2.getRange(2, 1, l2 - 1, s2.getLastColumn()).getValues().forEach(function (r) {
+          var d = canonDoc_(r[ms.doc]); if (!d) return;
+          status[d] = { boxes: ms.boxes >= 0 ? (parseInt(r[ms.boxes], 10) || 0) : 0, dispatch: ms.dispatch >= 0 ? cellStr_(r[ms.dispatch]) : '' };
+        });
+      } catch (e) {}
+    }
+    var today = new Date(); today = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+    var todayKey = dayKey_(today), yKey = dayKey_(new Date(today.getTime() - 864e5));
+    var from = days >= 3650 ? 0 : today.getTime() - (days - 1) * 864e5;
+    var tot = { orders: 0, completed: 0, pending: 0, pendingQty: 0, completedQty: 0, totalQty: 0, pendingLines: 0 };
+    var aging = { today: 0, yesterday: 0, older: 0 }, agingQty = { today: 0, yesterday: 0, older: 0 };
+    var pend = [], skuAgg = {}, recentDone = [];
+    order.forEach(function (o) {
+      if (o.dt && o.dt < from) return;
+      tot.orders++; tot.totalQty += o.qty;
+      var dn = done[o.doc];
+      if (dn) { tot.completed++; tot.completedQty += o.qty; recentDone.push({ doc: o.doc, party: o.party, qty: o.qty, photos: dn.photos, packer: dn.packer, at: dn.at }); return; }
+      tot.pending++; tot.pendingQty += o.qty; tot.pendingLines += o.lines;
+      var age = o.day === todayKey ? 'today' : o.day === yKey ? 'yesterday' : 'older';
+      if (!o.day) age = 'older';
+      aging[age]++; agingQty[age] += o.qty;
+      var ageDays = o.dt ? Math.round((today.getTime() - o.dt) / 864e5) : null;
+      pend.push({ doc: o.doc, party: o.party, day: o.day, time: o.time, qty: o.qty, lines: o.lines, age: ageDays,
+        boxes: status[o.doc] ? status[o.doc].boxes : 0, dispatch: status[o.doc] ? status[o.doc].dispatch : '' });
+      Object.keys(o.skus).forEach(function (k) {
+        var a = skuAgg[k] = skuAgg[k] || { sku: k, product: o.skus[k].p, qty: 0, docs: 0 };
+        a.qty += o.skus[k].q; a.docs++;
+      });
+    });
+    pend.sort(function (a, b) { return (b.age || 0) - (a.age || 0) || a.doc.localeCompare(b.doc, undefined, { numeric: true }); });
+    recentDone.sort(function (a, b) { return b.at - a.at; });
+    var skuArr = Object.keys(skuAgg).map(function (k) { return skuAgg[k]; }).sort(function (a, b) { return b.qty - a.qty; });
+    tot.pendingSkus = skuArr.length;
+    // last 7 days: orders received (by order date) vs packed (by upload date)
+    var week = [];
+    for (var d = 6; d >= 0; d--) {
+      var dt0 = new Date(today.getTime() - d * 864e5), k = dayKey_(dt0);
+      week.push({ day: k, label: fmt_(dt0, 'EEE'), received: 0, packed: 0 });
+    }
+    var wi = {}; week.forEach(function (w, i) { wi[w.day] = i; });
+    order.forEach(function (o) { if (wi[o.day] != null) week[wi[o.day]].received++; });
+    Object.keys(done).forEach(function (k) { var x = done[k]; if (wi[x.day] != null) week[wi[x.day]].packed++; });
+    var packersToday = {};
+    Object.keys(done).forEach(function (k) { var x = done[k]; if (x.day === todayKey) packersToday[x.packer] = (packersToday[x.packer] || 0) + 1; });
+    var res = { days: days, at: fmt_(new Date(), 'HH:mm'), totals: tot, aging: aging, agingQty: agingQty, week: week,
+      pending: pend.slice(0, 400), pendingMore: Math.max(0, pend.length - 400), topSkus: skuArr.slice(0, 25),
+      completedToday: Object.keys(done).filter(function (k) { return done[k].day === todayKey; }).length,
+      recentDone: recentDone.slice(0, 25), packersToday: packersToday };
+    var json = JSON.stringify(res);
+    if (json.length < 95000) C_().put(ck, json, 60);
+    return ok_(res);
+  });
+}
+
+/* =========================================================================
+ *  ADMIN: SETTINGS + STORAGE
+ * ========================================================================= */
+function adminGetSettings(token) {
+  return api_(token, true, function () {
+    var s = settings_();
+    var list = targets_().map(function (t) {
+      var u = {};
+      try { u = T_usage_(t); } catch (e) { u = { error: e.message }; }
+      return { id: t.id, label: t.label, kind: t.kind, status: t.status, folderId: t.folderId || '', url: t.url || '',
+        sharedDrive: !!t.sharedDrive, usage: u, addedAt: t.addedAt,
+        link: t.kind === 'folder' ? 'https://drive.google.com/drive/folders/' + t.folderId : '' };
+    });
+    return ok_({ settings: s, targets: list, events: getJSON_('PP_STORAGE_EVENTS', []) || [], me: myEmail_(),
+      logSheet: P_().getProperty('PP_LOG_SHEET_ID') ? 'yes' : '' });
+  });
+}
+
+function adminSaveSettings(token, data) {
+  return api_(token, true, function () {
+    var s = settings_();
+    if (data.docPrefix != null) {
+      var px = String(data.docPrefix).toUpperCase().replace(/\s+/g, '');
+      if (px && !/-$/.test(px)) px += '-';
+      if (!/^[A-Z0-9-]{2,14}$/.test(px)) return fail_('Prefix sahi nahi hai (jaise DOC-PI-)');
+      s.docPrefix = px;
+    }
+    if (data.orderSheet != null) {
+      var id = extractDriveId_(data.orderSheet);
+      if (data.orderSheet && !id) return fail_('Google Sheet ka link sahi nahi hai');
+      if (id) { try { SpreadsheetApp.openById(id).getName(); } catch (e) { return fail_('Sheet open nahi hui — script owner ke paas access hai?'); } }
+      s.orderSheetId = id;
+    }
+    if (data.orderTab != null) s.orderTab = String(data.orderTab).trim();
+    if (data.allowGallery != null) s.allowGallery = !!data.allowGallery;
+    if (data.reshipFolder != null) {
+      var rf = extractDriveId_(data.reshipFolder);
+      if (data.reshipFolder && !rf) return fail_('Reship folder ka link sahi nahi hai');
+      if (rf) {
+        try { var ff = DriveApp.getFolderById(rf); var pr = ff.createFile('pp-test.txt', 'ok'); pr.setTrashed(true); }
+        catch (e) { return fail_('Reship folder me likh nahi pa rahe — ' + myEmail_() + ' ko is folder ka Editor banao'); }
+      }
+      s.reshipFolderId = rf;
+    }
+    if (data.reshipSheet != null) {
+      var rs = extractDriveId_(data.reshipSheet);
+      if (data.reshipSheet && !rs) return fail_('Reship sheet ka link sahi nahi hai');
+      if (rs) { try { SpreadsheetApp.openById(rs).getName(); } catch (e) { return fail_('Reship sheet open nahi hui — ' + myEmail_() + ' ko Editor banao'); } }
+      s.reshipSheetId = rs;
+      P_().deleteProperty('PP_RESHIP_LOG_SHEET_ID');
+    }
+    if (data.statusTab != null) s.statusTab = String(data.statusTab).trim();
+    setJSON_('PP_SETTINGS', s);
+    return ok_({ settings: s });
+  });
+}
+
+// Quick check that the order sheet + its tabs are detected correctly.
+function adminTestOrderSheet(token, sampleDoc) {
+  return api_(token, true, function () {
+    var s = settings_();
+    var ss = SpreadsheetApp.openById(s.orderSheetId);
+    C_().remove('ordmeta:' + s.orderSheetId + ':' + s.orderTab + ':' + s.statusTab);
+    var meta = orderMeta_(ss);
+    var sample = null;
+    if (sampleDoc) { C_().remove('ord3:' + canonDoc_(sampleDoc)); sample = orderInfo_(sampleDoc); }
+    return ok_({ name: ss.getName(), meta: meta, sample: sample, tabs: ss.getSheets().map(function (x) { return x.getName(); }) });
+  });
+}
+
+// spec = { kind:'folder', link, label }  or  { kind:'relay', url, key, label }
+function adminAddTarget(token, spec) {
+  return api_(token, true, function () {
+    spec = spec || {};
+    var label = cleanName_(spec.label) || ('Storage ' + (targets_().length + 1));
+    var t = { id: 't' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), label: label, kind: spec.kind === 'relay' ? 'relay' : 'folder', status: 'standby', addedAt: Date.now() };
+    var warn = '';
+    if (t.kind === 'folder') {
+      var id = extractDriveId_(spec.link);
+      if (!id) return fail_('Drive folder ka link paste karo');
+      var f;
+      try { f = DriveApp.getFolderById(id); f.getName(); } catch (e) { return fail_('Folder open nahi hua. Is folder ko ' + myEmail_() + ' ke saath "Editor" share karo.'); }
+      try { var probe = f.createFile('pp-test.txt', 'ok'); probe.setTrashed(true); }
+      catch (e) { return fail_(isQuotaErr_(e) ? 'Is storage me bhi jagah nahi hai' : 'Folder me likhne ki permission nahi (Editor access chahiye)'); }
+      t.folderId = id;
+      var owner = null; try { owner = f.getOwner(); } catch (e) {}
+      if (!owner) { t.sharedDrive = true; }
+      else {
+        var oe = owner.getEmail();
+        warn = oe === myEmail_()
+          ? 'Dhyan do: ye folder ISI account (' + oe + ') ka hai, to iski storage bhi wahi 15 GB hai. Nayi jagah ke liye "Dusra Google Account (Relay)" use karo.'
+          : 'Dhyan do: ye folder ' + oe + ' ka hai, lekin is app se bani files ' + myEmail_() + ' ki storage use karengi. Us account ki 15 GB use karne ke liye "Dusra Google Account (Relay)" option use karo.';
+      }
+    } else {
+      t.url = String(spec.url || '').trim();
+      t.key = String(spec.key || '').trim();
+      if (!/^https:\/\/script\.google\.com\/macros\/s\/[-\w]+\/exec/.test(t.url)) return fail_('Relay ka Web App URL (…/exec) paste karo');
+      if (t.key.length < 12) return fail_('Relay key kam se kam 12 characters');
+      try { var pr = relay_(t, { action: 'ping' }); t.email = pr.email || ''; if (!label || /^Storage \d+$/.test(label)) t.label = pr.email || label; }
+      catch (e) { return fail_('Relay se connect nahi hua: ' + e.message); }
+    }
+    withLock_(20000, function () {
+      var list = targets_();
+      if (!list.some(function (x) { return x.status === 'active'; })) t.status = 'active';
+      list.push(t);
+      saveTargets_(list);
+    });
+    storageEvent_('Nayi storage add hui: "' + t.label + '" (' + (t.status === 'active' ? 'ab active' : 'standby') + ')');
+    return ok_({ warning: warn, id: t.id });
+  });
+}
+
+function adminSetTargetStatus(token, id, status) {
+  return api_(token, true, function () {
+    if (['active', 'standby', 'full', 'off'].indexOf(status) < 0) return fail_('Bad status');
+    return withLock_(20000, function () {
+      var list = targets_();
+      var t = list.filter(function (x) { return x.id === id; })[0];
+      if (!t) return fail_('Storage nahi mili');
+      if (status === 'active') list.forEach(function (x) { if (x.status === 'active') x.status = 'standby'; });
+      t.status = status;
+      saveTargets_(list);
+      C_().remove('quota:me'); C_().remove('quota:' + id);
+      storageEvent_('Admin ne "' + t.label + '" ko ' + status.toUpperCase() + ' kiya');
+      return ok_();
+    });
+  });
+}
+
+function adminRemoveTarget(token, id) {
+  return api_(token, true, function () {
+    return withLock_(20000, function () {
+      var list = targets_();
+      var t = list.filter(function (x) { return x.id === id; })[0];
+      if (!t) return fail_('Storage nahi mili');
+      if (t.status === 'active') return fail_('Active storage remove nahi kar sakte — pehle dusri ko active karo');
+      saveTargets_(list.filter(function (x) { return x.id !== id; }));
+      storageEvent_('"' + t.label + '" list se hataya (files Drive me safe hain)');
+      return ok_();
+    });
+  });
+}
+
+// Maintenance: merges wrongly-named folders ("DOC-PI8138", "doc-pi-8138",
+// duplicates) into the one canonical folder, and fixes the log sheet.
+// Works in chunks (Apps Script 6-min limit) — run again while more=true.
+function adminRepairDocFolders(token) {
+  return api_(token, true, function () {
+    var startT = Date.now(), fixed = 0, scanned = 0, more = false;
+    var prefix = settings_().docPrefix;
+    var pfxLetters = prefix.replace(/[^A-Z]/g, '');
+    targets_().forEach(function (t) {
+      if (t.kind !== 'folder' || more) return;
+      var root = DriveApp.getFolderById(t.folderId);
+      var tokKey = 'PP_REPAIR_TOKEN_' + t.id;
+      var ct = P_().getProperty(tokKey);
+      var it = ct ? DriveApp.continueFolderIterator(ct) : root.getFolders();
+      while (it.hasNext()) {
+        if (Date.now() - startT > 270000) { P_().setProperty(tokKey, it.getContinuationToken()); more = true; return; }
+        var f = it.next(); scanned++;
+        var name = f.getName();
+        if (!/\d/.test(name)) continue;
+        var letters = name.toUpperCase().replace(/[^A-Z]/g, '');
+        if (letters && letters !== pfxLetters && pfxLetters.indexOf(letters) !== 0) continue; // other series, leave alone
+        var canon = canonDoc_(name, prefix);
+        if (canon === name) continue;
+        var target = findChild_(root, canon);
+        if (target) mergeFolderInto_(f, target); else f.setName(canon);
+        fixed++;
+      }
+      P_().deleteProperty(tokKey);
+    });
+    var rowsFixed = 0;
+    if (!more) {
+      try {
+        var sh = getLogSheet_().getSheetByName('Uploads');
+        var last = sh.getLastRow();
+        if (last > 1) {
+          var rng = sh.getRange(2, 3, last - 1, 1), v = rng.getValues();
+          v.forEach(function (r) { var c = canonDoc_(r[0], prefix); if (c && c !== r[0]) { r[0] = c; rowsFixed++; } });
+          if (rowsFixed) rng.setValues(v);
+        }
+      } catch (e) {}
+    }
+    return ok_({ scanned: scanned, fixed: fixed, rowsFixed: rowsFixed, more: more });
+  });
+}
+
+// Generates a random key for a new Relay.
+function adminNewRelayKey(token) {
+  return api_(token, true, function () { return ok_({ key: Utilities.getUuid().replace(/-/g, '') + Utilities.getUuid().slice(0, 8) }); });
+}
+
+/* =========================================================================
+ *  ONE-TIME: run this from the editor if you get locked out (forgot admin
+ *  PIN). It sets PIN 1234 for every admin. Change it right after login.
+ * ========================================================================= */
+function RESET_ADMIN_PIN_TO_1234() {
+  var list = users_();
+  list.forEach(function (u) { if (u.role === 'admin') { u.salt = Utilities.getUuid(); u.pin = hashPin_('1234', u.salt); u.tv = (u.tv || 0) + 1; u.active = true; } });
+  saveUsers_(list);
+  Logger.log('Admin PIN reset to 1234 for: ' + list.filter(function (u) { return u.role === 'admin'; }).map(function (u) { return u.name; }).join(', '));
+}
+
+// Run once from the editor after pasting the code: asks for all Google
+// permissions in one go so the first real upload isn't slowed by it.
+function AUTHORIZE_ONCE() {
+  DriveApp.getFolderById(DEFAULT_FOLDER_ID).getName();
+  SpreadsheetApp.openById(settings_().orderSheetId).getName();
+  UrlFetchApp.fetch('https://www.google.com', { muteHttpExceptions: true });
+  Logger.log('OK — permissions granted. Drive used: ' + Math.round(DriveApp.getStorageUsed() / 1e9 * 10) / 10 + ' GB');
+}

@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<base target="_top">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1FA38A">
+<title>PackProof · Dermatouch</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<script src="config.js"></script>
+<link rel="preload" href="assets/fonts/DMSans-var.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="assets/fonts/Montserrat-var.woff" as="font" type="font/woff" crossorigin>
+<script>
+(function(){function v(){var h=(window.visualViewport&&window.visualViewport.height)||window.innerHeight;document.documentElement.style.setProperty('--vh',h+'px');}
+v();window.addEventListener('resize',v);if(window.visualViewport)window.visualViewport.addEventListener('resize',v);})();
+</script>
+<style>
+{{CSS}}
+</style>
+</head>
+<body data-theme="light">
+
+<div id="splash">
+  <svg class="sp-mark" viewBox="-20 -20 506 508" aria-hidden="true"><path d="M466 232 H0 V0 H232 A233.5 233.5 0 0 1 232 467 H0 L222 232"/></svg>
+  <div class="sp-word" role="img" aria-label="DERMATOUCH"></div>
+  <div class="sp-tag"></div>
+  <div class="sp-app">PACKPROOF</div>
+  <div class="sp-bar"><i></i></div>
+  <div class="sp-msg" id="sp-msg"></div>
+</div>
+
+<div id="app">
+  <main id="screens">
+    <section class="screen nonav" id="scr-connect"></section>
+    <section class="screen nonav" id="scr-setup"></section>
+    <section class="screen nonav" id="scr-login"></section>
+    <section class="screen" id="scr-home"></section>
+    <section class="screen" id="scr-capture"></section>
+    <section class="screen nonav" id="scr-preview"></section>
+    <section class="screen nonav" id="scr-done"></section>
+    <section class="screen" id="scr-bulk"></section>
+    <section class="screen" id="scr-manifest"></section>
+    <section class="screen" id="scr-uploads"></section>
+    <section class="screen" id="scr-history"></section>
+    <section class="screen" id="scr-overview"></section>
+    <section class="screen" id="scr-reship"></section>
+    <section class="screen nonav" id="scr-profile"></section>
+    <section class="screen nonav" id="scr-admin"></section>
+    <section class="screen nonav" id="scr-users"></section>
+    <section class="screen nonav" id="scr-storage"></section>
+    <section class="screen nonav" id="scr-sheetcfg"></section>
+    <section class="screen nonav" id="scr-dash"></section>
+    <section class="screen nonav" id="scr-lookup"></section>
+    <section class="screen nonav" id="scr-recon"></section>
+  </main>
+  <nav id="bnav">
+    <button data-go="home"><svg viewBox="0 0 24 24"></svg><span>Home</span></button>
+    <button data-go="capture"><svg viewBox="0 0 24 24"></svg><span>Box Photo</span></button>
+    <button data-go="bulk"><svg viewBox="0 0 24 24"></svg><span>Bulk</span></button>
+    <button data-go="uploads"><svg viewBox="0 0 24 24"></svg><span>Uploads</span><b class="nb hidden" id="nav-badge"></b></button>
+    <button data-go="history"><svg viewBox="0 0 24 24"></svg><span>History</span></button>
+  </nav>
+</div>
+
+<div id="cam">
+  <video id="cam-v" playsinline autoplay muted></video>
+  <div class="cam-grid"></div>
+  <div id="cam-sq" class="cam-sq hidden"></div>
+  <div id="cam-flash"></div>
+  <div class="cam-top">
+    <button class="cam-b" id="cam-x" aria-label="Close"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
+    <div class="cam-tt"><b id="cam-t"></b><small id="cam-s"></small></div>
+    <button class="cam-b hidden" id="cam-torch" aria-label="Flash"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></svg></button>
+  </div>
+  <div class="cam-strip" id="cam-strip"></div>
+  <div class="cam-bot">
+    <button class="cam-b" id="cam-gal" aria-label="Gallery"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="9" cy="9" r="2"/><path d="m21 15-4.5-4.5L5 21"/></svg></button>
+    <button id="cam-shut" aria-label="Photo lo"><i></i></button>
+    <button class="cam-b" id="cam-flip" aria-label="Flip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 7h-3l-2-3H9L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2z"/><path d="m15 11-3-3-3 3M12 8v8"/></svg></button>
+    <button class="cam-done hidden" id="cam-done">Done <b>0</b></button>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="busy"><div class="spin"></div><div id="busy-t">Please wait…</div></div>
+<div id="sheetbg"></div>
+<div id="sheet"></div>
+<div id="lightbox"><img id="lb-img" alt=""></div>
+
+<input type="file" id="fi-cam" accept="image/*" capture="environment" class="hidden">
+<input type="file" id="fi-gal" accept="image/*" class="hidden">
+<input type="file" id="fi-multi" accept="image/*" multiple class="hidden">
+
+<script type="text/plain" id="relay-src">{{RELAY_SRC}}</script>
+<script>
+(function () {
+'use strict';
+{{JS}}
+})();
+</script>
+</body>
+</html>

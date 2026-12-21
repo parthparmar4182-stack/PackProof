@@ -1,0 +1,10 @@
+/* ================= v3.4: TYPOGRAPHY ================= */
+body{font-feature-settings:'ss01','cv11';letter-spacing:-.005em;line-height:1.4;}
+h1,h2,h3,.top h1,.login-title,.who-n,.hero-top .n,.ov-big,.ring-c b,.kp b,.kpi .v,.stat .v,.okt,.sv,.oc-party,.brand-t,.act b,.pd-q b,
+.sp-app,.cbadge,.boxno span,.pc-t,.mf-dh b,.rs-hero b,.capbig b,.btn,.sec,.step,.hs b,.chart .bv,.wc-v,.dots,.pad button,#sheet h2,.ucard .nm{font-family:var(--font-d);}
+.top h1{font-weight:800;letter-spacing:-.2px;}
+.ov-big,.ring-c b,.kp b,.kpi .v,.stat .v,.sv,.pd-q b,.hs b,.wc-v,.boxno span,.q .t,.pend .t,.it .q,.pc-row b,.mono,.sku-t{font-variant-numeric:tabular-nums;}
+.btn{letter-spacing:.1px;font-weight:700;}
+.sec{font-weight:800;letter-spacing:1px;}
+.list-row .t,.q .t,.pend .t,.nt .t{font-weight:700;}
+.sku-t,.it .pn.sku{font-family:'DM Sans',ui-monospace,monospace;font-weight:800;letter-spacing:.3px;}

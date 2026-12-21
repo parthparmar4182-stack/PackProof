@@ -12,19 +12,24 @@
 <link rel="icon" href="icons/icon-192.png">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <script src="config.js"></script>
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="preload" href="assets/fonts/DMSans-var.woff" as="font" type="font/woff" crossorigin>
+<link rel="preload" href="assets/fonts/Montserrat-var.woff" as="font" type="font/woff" crossorigin>
 <script>
 (function(){function v(){var h=(window.visualViewport&&window.visualViewport.height)||window.innerHeight;document.documentElement.style.setProperty('--vh',h+'px');}
 v();window.addEventListener('resize',v);if(window.visualViewport)window.visualViewport.addEventListener('resize',v);})();
 </script>
 <style>
+/* Self-hosted fonts (SIL Open Font License — see assets/fonts/OFL-*.txt) */
+@font-face{font-family:'DM Sans';src:url('assets/fonts/DMSans-var.woff') format('woff');font-weight:100 1000;font-style:normal;font-display:swap;}
+@font-face{font-family:'Montserrat';src:url('assets/fonts/Montserrat-var.woff') format('woff');font-weight:100 900;font-style:normal;font-display:swap;}
 :root{
   --bg:#F3F6F5;--bg2:#E9EFED;--card:#FFFFFF;--ink:#231F1C;--ink2:#4A4541;--muted:#7C8784;--line:#E1E8E6;
   --brand:#1FA38A;--brand2:#13806B;--brandSoft:#E3F5F1;--warm:#E07A5F;--ok:#1E9E62;--okSoft:#E2F6EC;
   --warn:#C98A12;--warnSoft:#FDF3DC;--err:#D64545;--errSoft:#FCE7E7;--shadow:0 6px 22px rgba(20,40,35,.08);
   --shadow2:0 14px 40px rgba(20,40,35,.16);--r:18px;--logo:#2B2522;
-  --font:'Plus Jakarta Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+  --font:'DM Sans',-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Arial,sans-serif;
+  --font-d:'Montserrat','DM Sans',-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
+  --spring:cubic-bezier(.34,1.56,.64,1);--ease:cubic-bezier(.2,.8,.2,1);
 }
 body[data-theme="dark"]{
   --bg:#0E1312;--bg2:#141B19;--card:#18211F;--ink:#EEF3F1;--ink2:#C9D3D0;--muted:#8D9E99;--line:#26322F;
@@ -389,7 +394,6 @@ ol.steps{padding-left:20px;margin:0 0 12px;font-size:13.5px;line-height:1.6;}
 .rc{display:flex;align-items:center;gap:10px;border-radius:12px;padding:10px 13px;margin-bottom:6px;border:1px solid var(--line);background:var(--card);font-weight:700;}
 .rc.miss{background:var(--errSoft);border-color:color-mix(in srgb,var(--err) 40%,transparent);color:var(--err);}
 .rc .d{flex:1;}
-
 /* ================= v3.1 POLISH ================= */
 .glass{background:color-mix(in srgb,var(--card) 82%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);}
 .center{text-align:center;}
@@ -397,7 +401,7 @@ ol.steps{padding-left:20px;margin:0 0 12px;font-size:13.5px;line-height:1.6;}
 .mini-mark.draw path{stroke-dasharray:2600;stroke-dashoffset:2600;animation:draw 1.2s cubic-bezier(.65,0,.35,1) .1s forwards;}
 .mini-mark.sm{width:34px;height:34px;}
 .top.clean{border-bottom:0;background:transparent;-webkit-backdrop-filter:none;backdrop-filter:none;}
-.brand-t{font-weight:800;font-size:14px;letter-spacing:2.5px;} .brand-s{font-size:10.5px;color:var(--muted);font-weight:700;}
+.brand-t{font-weight:800;font-size:14px;letter-spacing:2.5px;} .brand-s{font-size:10.5px;color:var(--muted);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:150px;}
 .inp.pin-in{text-align:center;letter-spacing:10px;font-size:22px;}
 .av-ring.big{padding:4px;} .av-ring.big .av{border-width:4px;}
 .av-pop{animation:pop .5s cubic-bezier(.2,.9,.3,1.4);}
@@ -527,8 +531,185 @@ body[data-theme="dark"] .hero{background:radial-gradient(120% 120% at 100% 0%,#2
 .cam-th{position:relative;width:52px;height:52px;border-radius:12px;overflow:hidden;border:2px solid #fff;flex-shrink:0;animation:thIn .45s cubic-bezier(.2,.9,.3,1.4) both;}
 .cam-th img{width:100%;height:100%;object-fit:cover;} .cam-th span{position:absolute;left:0;right:0;bottom:0;background:rgba(0,0,0,.65);font-size:9.5px;font-weight:800;text-align:center;}
 @keyframes thIn{from{transform:translateY(30px) scale(.4);opacity:0;}to{transform:none;opacity:1;}}
+/* ================= v3.2: OVERVIEW / NOTIFY / ENTRY ================= */
+.ovcard{display:block;width:100%;text-align:left;border:0;color:#fff;border-radius:24px;padding:18px 18px 14px;margin-bottom:12px;position:relative;overflow:hidden;
+  background:linear-gradient(135deg,#1E9C86 0%,#137A69 55%,#0D5E51 100%);box-shadow:0 16px 36px rgba(19,122,105,.32);animation:heroIn .6s cubic-bezier(.2,.9,.3,1.1) both;}
+body[data-theme="dark"] .ovcard{background:linear-gradient(135deg,#1B7F6D,#0F5148);}
+.ovcard::after{content:"";position:absolute;right:-60px;top:-60px;width:190px;height:190px;border-radius:50%;background:rgba(255,255,255,.08);}
+.ov-k{display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:700;opacity:.92;}
+.ov-at{margin-left:auto;font-size:11px;opacity:.75;font-weight:600;}
+.live{width:9px;height:9px;border-radius:50%;background:#7CFFCB;box-shadow:0 0 0 0 rgba(124,255,203,.7);animation:live 1.6s infinite;}
+@keyframes live{70%{box-shadow:0 0 0 9px rgba(124,255,203,0);}100%{box-shadow:0 0 0 0 rgba(124,255,203,0);}}
+.ov-main{display:flex;align-items:baseline;gap:8px;margin:8px 0 6px;}
+.ov-big{font-size:44px;font-weight:800;line-height:1;letter-spacing:-1px;}
+.ov-u{font-size:15px;font-weight:700;opacity:.85;}
+.ov-chips{display:flex;flex-wrap:wrap;gap:6px;}
+.ov-chips span{background:rgba(255,255,255,.15);border-radius:999px;padding:5px 11px;font-size:12.5px;font-weight:600;white-space:nowrap;}
+.ov-chips span b{font-weight:800;margin-right:1px;}
+.ov-chips span.warn{background:rgba(255,196,90,.28);} .ov-chips span.bad{background:rgba(255,110,110,.32);}
+.ov-foot{display:flex;justify-content:space-between;gap:8px;font-size:12px;opacity:.85;font-weight:600;margin-top:11px;}
+.ov-bar{height:6px;border-radius:6px;background:rgba(255,255,255,.18);margin-top:8px;overflow:hidden;}
+.ov-bar i{display:block;height:100%;background:#7CFFCB;border-radius:6px;transition:width 1.2s cubic-bezier(.2,.9,.3,1);}
+.wchart{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:14px;margin-bottom:14px;box-shadow:var(--shadow);}
+.wc-h{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;margin-bottom:8px;}
+.wc-h span{display:flex;align-items:center;gap:5px;color:var(--muted);font-weight:700;font-size:11.5px;}
+.lg{display:inline-block;width:10px;height:10px;border-radius:3px;margin-left:6px;} .lg.r{background:var(--line);} .lg.p{background:var(--brand);}
+body[data-theme="dark"] .lg.r{background:#3A4A46;}
+.wc-bars{display:flex;align-items:flex-end;gap:6px;height:120px;}
+.wchart.mini .wc-bars{height:84px;}
+.wc-col{flex:1;display:flex;flex-direction:column;align-items:center;height:100%;justify-content:flex-end;}
+.wc-v{font-size:9.5px;font-weight:800;color:var(--muted);margin-bottom:3px;white-space:nowrap;}
+.wc-pair{display:flex;align-items:flex-end;gap:3px;height:100%;width:100%;justify-content:center;}
+.wc-pair i{width:38%;max-width:14px;border-radius:5px 5px 2px 2px;height:0;transition:height .8s cubic-bezier(.2,.9,.3,1.15);min-height:2px;}
+.wc-pair i.r{background:var(--line);} body[data-theme="dark"] .wc-pair i.r{background:#3A4A46;} .wc-pair i.p{background:linear-gradient(180deg,var(--brand),var(--brand2));}
+.wc-l{font-size:10px;font-weight:700;color:var(--muted);margin-top:5px;} .wc-l.t{color:var(--brand);}
+.kgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px;}
+.kp{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:11px 10px;box-shadow:var(--shadow);display:flex;flex-direction:column;gap:2px;}
+.kp b{font-size:21px;font-weight:800;line-height:1.1;} .kp small{font-size:10.5px;font-weight:700;color:var(--muted);line-height:1.25;}
+.kpi-i{width:26px;height:26px;border-radius:8px;display:flex;align-items:center;justify-content:center;background:var(--brandSoft);color:var(--brand);margin-bottom:4px;}
+.kpi-i svg{width:15px;height:15px;}
+.kp.ok .kpi-i{background:var(--okSoft);color:var(--ok);} .kp.ok b{color:var(--ok);}
+.kp.warn .kpi-i{background:var(--warnSoft);color:var(--warn);} .kp.warn b{color:var(--warn);}
+.kp.bad .kpi-i{background:var(--errSoft);color:var(--err);} .kp.bad b{color:var(--err);}
+.ov-split{display:flex;gap:14px;align-items:center;}
+.donut{width:120px;height:120px;flex-shrink:0;}
+.donut .d0{fill:none;stroke:var(--warnSoft);stroke-width:14;}
+.donut .d1{fill:none;stroke:var(--ok);stroke-width:14;stroke-linecap:round;transform:rotate(-90deg);transform-origin:50% 50%;transition:stroke-dashoffset 1.3s cubic-bezier(.2,.9,.3,1);}
+.donut .dt{font:800 22px var(--font);fill:var(--ink);text-anchor:middle;} .donut .ds{font:700 10px var(--font);fill:var(--muted);text-anchor:middle;}
+.ov-leg{flex:1;display:flex;flex-direction:column;gap:7px;font-size:12.5px;font-weight:700;min-width:0;}
+.ov-leg>div{display:flex;align-items:center;gap:6px;flex-wrap:wrap;} .ov-leg b{margin-left:auto;font-weight:800;}
+.dot{width:10px;height:10px;border-radius:50%;} .dot.ok{background:var(--ok);} .dot.warn{background:var(--warn);}
+.ov-age{display:flex;flex-direction:column;gap:5px;margin-top:4px;}
+.agb{display:grid;grid-template-columns:76px 1fr;gap:2px 8px;align-items:center;font-size:11px;color:var(--muted);}
+.agb b{grid-column:2;font-size:11px;color:var(--ink);}
+.agt{height:7px;border-radius:7px;background:var(--bg2);overflow:hidden;}
+.agt i{display:block;height:100%;border-radius:7px;animation:grow 1s cubic-bezier(.2,.9,.3,1) both;transform-origin:left;}
+@keyframes grow{from{transform:scaleX(0);}}
+.agt i.a0{background:var(--brand);} .agt i.a1{background:var(--warn);} .agt i.a2{background:var(--err);}
+.pend{display:flex;align-items:center;gap:11px;width:100%;text-align:left;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:10px 12px;margin-bottom:7px;animation:pop .4s ease both;transition:transform .12s;}
+.pend:active{transform:scale(.98);}
+.pend .m{flex:1;min-width:0;} .pend .t{font-weight:800;font-size:14.5px;} .pend .s{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pd-age{min-width:44px;height:44px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:12px;flex-shrink:0;}
+.pd-age.a0{background:var(--brandSoft);color:var(--brand2);} .pd-age.a1{background:var(--warnSoft);color:var(--warn);} .pd-age.a2{background:var(--errSoft);color:var(--err);}
+body[data-theme="dark"] .pd-age.a0{color:var(--brand);}
+.pd-q{text-align:right;flex-shrink:0;} .pd-q b{display:block;font-size:17px;font-weight:800;} .pd-q small{font-size:10.5px;color:var(--muted);font-weight:700;}
+.skr{display:flex;align-items:center;gap:10px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:7px;animation:pop .4s ease both;}
+.skr .m{flex:1;min-width:0;} .skr .s{font-size:11.5px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.skr.bad .pd-q b{color:var(--err);}
+.sku-t{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-weight:800;font-size:13.5px;letter-spacing:.2px;}
+.sbar{height:5px;border-radius:5px;background:var(--errSoft);overflow:hidden;margin-top:6px;}
+.sbar i{display:block;height:100%;background:var(--err);border-radius:5px;animation:grow 1s cubic-bezier(.2,.9,.3,1) both;transform-origin:left;}
+.sbar.ok{background:var(--bg2);} .sbar.ok i{background:var(--brand);}
+.ri.ok{background:var(--okSoft);color:var(--ok);}
+.it.hd{padding:8px 16px;font-size:10.5px;font-weight:800;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);background:var(--bg2);animation:none;}
+.it.hd .pm{font-weight:800;}
+/* bell */
+.bell{position:relative;} .bell-n{position:absolute;top:4px;right:3px;min-width:17px;height:17px;border-radius:9px;background:var(--err);color:#fff;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center;padding:0 4px;}
+.bell-n.bump{animation:bump .5s cubic-bezier(.34,1.56,.64,1);}
+@keyframes bump{0%{transform:scale(.4);}60%{transform:scale(1.3);}}
+.nt{display:flex;gap:11px;width:100%;text-align:left;border:1px solid var(--line);background:var(--card);border-radius:14px;padding:11px 12px;margin-bottom:7px;}
+.nt .m{flex:1;min-width:0;} .nt .t{font-weight:800;font-size:13.5px;} .nt .s{font-size:12.5px;color:var(--ink2);margin-top:2px;line-height:1.35;} .nt small{font-size:11px;color:var(--muted);font-weight:700;}
+.nt-d{width:9px;height:9px;border-radius:50%;margin-top:5px;flex-shrink:0;background:var(--line);}
+.nt.unread .nt-d{background:var(--brand);} .nt.err .nt-d{background:var(--err);} .nt.warn .nt-d{background:var(--warn);} .nt.ok .nt-d{background:var(--ok);}
+/* pack check */
+.pc-head{display:flex;align-items:center;gap:12px;margin-bottom:8px;}
+.pc-hi{font-size:13px;color:var(--muted);font-weight:700;} .pc-t{font-size:18px;font-weight:800;line-height:1.25;}
+.pc-sub{font-size:12.5px;color:var(--muted);font-weight:600;margin-bottom:10px;}
+.pc-list{border:1px solid var(--line);border-radius:16px;overflow:hidden;max-height:42vh;overflow-y:auto;margin-bottom:10px;}
+.pc-row{display:flex;align-items:center;gap:10px;justify-content:space-between;padding:9px 13px;border-top:1px solid var(--line);}
+.pc-row:first-child{border-top:0;} .pc-row small{display:block;font-size:11px;color:var(--muted);line-height:1.3;}
+.pc-row b{font-size:16px;font-weight:800;color:var(--brand2);background:var(--brandSoft);border-radius:9px;padding:3px 10px;flex-shrink:0;}
+body[data-theme="dark"] .pc-row b{color:var(--brand);}
+.pc-row.hd{background:var(--bg2);font-size:10.5px;font-weight:800;letter-spacing:.8px;color:var(--muted);text-transform:uppercase;padding:7px 13px;}
+.pc-tips{text-align:center;font-size:12.5px;font-weight:800;color:var(--ok);margin:4px 0 12px;}
+/* entry */
+.welcome{text-align:center;margin-top:16px;}
+.wl-ic{width:74px;height:74px;border-radius:24px;margin:8px auto 4px;display:flex;align-items:center;justify-content:center;background:var(--brandSoft);color:var(--brand);animation:floaty 2.8s ease-in-out infinite;}
+.wl-ic svg{width:36px;height:36px;}
+.steps-card{text-align:left;margin-top:14px;}
+.stp{display:flex;align-items:center;gap:12px;padding:8px 0;font-weight:700;font-size:14px;}
+.stp b{width:28px;height:28px;border-radius:50%;background:var(--brand);color:#fff;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.lang-row{display:flex;justify-content:center;margin:8px 0 12px;}
+.admin-chip{display:flex;align-items:center;gap:6px;margin:6px auto 0;}
+.langsw{display:flex;background:var(--bg2);border-radius:12px;padding:3px;gap:3px;}
+.langsw button{border:0;background:transparent;border-radius:9px;padding:7px 12px;font-weight:800;font-size:12.5px;color:var(--muted);transition:all .2s;}
+.langsw button.on{background:var(--card);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.1);}
+.urow{display:flex;align-items:center;gap:12px;flex:1;min-width:0;border:0;background:none;text-align:left;padding:0;}
+.linkbtn{display:flex;align-items:center;gap:5px;border:0;border-radius:11px;background:var(--brandSoft);color:var(--brand2);font-weight:800;font-size:12.5px;padding:8px 11px;flex-shrink:0;}
+.linkbtn svg{width:16px;height:16px;} body[data-theme="dark"] .linkbtn{color:var(--brand);}
+.linkbox{font-size:12px;user-select:all;}
+/* ================= v3.4: TYPOGRAPHY ================= */
+body{font-feature-settings:'ss01','cv11';letter-spacing:-.005em;line-height:1.4;}
+h1,h2,h3,.top h1,.login-title,.who-n,.hero-top .n,.ov-big,.ring-c b,.kp b,.kpi .v,.stat .v,.okt,.sv,.oc-party,.brand-t,.act b,.pd-q b,
+.sp-app,.cbadge,.boxno span,.pc-t,.mf-dh b,.rs-hero b,.capbig b,.btn,.sec,.step,.hs b,.chart .bv,.wc-v,.dots,.pad button,#sheet h2,.ucard .nm{font-family:var(--font-d);}
+.top h1{font-weight:800;letter-spacing:-.2px;}
+.ov-big,.ring-c b,.kp b,.kpi .v,.stat .v,.sv,.pd-q b,.hs b,.wc-v,.boxno span,.q .t,.pend .t,.it .q,.pc-row b,.mono,.sku-t{font-variant-numeric:tabular-nums;}
+.btn{letter-spacing:.1px;font-weight:700;}
+.sec{font-weight:800;letter-spacing:1px;}
+.list-row .t,.q .t,.pend .t,.nt .t{font-weight:700;}
+.sku-t,.it .pn.sku{font-family:'DM Sans',ui-monospace,monospace;font-weight:800;letter-spacing:.3px;}
+/* ================= v3.4: MOTION ================= */
+.top{transition:box-shadow .3s var(--ease),background .3s;}
+.top.scrolled{box-shadow:0 6px 18px rgba(0,0,0,.08);}
+.top h1{animation:titleIn .45s var(--ease) both;}
+@keyframes titleIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+html.vt .screen.active,html.vt .screen.back.active{animation:none;}
+::view-transition-old(root){animation:vtOut .2s ease both;}
+::view-transition-new(root){animation:vtIn .34s var(--ease) both;}
+@keyframes vtOut{to{opacity:0;transform:scale(.985);}}
+@keyframes vtIn{from{opacity:0;transform:translateY(10px) scale(1.01);}}
+#bnav button.tap svg{animation:navTap .45s var(--spring);}
+@keyframes navTap{30%{transform:translateY(-5px) scale(1.18) rotate(-6deg);}60%{transform:translateY(0) scale(.95);}}
+.card,.menu,.oc,.wchart,.tgt{animation:cardIn .5s var(--ease) both;}
+@keyframes cardIn{from{opacity:0;transform:translateY(14px);}}
+.stagger>*:nth-child(7){animation-delay:.3s}.stagger>*:nth-child(8){animation-delay:.34s}.stagger>*:nth-child(9){animation-delay:.38s}
+.stagger>*:nth-child(10){animation-delay:.42s}.stagger>*:nth-child(n+11){animation-delay:.46s}
+.still,.stagger>.still{animation:none!important;}
+.menu button{animation:pop .45s var(--ease) both;}
+.menu button:nth-child(2){animation-delay:.05s}.menu button:nth-child(3){animation-delay:.1s}.menu button:nth-child(4){animation-delay:.15s}.menu button:nth-child(5){animation-delay:.2s}.menu button:nth-child(6){animation-delay:.25s}
+.menu button:active{background:var(--bg2);}
+.menu .mi{transition:transform .35s var(--spring);} .menu button:active .mi{transform:scale(.88) rotate(-8deg);}
+.chip{transition:all .22s var(--spring);} .chip:active{transform:scale(.92);} .chip.on{animation:chipOn .35s var(--spring);}
+@keyframes chipOn{50%{transform:scale(1.08);}}
+.btn-p{background-size:200% 100%;background-image:linear-gradient(110deg,var(--brand) 0%,var(--brand2) 45%,#21B898 55%,var(--brand2) 100%);animation:btnShine 6s ease-in-out infinite;}
+@keyframes btnShine{0%,70%{background-position:100% 0;}100%{background-position:-100% 0;}}
+@media (hover:hover){.btn:hover,.list-row:hover,.ctile:hover,.act:hover{transform:translateY(-2px);} .btn,.list-row,.act{transition:transform .2s var(--ease),box-shadow .2s;}}
+.capbig{position:relative;overflow:hidden;}
+.capbig::before{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.25),transparent);transform:skewX(-20deg);animation:sweep 3.6s ease-in-out infinite;}
+@keyframes sweep{0%,60%{left:-60%;}100%{left:130%;}}
+.capbig .cc svg{animation:camBob 2.4s ease-in-out infinite;}
+@keyframes camBob{50%{transform:scale(1.08) rotate(-4deg);}}
+#toast{display:flex;align-items:center;justify-content:center;gap:9px;}
+#toast::before{content:"✓";width:22px;height:22px;border-radius:50%;background:var(--brand);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex-shrink:0;}
+#toast.err::before{content:"!";background:#fff;color:var(--err);}
+#toast.show{animation:toastIn .45s var(--spring);}
+@keyframes toastIn{from{transform:translateY(24px) scale(.9);opacity:0;}}
+.q,.list-row,.pend{transition:transform .15s var(--ease),box-shadow .2s;}
+.okwrap{animation:pop .5s var(--spring) both;}
+.empty .big{display:inline-block;}
+.av-ring{transition:transform .3s var(--spring);} .av-ring:active{transform:scale(.94);}
+.hero .av-ring{animation:avIn .6s .1s var(--spring) both;}
+@keyframes avIn{from{transform:scale(.5) rotate(-20deg);opacity:0;}}
+.ov-chips span{animation:pop .45s var(--ease) both;}
+.ov-chips span:nth-child(2){animation-delay:.08s}.ov-chips span:nth-child(3){animation-delay:.16s}.ov-chips span:nth-child(4){animation-delay:.24s}
+.seg.big.three .seg-pill{width:calc((100% - 16px) / 3);}
+.seg.big button svg{transition:transform .35s var(--spring);} .seg.big button.on svg{transform:scale(1.15);}
+.chips.sm .chip{padding:7px 12px;font-size:12.5px;}
+/* reship */
+.rs-hero{display:flex;align-items:center;gap:12px;border-radius:20px;padding:14px;margin-bottom:6px;color:#fff;background:linear-gradient(135deg,#C2185B,#8E1446);box-shadow:0 12px 28px rgba(194,24,91,.28);animation:heroIn .55s var(--ease) both;}
+.rs-hero b{display:block;font-size:16px;} .rs-hero small{display:block;font-size:12px;opacity:.88;font-weight:600;}
+.rs-ic{width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.rs-ic svg{width:24px;height:24px;animation:spinSlow 6s linear infinite;}
+@keyframes spinSlow{to{transform:rotate(360deg);}}
+.capbig.rs{background:linear-gradient(140deg,#C2185B,#8E1446);box-shadow:0 14px 34px rgba(194,24,91,.3);}
+.boxno.rs{background:#FCE4EC;color:#C2185B;} body[data-theme="dark"] .boxno.rs{background:#3D1426;color:#F48FB1;}
+.ri.rs{background:#FCE4EC;color:#C2185B;} body[data-theme="dark"] .ri.rs{background:#3D1426;color:#F48FB1;}
+.act.rsact{background:linear-gradient(140deg,#C2185B,#8E1446);}
 
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important;}}
+/* AWB / code inputs: app font with even digits (no typewriter look) */
+.inp.mono{font-family:var(--font);font-variant-numeric:tabular-nums;letter-spacing:.3px;}
+.inp.mono::placeholder,.inp::placeholder{font-family:var(--font);letter-spacing:0;color:var(--muted);font-weight:500;}
 </style>
 </head>
 <body data-theme="light">
@@ -555,6 +736,8 @@ body[data-theme="dark"] .hero{background:radial-gradient(120% 120% at 100% 0%,#2
     <section class="screen" id="scr-manifest"></section>
     <section class="screen" id="scr-uploads"></section>
     <section class="screen" id="scr-history"></section>
+    <section class="screen" id="scr-overview"></section>
+    <section class="screen" id="scr-reship"></section>
     <section class="screen nonav" id="scr-profile"></section>
     <section class="screen nonav" id="scr-admin"></section>
     <section class="screen nonav" id="scr-users"></section>
@@ -690,6 +873,7 @@ function folder_(req, create) {
   if (hit) { try { var hf = DriveApp.getFolderById(hit); if (!hf.isTrashed()) return hf; } catch (e) {} }
   var cur = root_();
   if (req.base === 'manifest') cur = child_(cur, 'Courier Manifests', create);
+  if (req.base === 'reship') cur = child_(cur, 'Reship', create);
   var path = req.path || [];
   for (var i = 0; i < path.length && cur; i++) cur = child_(cur, String(path[i]), create);
   if (cur) cache.put(key, cur.getId(), 21600);
@@ -765,7 +949,7 @@ function AUTHORIZE_ONCE() {
  *  "outbox" works from IndexedDB, so screen-off, app-kill, reload or a
  *  dead network can never lose a photo.
  * ===================================================================== */
-var VERSION = '3.1.0';
+var VERSION = '3.4.0';
 var $ = function (id) { return document.getElementById(id); };
 
 function h(tag, attrs) {
@@ -872,7 +1056,9 @@ var ICONS = {
   msg: '<path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2.1-5.6A8.4 8.4 0 1 1 21 11.5z"/>',
   clip: '<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/><path d="m9 14 2 2 4-4"/>',
   pause: '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
-  key: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14 9l2 2"/>'
+  key: '<circle cx="7.5" cy="15.5" r="4.5"/><path d="m10.7 12.3 9.8-9.8M17 6l3 3M14 9l2 2"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>'
 };
 function icon(name, cls) {
   var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -1041,7 +1227,7 @@ var S = {
   hist: ls.get('pp3_hist', []),
   orderCache: ls.get('pp3_orders', {}),     // doc -> info (offline copy)
   oidx: ls.get('pp3_oidx', []),             // recent doc index from sheet
-  screen: '', stack: [], jobs: [], stats: null, authLost: false
+  screen: '', stack: [], jobs: [], stats: null, authLost: false, lang: ls.get('pp3_lang', 'hi')
 };
 S.ui = Object.assign({ doc: '', type: 'box', boxNo: 1, customLbl: 'Checklist', customNum: 0, bulkDoc: '', bulkStart: 1,
   mCourier: '', mDate: '', screen: '', at: 0, batch: null, theme: 'light' }, S.ui);
@@ -1098,7 +1284,6 @@ function onAuthLost(msg) {
   toast(msg || 'Login again', true);
   setTimeout(function () { logout(true); }, 900);
 }
-
 /* =====================================================================
  *  INDEXEDDB  — jobs store (photos + metadata)
  * ===================================================================== */
@@ -1179,7 +1364,6 @@ function blobURL(job) {
   if (fullURL.id !== key) { if (fullURL.url) URL.revokeObjectURL(fullURL.url); fullURL = { id: key, url: URL.createObjectURL(job.blob) }; }
   return fullURL.url;
 }
-
 /* =====================================================================
  *  IMAGE PIPELINE  (resize + enhance + stamp)  — memory-light
  * ===================================================================== */
@@ -1279,7 +1463,6 @@ function wakeOn() {
   } catch (e) {}
 }
 function wakeOff() { try { if (wake) { wake.release(); wake = null; } } catch (e) {} }
-
 /* =====================================================================
  *  OUTBOX — background uploader working from IndexedDB
  *  status: draft → queued → uploading → done
@@ -1313,7 +1496,7 @@ var Outbox = {
       if (!j || !j.blob) throw new Error('Photo data missing');
       return blobToB64(j.blob).then(function (b64) {
         var payload = { jobId: j.id, kind: j.kind, doc: j.doc, filename: j.filename, type: j.type, mime: 'image/jpeg', b64: b64,
-          courier: j.courier, dateStr: j.dateStr, party: j.party || '' };
+          courier: j.courier, dateStr: j.dateStr, party: j.party || '', reshipId: j.reshipId || '' };
         // Use the token of the person who took the photo (so uploads keep going
         // even after they log out / hand the phone over); fall back to the
         // current login if that token is no longer valid.
@@ -1331,11 +1514,13 @@ var Outbox = {
       }
       if (r.code === 'AUTH') { onAuthLost(r.error); return patchJob(j.id, { status: 'queued' }); }
       if (r.code === 'STORAGE_FULL') {
+        if (!S.storageFull) notify('💾 Drive storage full!', isAdmin() ? 'Admin > Storage me nayi storage jodo' : 'Admin ko batao — photos phone me safe hain', { kind: 'err', go: 'uploads', system: true });
         S.storageFull = true; renderStorageBanner();
         return patchJob(j.id, { status: 'blocked', error: r.error, nextAt: Date.now() + 120000 });
       }
       return patchJob(j.id, function (x) {
         var n = (x.attempts || 0) + 1;
+        if (n === 3) notify('⚠️ Upload atka: ' + (x.doc || x.courier || '') + ' · ' + (x.label || ''), (r.error || '') + ' — app khud dobara try karega', { kind: 'err', go: 'uploads', system: true });
         var wait = Math.min(300000, [4000, 10000, 25000, 60000, 120000][Math.min(n - 1, 4)]);
         return { status: 'retry', attempts: n, error: r.error || 'Upload fail', nextAt: Date.now() + wait };
       });
@@ -1352,6 +1537,7 @@ var Outbox = {
       filename: r.name || j.filename, url: r.url, fileId: r.id, folderUrl: r.folderUrl || '', targetId: r.targetId, storage: r.target || '',
       courier: j.courier || '', by: j.userName || (me() && me().name), uid: j.userId || (me() && me().id), at: Date.now() });
     if (j.kind === 'doc') { delete S.orderLive[r.doc || j.doc]; scheduleLogDoc(r.doc || j.doc, j.party); }
+    if (j.kind === 'reship' && j.reshipId) scheduleReshipLog(j.reshipId);
     if (j.kind === 'manifest') setTimeout(function () { if (S.screen === 'manifest' && typeof loadMyManifests === 'function') loadMyManifests(); syncCouriers(); }, 800);
     return patchJob(j.id, { status: 'done', blob: null, error: null, doneAt: Date.now(),
       result: { url: r.url, id: r.id, targetId: r.targetId, storage: r.target, folderUrl: r.folderUrl, replaced: r.replaced } });
@@ -1362,14 +1548,21 @@ var Outbox = {
   }
 };
 var logTimers = {};
-function scheduleLogDoc(doc, party) {
+function scheduleLogDoc(doc, party, tries) {
+  tries = tries || 0;
   clearTimeout(logTimers[doc]);
   logTimers[doc] = setTimeout(function () {
     var stillBusy = S.jobs.some(function (j) { return j.doc === doc && (j.status === 'queued' || j.status === 'uploading'); });
-    if (stillBusy) { scheduleLogDoc(doc, party); return; }
-    api('logDoc', doc, party || '');
+    if (stillBusy) { scheduleLogDoc(doc, party, tries); return; }
+    var mine = S.jobs.filter(function (j) { return j.doc === doc && j.status === 'done' && j.doneAt && Date.now() - j.doneAt < 15 * 60e3 && mineJob(j); });
+    api('logDoc', doc, party || '').then(function (r) {
+      // The log row is what marks the order COMPLETE in Overview — never drop it.
+      if (!r.ok) { if (r.code !== 'AUTH' && tries < 10) { clearTimeout(logTimers[doc]); logTimers[doc] = setTimeout(function () { scheduleLogDoc(doc, party, tries + 1); }, 30000); } return; }
+      notify('✅ ' + doc + ' complete', (party ? party + ' · ' : '') + r.count + tr(' photo Drive me'), { kind: 'ok', tag: 'done-' + doc, toast: false, system: true });
+      if (S.screen === 'home') loadOverview(30, function (o) { if (o && $('home-ov')) overviewCard($('home-ov')); });
+    });
     delete S.orderLive[doc];
-  }, 3500);
+  }, tries ? 0 : 3500);
 }
 
 /* ---------- HISTORY (lightweight, on this phone) ---------- */
@@ -1379,14 +1572,246 @@ function addHistory(rec) {
   if (S.hist.length > 1500) S.hist.length = 1500;
   ls.set('pp3_hist', S.hist);
 }
-
+/* =====================================================================
+ *  LANGUAGE: Hinglish (default) / English
+ *  The app is written in Hinglish. In English mode every text node,
+ *  placeholder and toast is translated on the fly (MutationObserver):
+ *  exact phrases first, then phrase fragments inside dynamic text.
+ * ===================================================================== */
+var EN = {
+  'Box Photo': 'Box Photo', 'Ek-ek box': 'One box at a time', 'Bulk Upload': 'Bulk Upload', 'Camera / Gallery': 'Camera / Gallery',
+  'Courier Manifest': 'Courier Manifest', 'Pickup proof': 'Pickup proof', 'Overview': 'Overview', 'Pending / complete': 'Pending / complete',
+  'Kya photo le rahe ho?': 'What are you photographing?', 'Photo lo': 'Take photo', 'Camera app ke andar hi khulega': 'Camera opens inside the app',
+  'Doc Number': 'Doc Number', 'Bill / Checklist': 'Bill / Checklist', 'Box Number': 'Box Number', 'Is phone se': 'From this phone',
+  'Mere sab orders': 'All my orders', 'Poori team': 'Whole team', 'Home': 'Home', 'Bulk': 'Bulk', 'Uploads': 'Uploads', 'History': 'History',
+  'Har photo ka status': 'Status of every photo', 'Profile': 'Profile', 'Dark mode': 'Dark mode', 'Admin Panel': 'Admin Panel',
+  'Users, storage, sheet, reports': 'Users, storage, sheet, reports', 'Pending': 'Pending', 'Aaj upload': 'Uploaded today', 'Draft': 'Draft',
+  'Queue': 'Queue', 'Ho gaye': 'Done', 'Clear': 'Clear', 'Preview': 'Preview', 'Upload': 'Upload', 'Party': 'Party', 'Label': 'Label', 'File': 'File',
+  'WhatsApp': 'WhatsApp', 'QR Sticker': 'QR Sticker', 'Naya Order': 'New order', 'Bill/Checklist': 'Bill/Checklist',
+  'Courier chuno → photo': 'Pick courier → photo', 'Date chuno': 'Pick date', 'Aaj': 'Today', 'Kal': 'Yesterday', 'Sab': 'All',
+  '✎ Edit': '✎ Edit', '✓ Ho gaya': '✓ Done', 'Naya Courier': 'New courier', 'Upload baaki': 'Not uploaded', 'Aur page jodo': 'Add another page',
+  'Manifest Upload karo': 'Upload manifest', 'Hatao': 'Remove', 'Is din ka koi manifest nahi': 'No manifests for this day', '✓ Uploaded': '✓ Uploaded',
+  'Mere recent orders': 'My recent orders', 'Sab dekho': 'See all', 'Orders aaj': 'Orders today', 'Manifest aaj': 'Manifests today',
+  'Meri total photos': 'My total photos', 'aaj ke box': 'boxes today', 'Doc number → seedha photo': 'Doc number → straight to photo',
+  'Abhi koi upload nahi. "Box Photo" se shuru karo.': 'No uploads yet. Start with "Box Photo".',
+  'Pending to pack · live': 'Pending to pack · live', 'pcs': 'pcs', 'docs': 'docs', 'kal se': 'from yesterday+', 'short': 'short',
+  'Aaj aaye': 'In today', 'Pack hue': 'Packed', 'complete': 'complete', 'Pichle 7 din': 'Last 7 days', 'Aaye': 'In',
+  'Orders vs uploaded proof': 'Orders vs uploaded proof', '7 din': '7 days', '30 din': '30 days', '7 Din': '7 days', '30 Din': '30 days',
+  'Total orders': 'Total orders', 'Complete (photo ho gayi)': 'Complete (photos done)', 'Pending docs': 'Pending docs', 'Pending pcs': 'Pending pcs',
+  'Pending SKUs': 'Pending SKUs', 'Short SKUs (stock kam)': 'Short SKUs (low stock)', 'Short (stock tab nahi)': 'Short (no stock tab)',
+  'Complete': 'Complete', 'Aaj ke': "Today's", 'Kal ke': "Yesterday's", 'Purane (2+ din)': 'Older (2+ days)',
+  'Upload baaki — Pending docs': 'Not uploaded — Pending docs', 'Doc ya party se dhundo…': 'Search doc or party…',
+  'Koi pending order nahi!': 'No pending orders!', 'Aur dikhao': 'Show more', 'Stock kam — Short SKUs': 'Low stock — Short SKUs',
+  'Sab pending SKUs ka stock hai.': 'All pending SKUs are in stock.', 'Sabse zyada pending SKUs': 'Most pending SKUs',
+  'Abhi complete hue': 'Recently completed', 'Aaj kisne kitne orders complete kiye': 'Orders completed today by person', 'Updated': 'Updated',
+  'Overview ke liye internet chahiye': 'Overview needs internet', 'Kal se': 'Since yesterday',
+  'Apna personal link kholo': 'Open your personal link',
+  'Ye app aapke apne link se khulta hai — koi password nahi. Admin aapko WhatsApp par link bhejega; use ek baar kholo, phir app seedha khulega.': 'This app opens from your own link — no password. Your admin will send it on WhatsApp; open it once and the app opens directly after that.',
+  'Admin se apna link lo': 'Get your link from the admin', 'Link Chrome me kholo': 'Open the link in Chrome', 'Menu ⋮ → "Install app" — bas!': 'Menu ⋮ → "Install app" — done!',
+  'Admin login': 'Admin login', 'Admin ka naam': "Admin's name", 'Pehle apna naam likho': 'Type your name first', 'Internet chahiye': 'Internet needed', 'Galat PIN': 'Wrong PIN',
+  'Link': 'Link', 'WhatsApp par bhejo': 'Send on WhatsApp', 'Link copy karo': 'Copy link', 'Naya link (purana band)': 'New link (old one stops)',
+  'Naya link banayein?': 'Create a new link?', 'Naya link banao': 'Create new link', 'Link ban raha hai…': 'Creating link…',
+  'Link kholne ke liye internet chahiye': 'Opening the link needs internet',
+  'Notifications': 'Notifications', 'Phone notifications ON karo': 'Turn on phone notifications', 'Abhi koi notification nahi': 'No notifications yet', 'Sab saaf karo': 'Clear all',
+  'Notifications ON karein?': 'Turn notifications on?', 'Haan, ON karo': 'Yes, turn on', 'Baad me': 'Later',
+  'Upload complete, atki photo, pending orders aur packing reminder (aapke naam ke saath) phone par aayenge.': 'You will get upload complete, stuck photo, pending orders and packing reminders (with your name) on your phone.',
+  'Upload, pending orders aur packing reminder yahan aayenge': 'Uploads, pending orders and packing reminders will show here',
+  'Is phone par notifications support nahi': 'Notifications are not supported on this phone', 'Permission nahi mili — Chrome settings se allow karo': 'Permission denied — allow it in Chrome settings',
+  'Band karne ke liye Chrome settings → Notifications': 'To turn off: Chrome settings → Notifications', 'Phone notifications': 'Phone notifications', 'Language / भाषा': 'Language',
+  'band karne se pehle check karo': '— check before sealing', 'Haan, sahi pack kiya — Photo lo': 'Yes, packed correctly — take photo', 'Abhi nahi': 'Not now',
+  'Is doc ki SKU list nahi mili — box ka maal dhyan se check karo.': 'SKU list not found for this doc — check the box contents carefully.',
+  'Sahi SKU': 'Right SKU', 'Sahi qty': 'Right qty', 'Tape / seal': 'Tape / seal', 'Har box': 'Every box', 'Product': 'Product',
+  'Camera permission chahiye': 'Camera permission needed', 'Address bar me 🔒 / ⓘ icon dabao': 'Tap the 🔒 / ⓘ icon in the address bar',
+  'Permissions → Camera → Allow': 'Permissions → Camera → Allow', 'Wapas aakar "Dobara try" dabao': 'Come back and tap "Try again"',
+  'Photos sirf app ke andar li jaati hain, isliye phone ki Gallery me save nahi hoti.': 'Photos are taken only inside the app, so they are never saved to the phone Gallery.',
+  'Dobara try': 'Try again', 'Band karo': 'Close', 'Gallery se upload band hai — camera use karo': 'Gallery upload is off — use the camera',
+  '🔒 Photo sirf app ke andar li jaati hai — phone ki Gallery me save nahi hoti.': '🔒 Photos are taken inside the app — never saved to the phone Gallery.',
+  'Gallery se chuno': 'Choose from gallery', 'Gallery se kai photos chuno': 'Choose many photos from gallery', 'Camera — lagatar photo lo': 'Camera — shoot continuously',
+  'Pehla Box Number': 'First box number', 'Pehle Doc Number dalo': 'Enter the doc number first', 'Clear ': 'Clear ',
+  'Upload karo': 'Upload', 'Dobara photo lo': 'Retake photo', 'Is box ki ek aur layer jodo (optional)': 'Add another layer to this box (optional)',
+  'Photo hata dein?': 'Remove photo?', 'Ye photo delete ho jayegi aur nayi le sakte ho.': 'This photo will be deleted and you can take a new one.',
+  'Haan, dobara lo': 'Yes, retake', 'Haan, hatao': 'Yes, remove', 'Upload ho gaya!': 'Uploaded!', 'Upload ho raha hai…': 'Uploading…', 'Retry hoga': 'Will retry',
+  'Queue me hai (offline)': 'Queued (offline)', 'Upload shuru…': 'Starting upload…', 'Storage full': 'Storage full', 'Drive me safe hai': 'Safe in Drive',
+  'Aap agla photo le sakte ho, ye background me upload hota rahega.': 'You can take the next photo; this keeps uploading in the background.',
+  '🔗 Drive me dekho': '🔗 View in Drive', '🗑 Galat photo? Hatao': '🗑 Wrong photo? Remove', 'Drive se delete karein?': 'Delete from Drive?',
+  'Ye photo Google Drive se hata di jayegi.': 'This photo will be removed from Google Drive.', 'Delete': 'Delete', 'Cancel': 'Cancel', 'OK': 'OK',
+  'Upload hone do, fir share karo': 'Let it upload, then share', 'Photo hata di': 'Photo removed',
+  'Box number badlo': 'Change box number', 'Save': 'Save', 'Sab photos hata dein?': 'Remove all photos?', 'Haan, hatao ': 'Yes, remove',
+  'Do photo ka same box number hai — theek karo': 'Two photos have the same box number — fix it',
+  'App khula rakho — screen on rahegi. Band ho gaya to dobara kholne par wahi se chalu hoga.': 'Keep the app open — the screen stays on. If it closes, it resumes when reopened.',
+  'Offline — internet aate hi upload hogi.': 'Offline — will upload when internet is back.', 'Offline — internet aate hi upload hogi': 'Offline — will upload when internet is back',
+  'Kholo': 'Open', 'Naya Courier ': 'New courier', 'Ye courier sab phones par dikhega.': 'This courier will show on all phones.', 'Add karo': 'Add',
+  'Naam likho': 'Type a name', 'Ye courier pehle se hai': 'This courier already exists', 'List se hat jayega (purane manifest Drive me safe rahenge).': 'It will be removed from the list (old manifests stay safe in Drive).',
+  'Koi courier nahi — "Naya Courier" se add karo': 'No couriers — add one with "New courier"', 'Ye manifest abhi upload nahi hua.': 'This manifest is not uploaded yet.',
+  'Internet nahi hai. Photos phone me safe hain — net aate hi apne-aap upload hongi.': 'No internet. Photos are safe on the phone and will upload automatically when it is back.',
+  'Draft — upload nahi kiye': 'Drafts — not uploaded', 'Sab upload ho chuka hai. Koi photo pending nahi.': 'Everything is uploaded. No photos pending.',
+  'List saaf karein?': 'Clear the list?', 'Sirf ye list saaf hogi. Drive aur History me sab safe rahega.': 'Only this list is cleared. Everything stays safe in Drive and History.',
+  'Saaf karo': 'Clear', 'Photo delete karein?': 'Delete photo?', 'List se hatayein?': 'Remove from list?', 'Haan': 'Yes',
+  'Ye photo ABHI TAK upload nahi hui. Delete karne par hamesha ke liye chali jayegi.': 'This photo is NOT uploaded yet. Deleting it removes it forever.',
+  'Sirf is list se hategi — Drive me photo safe rahegi.': 'Only removed from this list — the photo stays safe in Drive.',
+  'Upload nahi kiya (preview me)': 'Not uploaded (in preview)', 'Line me hai…': 'Waiting…', 'Offline — internet ka intezaar': 'Offline — waiting for internet',
+  'Storage full — admin ko batao': 'Storage full — tell the admin',
+  'Doc number, party ya naam se dhundo…': 'Search by doc, party or name…', 'Kuch nahi mila': 'Nothing found', 'Abhi tak koi upload nahi': 'No uploads yet',
+  'CSV export': 'CSV export', 'Server history ke liye internet chahiye': 'Server history needs internet', 'Drive folder kholo': 'Open Drive folder',
+  'Is order me photo jodo': 'Add photos to this order', 'Lookup & PDF': 'Lookup & PDF',
+  'Abhi koi link nahi — upload hone do': 'No links yet — let it upload', 'Sticker ban raha hai…': 'Making sticker…', '🖨️ Print': '🖨️ Print', '💾 Save': '💾 Save', '📤 Share': '📤 Share',
+  'Pop-up allow karo': 'Allow pop-ups', 'Apna PIN badlo': 'Change my PIN', 'Logout': 'Logout', 'Logout karein?': 'Log out?',
+  'Dobara aane ke liye personal link chahiye': 'You need your personal link to come back',
+  'Is phone par dobara kholne ke liye Admin se apna personal link lena padega.': 'To open it on this phone again you will need your personal link from the admin.',
+  'Admin login se wapas aa sakte ho.': 'You can come back with admin login.', 'PIN badlo': 'Change PIN', 'Purana PIN': 'Old PIN', 'Naya PIN': 'New PIN', 'Naya PIN dobara': 'Repeat new PIN',
+  'Naya PIN 4 digit ka aur dono same hone chahiye': 'New PIN must be 4 digits and both must match', 'PIN badal gaya ✓': 'PIN changed ✓',
+  'Profile photo': 'Profile photo', 'Apni photo lagao — ye sirf app me aapke naam ke saath dikhegi.': 'Add your photo — it only shows in the app next to your name.',
+  'Camera se photo lo': 'Take with camera', 'Photo hatao': 'Remove photo', 'Chehra gol ke andar rakho': 'Keep your face inside the circle', 'Selfie': 'Selfie',
+  'Photo set ho rahi hai…': 'Setting photo…', '✨ Photo lag gayi': '✨ Photo updated', 'Save ho raha hai…': 'Saving…',
+  'Sirf admin ke liye': 'Admins only', 'Setup': 'Setup', 'Reports': 'Reports', 'Maintenance': 'Maintenance', 'Users': 'Users',
+  'Packers add / edit, PIN reset, male/female avatar': 'Add / edit packers, links, male/female avatar', 'Storage (Google Drive)': 'Storage (Google Drive)',
+  'Drive bhar gayi? Naya folder / dusra account jodo': 'Drive full? Add a folder / another account', 'Order Sheet & App Settings': 'Order Sheet & App Settings',
+  'Sheet, DOC-PI- prefix, stock tab, gallery rule': 'Sheet, DOC-PI- prefix, stock tab, gallery rule',
+  'Total / complete / pending orders, qty, short SKUs': 'Total / complete / pending orders, qty, short SKUs', 'Manager Dashboard': 'Manager Dashboard',
+  'Aaj / 7 din / 30 din, packer leaderboard': 'Today / 7 / 30 days, packer leaderboard', 'Order Lookup & PDF': 'Order Lookup & PDF',
+  'Kisi bhi order ki saari photos + PDF proof': 'All photos of any order + PDF proof', 'Missing Proof Check': 'Missing Proof Check',
+  'Doc list paste karo — bina photo wale lal': 'Paste a doc list — ones without photos turn red', 'Upload Log Sheet': 'Upload Log Sheet', 'Har order ki ek row': 'One row per order',
+  'Manifest Log Sheet': 'Manifest Log Sheet', 'Har manifest ki ek row': 'One row per manifest', 'Galat Doc folder theek karo': 'Fix wrong doc folders',
+  '"DOC-PI8138" jaise folders ko "DOC-PI-8138" me merge karo': 'Merge folders like "DOC-PI8138" into "DOC-PI-8138"',
+  'Packers & Admins': 'Packers & Admins', 'Naya User add karo': 'Add new user', 'Naya User': 'New user', 'User Edit': 'Edit user', 'Naam': 'Name', 'Gender': 'Gender',
+  'Avatar color': 'Avatar colour', 'Role': 'Role', 'Packer': 'Packer', 'Admin': 'Admin', 'Male': 'Male', 'Female': 'Female', 'Admin PIN': 'Admin PIN',
+  'PIN (optional — packer link se aate hain)': 'PIN (optional — packers use their link)', 'Active (login kar sakta hai)': 'Active (can use the app)',
+  'Delete user': 'Delete user', 'Unki uploaded photos Drive me safe rahengi.': 'Their uploaded photos stay safe in Drive.', 'Admin ke liye PIN do': 'Set a PIN for the admin',
+  'Storage': 'Storage', 'Drive full hone par auto-switch': 'Auto-switch when Drive is full', 'Nayi Storage add karo': 'Add new storage', 'Storage history': 'Storage history',
+  'Active karo': 'Make active', 'Standby': 'Standby', 'Off': 'Off', 'Remove': 'Remove', 'Nayi Storage': 'New storage', 'Dusra Google Account': 'Another Google account',
+  'Drive Folder link': 'Drive folder link', 'Folder link': 'Folder link', 'Connect karo': 'Connect', 'Relay code copy karo': 'Copy relay code', 'Relay Web App URL': 'Relay Web App URL',
+  'Naam (optional)': 'Name (optional)', 'Storage add ho gayi ✓': 'Storage added ✓', 'Samajh gaya': 'Got it', 'Usage pata nahi': 'Usage unknown', 'Update ho raha hai…': 'Updating…',
+  'Order Sheet & Doc': 'Order Sheet & Doc', 'Doc Number Format': 'Doc number format', 'Prefix': 'Prefix', 'Order Google Sheet': 'Order Google Sheet', 'Sheet link': 'Sheet link',
+  'Order tab naam (optional)': 'Order tab name (optional)', 'Status tab naam (optional — Total Box, Dispatch)': 'Status tab name (optional — Total Box, Dispatch)',
+  'Stock tab (Short SKUs ke liye)': 'Stock tab (for short SKUs)', 'Photo rules': 'Photo rules', 'Packers Gallery se purani photo upload kar sakein': 'Let packers upload old photos from Gallery',
+  'Band rakhna best hai: proof hamesha live camera se hoga aur photo phone ki Gallery me save nahi hogi.': 'Best kept OFF: proof is always from the live camera and never saved to the phone Gallery.',
+  'Test karo': 'Test', 'Test': 'Test', 'Test ke liye doc number (jaise 7468)': 'Doc number to test (e.g. 7468)',
+  'Packer sirf number likhega, ye prefix apne-aap lagega. Isse "DOC-PI8138" jaisi galti kabhi nahi hogi.': 'Packers only type the number; the prefix is added automatically, so mistakes like "DOC-PI8138" never happen.',
+  'Columns: Name · DOC No. · Product · SKU · Qty. Sheet script wale account ke paas khulni chahiye.': 'Columns: Name · DOC No. · Product · SKU · Qty. The script account must be able to open the sheet.',
+  'Dashboard': 'Dashboard', 'Pichle 7 din (photos)': 'Last 7 days (photos)', 'Order Lookup': 'Order Lookup', 'Photos + PDF proof': 'Photos + PDF proof',
+  'PDF Proof banao': 'Make PDF proof', 'Drive folder': 'Drive folder', 'Recent Orders': 'Recent orders', 'Abhi koi order nahi': 'No orders yet',
+  'Doc numbers paste karo': 'Paste doc numbers', 'Check karo': 'Check', 'BINA PHOTO': 'NO PHOTO', 'PHOTO HAI': 'HAS PHOTO', 'Excel/CSV download': 'Excel/CSV download',
+  'Doc folders theek karein?': 'Fix doc folders?', 'Shuru karo': 'Start', 'Theek hai': 'OK', 'Welcome to PackProof': 'Welcome to PackProof',
+  'Pehli baar setup — Admin account banao. Packers ko aap baad me add karoge.': 'First-time setup — create the admin account. You will add packers later.',
+  'Aapka naam (jaise Rahul Kumar)': 'Your name (e.g. Rahul Kumar)', '4 digit PIN': '4 digit PIN', 'PIN dobara': 'Repeat PIN', 'Server connect karo': 'Connect server',
+  'Web App URL': 'Web App URL', 'Connect': 'Connect', 'Camera ke time app band ho gayi thi': 'The app was closed while the camera was open',
+  'Logout ho gaya. Pending uploads safe hain.': 'Logged out. Pending uploads are safe.', '📷 Pichli photo wapas mil gayi — check karke upload karo': '📷 Your last photo was recovered — check and upload',
+  '📋 Manifest photo wapas mil gayi': '📋 Manifest photo recovered', '🌐 Internet wapas — upload chalu': '🌐 Back online — uploading', 'Copied ✓': 'Copied ✓', 'Copy nahi hua': 'Copy failed',
+  'Photo save ho rahi hai…': 'Saving photo…', 'Layer jod rahe hain…': 'Adding layer…', 'Photo process nahi hui': 'Photo could not be processed',
+  'Drive storage full!': 'Drive storage full!', 'Sab Upload karo': 'Upload all', 'Ready': 'Ready', '📷 Camera': '📷 Camera', '🖼️ Gallery': '🖼️ Gallery',
+  'Kam dikhao': 'Show less', 'Reship': 'Reship', 'Courier ne shipment kho diya? Dobara bhejo': 'Courier lost the shipment? Send it again',
+  'Reship entry': 'Reship entry', 'Photos alag Reship folder me, record alag Reship sheet me': 'Photos go to a separate Reship folder, records to a separate Reship sheet',
+  'Reship kyun?': 'Why reship?', 'Courier ne kho diya (Lost)': 'Courier lost it', 'Damaged / toota mila': 'Damaged', 'RTO / wapas aaya': 'RTO / returned',
+  'Galat jagah delivery': 'Wrong delivery', 'Other': 'Other', 'Purana courier (jisne kho diya)': 'Old courier (who lost it)', 'Naya courier (ab kisse bhej rahe)': 'New courier (sending with)',
+  'Purana AWB / tracking no. (optional)': 'Old AWB / tracking no. (optional)', 'Naya AWB / tracking no. (optional)': 'New AWB / tracking no. (optional)',
+  'Remarks (optional) — jaise customer ne complain kiya': 'Remarks (optional) — e.g. customer complained', 'Reship box ki photos': 'Reship box photos',
+  'Camera — reship box photos': 'Camera — reship box photos', 'Aur box ki photo lo': 'Photo another box', 'Doc Number dalo': 'Enter doc number',
+  'Reship ka reason chuno': 'Pick a reason', 'Naya courier chuno': 'Pick the new courier', 'Kam se kam ek photo lo': 'Take at least one photo',
+  'Naya reship / saaf karo': 'New reship / clear', 'Form saaf karein?': 'Clear the form?', 'Abhi ke reship uploads': 'Current reship uploads',
+  'Saare reship': 'All reships', 'Mere reship': 'My reships', 'Abhi koi reship nahi': 'No reships yet', 'Reship sheet kholo': 'Open reship sheet',
+  'Reship Log Sheet': 'Reship Log Sheet', 'Har reship ki ek row': 'One row per reship', '🔁 Reship': '🔁 Reship', 'Reship Drive folder': 'Reship Drive folder',
+  'Reship log Google Sheet (optional)': 'Reship log Google Sheet (optional)', 'Reship photos ka Drive folder link': 'Drive folder link for reship photos',
+  'Khali = app khud "PackProof Reship Log" banayega': 'Empty = app creates "PackProof Reship Log"',
+  'Reship ki photos is alag folder me jayengi (andar Doc → Date folder). Record alag Google Sheet me.': 'Reship photos go to this separate folder (Doc → Date inside). Records go to a separate Google Sheet.',
+  'Aaj complete': 'Completed today', 'Bill': 'Bill', 'Sheet, DOC-PI- prefix, Reship folder, gallery rule': 'Sheet, DOC-PI- prefix, Reship folder, gallery rule',
+  'Total / complete / pending orders, qty, SKUs': 'Total / complete / pending orders, qty, SKUs', 'Offline — internet aate hi overview dikhega': 'Offline — overview shows when internet is back', 'offline copy': 'offline copy', 'Agla khali box: ': 'Next empty box: ', 'Party / SKU / Qty wali sheet, DOC-PI- prefix': 'Party / SKU / Qty sheet, DOC-PI- prefix'
+};
+// Fragments inside dynamic text (longest first is applied automatically).
+var EN_FR = [
+  [' photo upload ho rahi hain', ' photos uploading'], ['photo upload ke liye ruki hai', 'photos waiting to upload'], ['Tap karke upload karo', 'Tap to upload'],
+  ['App khula rakho…', 'Keep the app open…'], ['Thodi der me dobara try', 'Retrying shortly'], ['Internet aate hi upload hogi', 'Uploads when internet is back'],
+  ['Photo lo — ', 'Take photo — '], ['Agla Box (BOX ', 'Next box (BOX '], ['Ek aur photo (', 'One more photo ('], ['Agla khali box: ', 'Next empty box: '],
+  ['⚠️ Ye box upload ho chuka — nayi photo replace karegi', '⚠️ Already uploaded — a new photo will replace it'],
+  [' photo ready', ' photos ready'], ['Har click ek naya box: ', 'Each click is a new box: '], ['Batch complete ✓', 'Batch complete ✓'], ['Uploading ', 'Uploading '],
+  [' photo Drive me pahunch gayi', ' photos are in Drive'], ['✅ Saari ', '✅ All '], [' failed — Retry', ' failed — Retry'],
+  ['⚠️ Ye box pehle upload hai — replace hoga', '⚠️ Already uploaded — will be replaced'], ['⚠️ Same box number do baar', '⚠️ Same box number twice'],
+  [' ki pending (upload nahi hui) photos delete ho jayengi.', ': pending (not uploaded) photos will be deleted.'], [' photo pending hai', ' photos pending'],
+  [' photo abhi upload nahi hui hain.', ' photos are not uploaded yet.'],
+  ['Fail: ', 'Failed: '], [' · dobara try ', ' · retry '], [' min me', ' min'], ['dobara try jaldi', 'retry soon'],
+  ['Aaj ', 'Today '], ['Kal ', 'Yesterday '], ['Sab ', 'All '], [' dikhao', ''], ['Page ', 'Page '], [' ✓ · agla page lo ya Done dabao', ' ✓ · take next page or tap Done'],
+  [' ✓ · ab BOX ', ' ✓ · now BOX '], [' ki photo lo', ''], [' page ready — ab Upload karo', ' pages ready — now upload'], [' box ready — "Sab Upload karo" dabao', ' boxes ready — tap "Upload all"'],
+  [' ke mere manifest', ' — my manifests'], ['⬆️ ', '⬆️ '], [' manifest upload ho raha hai', ' manifest uploading'], [' photo upload ho rahi hain', ' photos uploading'],
+  [' sheet me nahi mila.', ' not found in the sheet.'], ['Number check karo — photo fir bhi upload ho sakti hai.', 'Check the number — you can still upload photos.'],
+  ['📷 Is doc ki ', '📷 This doc already has '], [' photo pehle se Drive me hai.', ' photos in Drive.'], [' uploaded', ' uploaded'],
+  [' SKU · Total ', ' SKU · Total '], ['Packing: ', 'Packing: '], [' din se', ' days'], ['Suniye ', 'Hey '], [' — check before sealing', ' — check before sealing'],
+  [' band karne se pehle check karo', ' — check before sealing'], ['Box band karne se pehle ', 'Before sealing, re-check '], [' SKU aur qty dobara check karo ✋', ' SKUs and quantities ✋'],
+  ['SKU aur qty dobara check karo ✋', 'Re-check SKUs and quantities ✋'], [' orders pending', ' orders pending'], [' kal se baaki', ' from yesterday+'],
+  [', sab orders complete!', ', all orders complete!'], [' photo Drive me', ' photos in Drive'], ['⚠️ Upload atka: ', '⚠️ Upload stuck: '],
+  [' — app khud dobara try karega', ' — the app will retry'], ['Admin > Storage me nayi storage jodo', 'Admin > Storage: add new storage'],
+  ['Admin ko batao — photos phone me safe hain', 'Tell the admin — photos are safe on the phone'], ['👋 Welcome ', '👋 Welcome '],
+  ['Ab ye app aapke naam se chalega. Install karne ke liye Chrome menu ⋮ → Install app.', 'The app now runs under your name. To install: Chrome menu ⋮ → Install app.'],
+  [' ka personal link', "'s personal link"], ['Ye link sirf ', 'Send this link only to '], [' ko bhejo. Isse kholte hi app unke naam se chalu ho jayega — koi login nahi.', '. Opening it starts the app under their name — no login.'],
+  ['Purana link band ho jayega aur jin phones par wo khula hai wahan se ', 'The old link stops working and every phone using it will log out '], [' logout ho jayenge.', '.'],
+  ['Account badla: ', 'Switched account: '], [' ko delete karein?', ' — delete?'], [' hatayein?', ' — remove?'], [' add ho gaya', ' added'], [' hata diya', ' removed'],
+  ['🔄 ', '🔄 '], [' photo recover ho gayi', ' photos recovered'], ['Layer jud gaya · BOX ', 'Layer added · BOX '], ['Page jud gaya (', 'Page added ('], [' pages)', ' pages)'],
+  ['Aur layer jodo (', 'Add another layer ('], [' abhi)', ' now)'], ['Sab Upload karo (', 'Upload all ('], [' 📷', ' 📷'], [' save ho rahi hai…', ' saving…'],
+  [' (aap)', ' (you)'], ['Upload ho raha hai', 'Uploading'], ['Pehla Box Number', 'First box number'], ['aur purane (Sab me dekho)', 'older (see "All")'],
+  ['Kya photo le rahe ho?', 'What are you photographing?'], ['Reship Submit karo (', 'Submit reship ('], [' photo)', ' photos)'], ['🔁 Reship ', '🔁 Reship '],
+  [' upload ho raha hai', ' uploading'], ['✅ Reship logged: ', '✅ Reship logged: '], [' photo bhi hat jayengi (upload nahi hui).', ' photos will also be removed (not uploaded).'],
+  ['Har click ek box: ', 'Each click is one box: '], ['Courier ne kho diya (Lost)', 'Courier lost it'], ['Drive: ', 'Drive: '], [' — photo phone me safe hai.', ' — photo is safe on the phone.'], [' — apne-aap dobara try hoga.', ' — retrying automatically.']
+];
+EN_FR.sort(function (a, b) { return b[0].length - a[0].length; });
+function tr(s) {
+  if (S.lang !== 'en' || s == null) return s;
+  s = String(s);
+  var t = s.trim();
+  if (!t) return s;
+  if (EN.hasOwnProperty(t)) return s.replace(t, EN[t]);
+  var out = s, hit = false;
+  for (var i = 0; i < EN_FR.length; i++) if (out.indexOf(EN_FR[i][0]) >= 0) { out = out.split(EN_FR[i][0]).join(EN_FR[i][1]); hit = true; }
+  return hit ? out : s;
+}
+function trNode(n) {
+  if (n.nodeType === 3) { if (n.parentNode && /^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName)) return; var v = tr(n.nodeValue); if (v !== n.nodeValue) n.nodeValue = v; return; }
+  if (n.nodeType !== 1 || /^(SCRIPT|STYLE|svg|path)$/i.test(n.nodeName)) return;
+  ['placeholder', 'title', 'aria-label'].forEach(function (a) { if (n.hasAttribute && n.hasAttribute(a)) { var v = tr(n.getAttribute(a)); if (v !== n.getAttribute(a)) n.setAttribute(a, v); } });
+  if (n.tagName === 'INPUT' || n.tagName === 'TEXTAREA') return;
+  for (var c = n.firstChild; c; c = c.nextSibling) trNode(c);
+}
+function i18nStart() {
+  document.documentElement.lang = S.lang === 'en' ? 'en' : 'hi-Latn';
+  if (S.lang !== 'en') return;
+  trNode(document.body);
+  new MutationObserver(function (ms) {
+    ms.forEach(function (m) {
+      if (m.type === 'characterData') trNode(m.target);
+      else if (m.type === 'attributes') trNode(m.target);
+      else m.addedNodes.forEach(trNode);
+    });
+  }).observe(document.body, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ['placeholder', 'title', 'aria-label'] });
+}
+function langSwitch() {
+  var w = h('div', { class: 'langsw' });
+  [['hi', 'Hinglish'], ['en', 'English']].forEach(function (x) {
+    w.appendChild(h('button', { class: S.lang === x[0] ? 'on' : '', onclick: function () {
+      if (S.lang === x[0]) return;
+      ls.set('pp3_lang', x[0]); toast(x[0] === 'en' ? 'Switching to English…' : 'Hinglish me badal rahe hain…');
+      setTimeout(function () { location.reload(); }, 350);
+    } }, x[1]));
+  });
+  return w;
+}
 /* =====================================================================
  *  NAVIGATION
  * ===================================================================== */
-var NAV_SCREENS = { home: 'home', capture: 'capture', bulk: 'bulk', uploads: 'uploads', history: 'history', manifest: 'home' };
-var RESTORABLE = { capture: 1, bulk: 1, manifest: 1, uploads: 1, history: 1 };
+var NAV_SCREENS = { home: 'home', capture: 'capture', bulk: 'bulk', uploads: 'uploads', history: 'history', manifest: 'home', overview: 'home', reship: 'capture' };
+var RESTORABLE = { capture: 1, bulk: 1, manifest: 1, uploads: 1, history: 1, overview: 1, reship: 1 };
 var SCR = {};
+var VT_OK = !!document.startViewTransition && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
+if (VT_OK) document.documentElement.classList.add('vt');
 function go(name, params, isBack) {
+  // Smooth animated page change where the browser supports it. The real
+  // switch is goNow(); it never starts another transition (no loop).
+  if (VT_OK && S.screen && S.screen !== name && !document.hidden) {
+    var done = false;
+    var run = function () { if (done) return; done = true; goNow(name, params, isBack); };
+    try { document.startViewTransition(run); } catch (e) { run(); }
+    setTimeout(run, 400); // safety: if the transition is skipped, still switch
+    return;
+  }
+  goNow(name, params, isBack);
+}
+function goNow(name, params, isBack) {
   var prev = S.screen;
   S.screen = name;
   if (RESTORABLE[name] || name === 'home') { S.ui.screen = name; saveUI(); }
@@ -1409,6 +1834,10 @@ function go(name, params, isBack) {
   }
   window.scrollTo(0, 0);
 }
+window.addEventListener('scroll', function () {
+  var t = document.querySelector('.screen.active .top');
+  if (t) t.classList.toggle('scrolled', window.scrollY > 6);
+}, { passive: true });
 function topbar(title, sub, backTo, right) {
   var bar = h('div', { class: 'top' });
   if (backTo) bar.appendChild(h('button', { class: 'ib', 'aria-label': 'Back', onclick: function () { typeof backTo === 'function' ? backTo() : go(backTo, null, true); } }, icon('back')));
@@ -1435,7 +1864,6 @@ function jobsFor(filter) { return S.jobs.filter(filter); }
 function draftsOf(group, doc) {
   return S.jobs.filter(function (j) { return j.status === 'draft' && mineJob(j) && j.group === group && (doc == null || j.doc === doc); });
 }
-
 /* =====================================================================
  *  THEME
  * ===================================================================== */
@@ -1445,7 +1873,6 @@ function applyTheme(t) {
   try { document.querySelector('meta[name=theme-color]').setAttribute('content', t === 'dark' ? '#0E1312' : '#1FA38A'); } catch (e) {}
 }
 function toggleTheme() { applyTheme(document.body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); }
-
 /* =====================================================================
  *  LOGIN / SESSION
  *  Privacy: the login screen never lists other people. You type your own
@@ -1471,7 +1898,7 @@ function startSession(r, pin) {
   S.authLost = false; Outbox.paused = false;
 }
 function logout(silent, forget) {
-  S.sess = null; ls.set('pp3_sess', null);
+  S.sess = null; ls.set('pp3_sess', null); S.ov = null;
   if (forget) ls.set('pp3_last', null);
   $('bnav').className = '';
   go('login');
@@ -1499,7 +1926,15 @@ function enterApp(restore) {
   setTimeout(afterLogin, 300);
 }
 function afterLogin() {
+  packReminderLoop();
+  updateBell();
+  if (S.justJoined) {
+    S.justJoined = false;
+    notify('👋 Welcome ' + me().name + '!', 'Ab ye app aapke naam se chalega. Install karne ke liye Chrome menu ⋮ → Install app.', { kind: 'ok', toast: false });
+    if (notifSupported() && Notification.permission === 'default') setTimeout(notifIntro, 1200);
+  }
   recoverRaw();
+  resumeReshipLogs();
   Outbox.kick(200);
   loadOrderIndex();
   syncCouriers();
@@ -1507,6 +1942,15 @@ function afterLogin() {
     if (r && r.ok) { S.sess.user = r.user; ls.set('pp3_sess', S.sess); ls.set('pp3_last', r.user); if (r.settings) { S.settings = Object.assign(S.settings, r.settings); ls.set('pp3_settings', S.settings); } if (S.screen === 'home') renderHome(); }
     else if (r && r.code === 'AUTH') onAuthLost(r.error);
   }, function () {});
+}
+function notifIntro() {
+  openSheet(function (sh) {
+    sh.appendChild(h('div', { class: 'sheet-ic' }, icon('bell')));
+    sh.appendChild(h('h2', null, 'Notifications ON karein?'));
+    sh.appendChild(h('div', { class: 'sh-sub' }, 'Upload complete, atki photo, pending orders aur packing reminder (aapke naam ke saath) phone par aayenge.'));
+    sh.appendChild(h('button', { class: 'btn btn-p', onclick: function () { closeSheet(); askNotifPermission(); } }, icon('bell'), 'Haan, ON karo'));
+    sh.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: closeSheet }, 'Baad me'));
+  });
 }
 function markSVG(cls) {
   var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -1576,83 +2020,111 @@ SCR.setup = {
   }
 };
 
-/* ---------- LOGIN ---------- */
+/* ---------- ENTRY (no login screen for packers) ----------
+ * Packers open their PERSONAL LINK once (…/?u=CODE). The phone is signed
+ * in for a year and the app opens straight to Home every time after.
+ * Without a link we only show how to get one, plus a small Admin login. */
+function linkCodeFromUrl() {
+  try { var q = new URLSearchParams(location.search); return q.get('u') || ''; } catch (e) { return ''; }
+}
+function cleanUrl() { try { history.replaceState(null, '', location.pathname); } catch (e) {} }
+function redeemFromUrl() {
+  var code = linkCodeFromUrl();
+  if (!code) return Promise.resolve(false);
+  cleanUrl();
+  if (!online()) { toast(tr('Link kholne ke liye internet chahiye'), true); return Promise.resolve(false); }
+  return gs('redeemInvite', [code], 25000).then(function (r) {
+    if (!r || !r.ok) { S.linkError = (r && r.error) || 'Link galat hai'; return false; }
+    if (S.sess && S.sess.user && S.sess.user.id !== r.user.id) toast(tr('Account badla: ') + r.user.name);
+    startSession(r, null);
+    S.justJoined = true;
+    return true;
+  }, function (e) { S.linkError = e.message; return false; });
+}
 SCR.login = {
   build: function (el) { el.appendChild(h('div', { class: 'login-wrap', id: 'lg-wrap' })); },
-  show: function () { drawLogin(!!ls.get('pp3_last', null)); }
+  show: function () { drawWelcome(); }
 };
-function drawLogin(asLast) {
+function drawWelcome() {
   var w = clear($('lg-wrap'));
-  var last = asLast ? ls.get('pp3_last', null) : null;
-  var pin = '', busyNow = false, nameInp = null;
-  var dots = h('div', { class: 'dots' }, h('i'), h('i'), h('i'), h('i'));
-  var msg = h('div', { class: 'pin-msg' });
   w.appendChild(brandHero());
-  if (last) {
-    w.appendChild(h('div', { class: 'who stagger' },
-      h('div', { class: 'av-ring big' }, avatar(last, 92)),
-      h('div', { class: 'who-g' }, greet() + ','), h('div', { class: 'who-n' }, last.name),
-      h('div', { class: 'who-s' }, 'Apna 4 digit PIN dalo')));
-  } else {
-    nameInp = h('input', { class: 'inp center', placeholder: 'Apna naam likho', autocomplete: 'username', autocapitalize: 'words' });
-    w.appendChild(h('div', { class: 'login-title' }, 'Login'));
-    w.appendChild(h('div', { class: 'login-sub' }, 'Wahi naam likho jo Admin ne aapke liye banaya hai'));
-    w.appendChild(nameInp);
-  }
-  w.appendChild(dots); w.appendChild(msg);
-  var pad = h('div', { class: 'pad' });
-  ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'sw', '0', 'del'].forEach(function (k) {
-    if (k === 'sw') { pad.appendChild(h('button', { class: 'fn', onclick: function () { drawLogin(!last); } }, last ? 'Doosra user' : (ls.get('pp3_last', null) ? 'Wapas' : ''))); return; }
-    pad.appendChild(h('button', { class: k === 'del' ? 'fn' : '', onclick: function () { press(k); } }, k === 'del' ? '⌫' : k));
-  });
-  w.appendChild(pad);
-  function draw() { for (var i = 0; i < 4; i++) dots.children[i].className = i < pin.length ? 'f' : ''; }
-  function press(k) {
-    if (busyNow) return;
-    vib(8);
-    if (k === 'del') pin = pin.slice(0, -1); else if (pin.length < 4) pin += k;
-    msg.textContent = ''; draw();
-    if (pin.length === 4) submit();
-  }
-  function fail(t) {
-    busyNow = false; pin = ''; draw(); msg.textContent = t; vib([40, 40, 40]);
-    dots.classList.remove('shake'); void dots.offsetWidth; dots.classList.add('shake');
-  }
-  function ok(r, p) {
-    startSession(r, p);
-    dots.classList.add('okp'); vib([10, 30, 10]);
-    setTimeout(function () { enterApp(true); }, 380);
-  }
-  function submit() {
-    var nm = last ? last.name : (nameInp.value || '').trim();
-    if (!nm) { fail('Pehle apna naam likho'); nameInp && nameInp.focus(); return; }
-    busyNow = true;
-    var p = pin;
-    if (!online() || !hasGAS()) {
-      var o = ls.get('pp3_offline2', {})[nm.toLowerCase()];
-      if (!o) { fail('Offline — pehli baar login ke liye internet chahiye'); return; }
-      sha('pp3:' + nm.toLowerCase() + ':' + p).then(function (v) { if (v !== o.v) fail('Galat PIN'); else ok({ token: o.token, user: o.user }, null); });
-      return;
-    }
-    msg.innerHTML = '<span style="color:var(--muted)">Checking…</span>';
-    gs('loginByName', [nm, p], 20000).then(function (r) {
-      if (!r || !r.ok) { fail((r && r.error) || 'Galat PIN'); return; }
-      ok(r, p);
-    }, function (e) { fail(e.message); });
-  }
-  if (!S._lgKey) {
-    S._lgKey = true;
-    document.addEventListener('keydown', function (e) {
-      if (S.screen !== 'login' || (e.target && e.target.tagName === 'INPUT')) return;
-      var b = /^\d$/.test(e.key) ? e.key : e.key === 'Backspace' ? '⌫' : null;
-      if (!b) return;
-      var btn = Array.prototype.filter.call(document.querySelectorAll('#lg-wrap .pad button'), function (x) { return x.textContent === b; })[0];
-      if (btn) btn.click();
+  w.appendChild(h('div', { class: 'welcome stagger' },
+    h('div', { class: 'wl-ic' }, icon('link')),
+    h('div', { class: 'login-title' }, 'Apna personal link kholo'),
+    h('div', { class: 'login-sub' }, 'Ye app aapke apne link se khulta hai — koi password nahi. Admin aapko WhatsApp par link bhejega; use ek baar kholo, phir app seedha khulega.'),
+    S.linkError ? h('div', { class: 'banner err' }, icon('alert', 'ico'), h('div', null, S.linkError)) : null,
+    h('div', { class: 'card flat steps-card' },
+      h('div', { class: 'stp' }, h('b', null, '1'), h('span', null, 'Admin se apna link lo')),
+      h('div', { class: 'stp' }, h('b', null, '2'), h('span', null, 'Link Chrome me kholo')),
+      h('div', { class: 'stp' }, h('b', null, '3'), h('span', null, 'Menu ⋮ → "Install app" — bas!')))));
+  w.appendChild(h('div', { class: 'lang-row' }, langSwitch()));
+  w.appendChild(h('button', { class: 'chip admin-chip', onclick: adminLoginSheet }, icon('lock', 'ico'), 'Admin login'));
+}
+function adminLoginSheet() {
+  openSheet(function (sh) {
+    var last = ls.get('pp3_last', null);
+    var nameInp = h('input', { class: 'inp center', placeholder: 'Admin ka naam', autocomplete: 'username', value: last && last.role === 'admin' ? last.name : '' });
+    var pin = '', busyNow = false;
+    var dots = h('div', { class: 'dots' }, h('i'), h('i'), h('i'), h('i'));
+    var msg = h('div', { class: 'pin-msg' });
+    sh.appendChild(h('div', { class: 'sheet-ic' }, icon('lock')));
+    sh.appendChild(h('h2', null, 'Admin login'));
+    sh.appendChild(nameInp); sh.appendChild(dots); sh.appendChild(msg);
+    var pad = h('div', { class: 'pad' });
+    ['1', '2', '3', '4', '5', '6', '7', '8', '9', '', '0', 'del'].forEach(function (k) {
+      pad.appendChild(h('button', { class: k === 'del' || !k ? 'fn' : '', onclick: function () { if (k) press(k); } }, k === 'del' ? '⌫' : k));
     });
-  }
-  if (nameInp) setTimeout(function () { nameInp.focus(); }, 350);
+    sh.appendChild(pad);
+    function draw() { for (var i = 0; i < 4; i++) dots.children[i].className = i < pin.length ? 'f' : ''; }
+    function fail(t) { busyNow = false; pin = ''; draw(); msg.textContent = tr(t); vib([40, 40, 40]); dots.classList.remove('shake'); void dots.offsetWidth; dots.classList.add('shake'); }
+    function press(k) {
+      if (busyNow) return; vib(8);
+      if (k === 'del') pin = pin.slice(0, -1); else if (pin.length < 4) pin += k;
+      msg.textContent = ''; draw();
+      if (pin.length === 4) submit();
+    }
+    function submit() {
+      var nm = nameInp.value.trim();
+      if (!nm) { fail('Pehle apna naam likho'); nameInp.focus(); return; }
+      busyNow = true;
+      if (!online()) { fail('Internet chahiye'); return; }
+      msg.innerHTML = '<span style="color:var(--muted)">…</span>';
+      gs('loginByName', [nm, pin], 20000).then(function (r) {
+        if (!r || !r.ok) { fail((r && r.error) || 'Galat PIN'); return; }
+        startSession(r, null); dots.classList.add('okp'); vib([10, 30, 10]);
+        setTimeout(function () { closeSheet(); enterApp(true); }, 350);
+      }, function (e) { fail(e.message); });
+    }
+    setTimeout(function () { if (!nameInp.value) nameInp.focus(); }, 350);
+  });
 }
 
+/* ---------- ADMIN: share a person's link ---------- */
+function appBaseUrl() { return location.origin + location.pathname.replace(/index\.html$/, ''); }
+function shareLinkSheet(u, regenerate) {
+  busy(tr('Link ban raha hai…'));
+  api('adminInvite', u.id, !!regenerate).then(function (r) {
+    unbusy();
+    if (!r.ok) { toast(r.error, true); return; }
+    var link = appBaseUrl() + '?u=' + r.code;
+    openSheet(function (sh) {
+      sh.appendChild(h('div', { style: { display: 'flex', justifyContent: 'center', margin: '4px 0 10px' } }, h('div', { class: 'av-ring big' }, avatar(r.user, 76))));
+      sh.appendChild(h('h2', { style: { textAlign: 'center' } }, r.user.name + ' ka personal link'));
+      sh.appendChild(h('div', { class: 'sh-sub', style: { textAlign: 'center' } }, 'Ye link sirf ' + r.user.name + ' ko bhejo. Isse kholte hi app unke naam se chalu ho jayega — koi login nahi.'));
+      sh.appendChild(h('div', { class: 'code mono linkbox' }, link));
+      sh.appendChild(h('button', { class: 'btn btn-p', onclick: function () {
+        var msg = (S.lang === 'en'
+          ? '📦 *PackProof — Dermatouch*\nHi ' + r.user.name + ', this is your personal app link:\n' + link + '\n\n1) Open it in Chrome\n2) Menu ⋮ → "Install app"\nDo not share this link with anyone.'
+          : '📦 *PackProof — Dermatouch*\nNamaste ' + r.user.name + ', ye aapka personal app link hai:\n' + link + '\n\n1) Chrome me kholo\n2) Menu ⋮ → "Install app" dabao\nYe link kisi aur ko mat dena.');
+        openUrl('https://wa.me/?text=' + encodeURIComponent(msg));
+      } }, icon('msg'), 'WhatsApp par bhejo'));
+      sh.appendChild(h('button', { class: 'btn btn-g', onclick: function () { copyText(link); } }, icon('copy'), 'Link copy karo'));
+      sh.appendChild(h('button', { class: 'btn btn-od btn-sm', onclick: function () {
+        confirmBox('Naya link banayein?', 'Purana link band ho jayega aur jin phones par wo khula hai wahan se ' + r.user.name + ' logout ho jayenge.', 'Naya link banao', true).then(function (y) { if (y) shareLinkSheet(u, true); });
+      } }, icon('refresh'), 'Naya link (purana band)'));
+    });
+  });
+}
 /* =====================================================================
  *  HOME  (only the logged-in person's numbers)
  * ===================================================================== */
@@ -1660,12 +2132,16 @@ SCR.home = {
   build: function (el) {
     el.appendChild(h('div', { class: 'top clean' },
       h('div', { style: { flex: 1, display: 'flex', alignItems: 'center', gap: '10px' } }, markSVG('mini-mark sm'),
-        h('div', null, h('div', { class: 'brand-t' }, 'PACKPROOF'), h('div', { class: 'brand-s' }, 'Dermatouch · Cloud Wellness'))),
+        h('div', null, h('div', { class: 'brand-t' }, 'PACKPROOF'), h('div', { class: 'brand-s' }, 'Dermatouch'))),
       h('span', { class: 'badge b-ok', id: 'net-pill' }, '● Online'),
+      bellBtn(),
       h('button', { class: 'ib', id: 'theme-btn', onclick: function () { toggleTheme(); this.replaceChild(icon(document.body.getAttribute('data-theme') === 'dark' ? 'sun' : 'moon'), this.firstChild); } }, icon(document.body.getAttribute('data-theme') === 'dark' ? 'sun' : 'moon'))));
     el.appendChild(h('div', { id: 'home-body' }));
   },
-  show: function () { renderHome(); loadHomeStats(); },
+  show: function () {
+    renderHome(); loadHomeStats(); updateBell();
+    loadOverview(30, function (o) { if (o && $('home-ov')) { overviewCard($('home-ov')); pendingReminder(); } });
+  },
   onJobs: function () { renderHomeSync(); }
 };
 var DAILY_GOAL = 40;
@@ -1688,11 +2164,14 @@ function renderHome() {
         heroStat('st-total', st.total, 'Meri total photos', 'cloud')))));
   b.appendChild(h('div', { id: 'storage-banner' }));
   b.appendChild(h('div', { id: 'home-sync' }));
+  var ovw = h('div', { id: 'home-ov' }); b.appendChild(ovw); overviewCard(ovw);
   b.appendChild(h('div', { class: 'actions stagger' },
     actTile('a1', 'camera', 'Box Photo', 'Ek-ek box', function () { go('capture'); }),
     actTile('a2', 'layers', 'Bulk Upload', 'Camera / Gallery', function () { go('bulk'); }),
     actTile('a3', 'truck', 'Courier Manifest', 'Pickup proof', function () { go('manifest'); }),
-    actTile('a4', 'cloud', 'Meri Uploads', 'Status dekho', function () { go('uploads'); })));
+    actTile('a4', 'chart', 'Overview', 'Pending / complete', function () { go('overview'); }),
+    h('button', { class: 'act wide rsact', onclick: function () { go('reship'); } }, h('div', { class: 'ai' }, icon('refresh')),
+      h('div', { style: { flex: 1 } }, h('b', null, 'Reship'), h('small', null, 'Courier ne shipment kho diya? Dobara bhejo')), icon('chev', 'ico'))));
   var q = h('input', { class: 'inp', inputmode: 'numeric', placeholder: 'Doc number → seedha photo', style: { marginBottom: 0 } });
   var qgo = function () { if (!q.value.trim()) { toast('Doc number dalo', true); return; } setDoc(canonDoc(/^\d+$/.test(q.value.trim()) ? S.settings.docPrefix + q.value.trim() : q.value)); go('capture'); };
   q.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); qgo(); } });
@@ -1778,7 +2257,6 @@ function updateNet() {
   p.textContent = online() ? '● Online' : '● Offline';
   p.className = 'badge ' + (online() ? 'b-ok' : 'b-err');
 }
-
 /* =====================================================================
  *  DOC INPUT + ORDER CARD
  * ===================================================================== */
@@ -1943,18 +2421,17 @@ function drawOrder(wrap, doc, info, stale) {
   var list = h('div', { class: 'oc-items' });
   function drawItems() {
     clear(list);
+    list.appendChild(h('div', { class: 'it hd' }, h('div', { class: 'pm' }, 'SKU  ·  ' + tr('Product')), h('div', null, 'Qty')));
     items.forEach(function (it, i) {
       if (!showAll && i >= 4) return;
-      var row = h('div', { class: 'it' + (tk[i] ? ' done' : '') },
-        h('button', { class: 'ck', onclick: function () { tk[i] = !tk[i]; setTick(doc, i, tk[i]); vib(10); drawItems(); } }, tk[i] ? icon('check', 'ico') : null),
+      var row = h('div', { class: 'it' },
         h('div', { class: 'pm' }, h('div', { class: 'pn sku' }, it.sku || it.product), it.sku && it.product ? h('div', { class: 'sk2' }, it.product) : null),
         h('div', { class: 'q' }, fmtQty(it.qty)));
       list.appendChild(row);
     });
   }
   drawItems();
-  var done = Object.keys(tk).length;
-  var foot = h('div', { class: 'oc-f' }, h('span', null, items.length + ' items · Total ' + fmtQty(info.totalQty) + ' pcs' + (done ? ' · ✓' + done : '')),
+  var foot = h('div', { class: 'oc-f' }, h('span', null, items.length + ' SKU · Total ' + fmtQty(info.totalQty) + ' pcs'),
     items.length > 5 ? h('button', { onclick: function () { showAll = !showAll; drawItems(); this.textContent = showAll ? 'Kam dikhao' : 'Sab ' + items.length + ' dikhao'; } }, 'Sab ' + items.length + ' dikhao') : null);
   wrap.appendChild(h('div', { class: 'oc' },
     h('div', { class: 'oc-h' }, h('div', { class: 'oc-party' }, info.party || doc), h('div', { class: 'oc-meta' }, doc + (info.date ? ' · ' + info.date + (info.time ? ' ' + info.time : '') : '')), chips),
@@ -1967,7 +2444,6 @@ function compactNums(arr) {
   if (s !== null) out.push(s === p ? s : s + '-' + p);
   return out.join(',');
 }
-
 /* =====================================================================
  *  IN-APP CAMERA
  *  On Netlify the page can open the camera itself (live preview). The
@@ -1986,6 +2462,7 @@ function openCamera(opts) {
   $('cam-done').classList.toggle('hidden', opts.mode !== 'multi');
   $('cam-done').querySelector('b').textContent = '0';
   $('cam-sq').classList.toggle('hidden', !opts.square);
+  $('cam-gal').style.visibility = opts.gallery ? '' : 'hidden';
   c.className = 'show';
   startStream().catch(function (e) {
     closeCamera(true);
@@ -2062,7 +2539,6 @@ function wireCamera() {
     if (document.hidden) stopStream(); else startStream().catch(function () {});
   });
 }
-
 /* =====================================================================
  *  CAPTURE (Box / Bill-Checklist)
  * ===================================================================== */
@@ -2077,9 +2553,13 @@ SCR.capture = {
     el.appendChild(h('div', { id: 'cap-order' }));
     el.appendChild(h('div', { id: 'cap-draft' }));
     el.appendChild(h('div', { class: 'step' }, h('span', { class: 'sn' }, '2'), 'Kya photo le rahe ho?'));
-    var seg = h('div', { class: 'seg big', id: 'cap-seg' });
-    [['box', 'box', 'Box'], ['checklist', 'clip', 'Bill / Checklist']].forEach(function (t) {
-      seg.appendChild(h('button', { 'data-t': t[0], onclick: function () { S.ui.type = t[0]; if (t[0] === 'checklist' && CHECK_LABELS.indexOf(S.ui.customLbl) < 0) S.ui.customLbl = 'Checklist'; saveUI(); vib(6); refreshCapture(); } }, icon(t[1]), t[2]));
+    var seg = h('div', { class: 'seg big three', id: 'cap-seg' });
+    [['box', 'box', 'Box'], ['checklist', 'clip', 'Bill'], ['reship', 'refresh', 'Reship']].forEach(function (t) {
+      seg.appendChild(h('button', { 'data-t': t[0], onclick: function () {
+        vib(6);
+        if (t[0] === 'reship') { var r = rs(); if (!rsDrafts().length && S.ui.doc) { r.doc = S.ui.doc; saveUI(); } go('reship'); return; }
+        S.ui.type = t[0]; if (t[0] === 'checklist' && CHECK_LABELS.indexOf(S.ui.customLbl) < 0) S.ui.customLbl = 'Checklist'; saveUI(); refreshCapture();
+      } }, icon(t[1]), t[2]));
     });
     seg.appendChild(h('i', { class: 'seg-pill' }));
     el.appendChild(seg);
@@ -2087,9 +2567,11 @@ SCR.capture = {
     el.appendChild(h('div', { class: 'step' }, h('span', { class: 'sn' }, '3'), 'Photo lo'));
     el.appendChild(h('button', { class: 'capbig', id: 'cap-btn', onclick: function () { startCapture('cam'); } },
       h('div', { class: 'cc' }, icon('camera')), h('b', { id: 'cap-btn-t' }, 'Photo lo'), h('small', null, 'Camera app ke andar hi khulega')));
-    el.appendChild(h('button', { class: 'btn btn-g', onclick: function () { startCapture('gal'); } }, icon('image'), 'Gallery se chuno'));
+    el.appendChild(h('button', { class: 'btn btn-g', id: 'cap-gal', onclick: function () { startCapture('gal'); } }, icon('image'), 'Gallery se chuno'));
+    el.appendChild(h('div', { class: 'hint center' }, '🔒 Photo sirf app ke andar li jaati hai — phone ki Gallery me save nahi hoti.'));
   },
   show: function (el) {
+    $('cap-gal').classList.toggle('hidden', !galleryAllowed());
     if (S.ui.type !== 'box' && S.ui.type !== 'checklist') S.ui.type = 'box';
     el._di.set(S.ui.doc);
     refreshCapture(true);
@@ -2108,7 +2590,7 @@ function refreshCapture(reloadOrder) {
   var seg = $('cap-seg');
   Array.prototype.forEach.call(seg.querySelectorAll('button'), function (b, i) {
     var on = b.getAttribute('data-t') === S.ui.type; b.classList.toggle('on', on);
-    if (on) seg.querySelector('.seg-pill').style.transform = 'translateX(' + (i * 100) + '%)';
+    if (on) seg.querySelector('.seg-pill').style.transform = 'translateX(calc(' + (i * 100) + '% + ' + (i * 4) + 'px))';
   });
   var o = clear($('cap-opts'));
   if (S.ui.type === 'box') {
@@ -2167,9 +2649,11 @@ function shoot(source, mode, ctx, camOpts) {
   if (source === 'cam' && openCamera(Object.assign({
     mode: 'single',
     onShot: function (blob) { return afterShot(blob, mode, ctx); },
-    fallback: function () { pick('cam', mode, ctx); },
-    gallery: function () { pick('gal', mode, ctx); }
+    fallback: function () { camHelp(function () { shoot(source, mode, ctx, camOpts); }); },
+    gallery: galleryAllowed() ? function () { pick('gal', mode, ctx); } : null
   }, camOpts || {}))) return;
+  if (source === 'cam') { camHelp(function () { shoot(source, mode, ctx, camOpts); }); return; }
+  if (!galleryAllowed()) { toast(tr('Gallery se upload band hai — camera use karo'), true); return; }
   pick(source, mode, ctx);
 }
 function afterShot(file, mode, ctx) {
@@ -2181,11 +2665,13 @@ function afterShot(file, mode, ctx) {
     if (mode === 'single' || mode === 'layer') go('preview', { id: job.id });
     else if (mode === 'manifest' || mode === 'mpage') { if (S.screen === 'manifest') renderManifest(); else go('manifest'); if (mode === 'mpage') toast('Page jud gaya (' + job.layers + ' pages)'); }
     else if (mode === 'blayer') { toast('Layer jud gaya · BOX ' + job.boxNo); renderBulk(); }
+    else if (mode === 'reship') { if (S.screen === 'reship') drawReship(); else go('reship'); }
     return job;
   }, function (e) { unbusy(); toast((e && e.message) || 'Photo process nahi hui', true); });
 }
-function startCapture(source) {
+function startCapture(source, skipCheck) {
   if (!S.ui.doc) { toast('Pehle Doc Number dalo', true); try { $('scr-capture')._di.focus(); } catch (e) {} return; }
+  if (S.ui.type === 'box' && !skipCheck) { packCheck(S.ui.doc, curLabel(), function () { startCapture(source, true); }); return; }
   shoot(source, 'single', { doc: S.ui.doc, type: S.ui.type, label: curLabel(), boxNo: S.ui.type === 'box' ? S.ui.boxNo : null,
     filename: curFilename(), party: partyOf(S.ui.doc) }, { title: S.ui.doc, sub: curLabel() + (partyOf(S.ui.doc) ? ' · ' + partyOf(S.ui.doc) : '') });
 }
@@ -2227,6 +2713,11 @@ function buildFromFile(file, ctx) {
       Object.assign(job, { kind: 'manifest', group: 'manifest', courier: ctx.courier, dateStr: ctx.dateStr, label: 'Manifest', filename: 'Manifest-' + hhmmss() });
       return Promise.all(draftsOf('manifest').map(function (d) { return DB.del(d.id); })).then(function () { return DB.put(job); });
     }
+    if (mode === 'reship') {
+      Object.assign(job, { kind: 'reship', group: 'reship', doc: ctx.doc, party: ctx.party || '', type: 'reship', reshipId: ctx.reshipId,
+        label: ctx.label, boxNo: ctx.boxNo, filename: ctx.filename, dateStr: todayISO() });
+      return DB.put(job);
+    }
     Object.assign(job, { kind: 'doc', group: mode === 'bulk' ? 'bulk' : 'single', doc: ctx.doc, party: ctx.party || '', type: ctx.type || 'box',
       label: ctx.label, boxNo: ctx.boxNo, filename: ctx.filename });
     if (mode === 'single') return Promise.all(draftsOf('single').map(function (d) { return DB.del(d.id); })).then(function () { return DB.put(job); });
@@ -2248,7 +2739,6 @@ function recoverRaw() {
     });
   });
 }
-
 /* =====================================================================
  *  PREVIEW
  * ===================================================================== */
@@ -2285,7 +2775,6 @@ function queueUpload(ids) {
     return patchJob(id, { status: 'queued', queuedAt: Date.now(), token: S.sess && S.sess.token, userId: u.id, userName: u.name, attempts: 0, nextAt: 0, error: null });
   })).then(refreshJobs).then(function () { Outbox.kick(); if (!online()) toast('Offline — internet aate hi upload hogi', true); });
 }
-
 /* =====================================================================
  *  DONE (after a single upload — upload continues in background)
  * ===================================================================== */
@@ -2365,7 +2854,6 @@ function cancelUploaded(j) {
     });
   });
 }
-
 /* =====================================================================
  *  BULK
  * ===================================================================== */
@@ -2412,13 +2900,13 @@ function renderBulk(reload) {
       h('button', { onclick: function () { S.ui.bulkStart = nb + 1; S.ui._bulkTouched = doc; saveUI(); renderBulk(); } }, '+')));
     b.appendChild(h('button', { class: 'capbig', onclick: function () { bulkCamera(); } },
       h('div', { class: 'cc' }, icon('camera')), h('b', null, 'Camera — lagatar photo lo'), h('small', null, 'Har click ek naya box: BOX ' + nb + ', ' + (nb + 1) + '…')));
-    b.appendChild(h('button', { class: 'btn btn-g', onclick: function () { pick('multi', 'bulk', {}); } }, icon('image'), 'Gallery se kai photos chuno'));
+    if (galleryAllowed()) b.appendChild(h('button', { class: 'btn btn-g', onclick: function () { pick('multi', 'bulk', {}); } }, icon('image'), 'Gallery se kai photos chuno'));
   } else {
-    b.appendChild(h('div', { class: 'sec' }, drafts.length + ' photo ready', h('span', null, h('button', { onclick: function () { bulkCamera(); } }, '📷 Camera'), h('button', { onclick: function () { pick('multi', 'bulk', {}); } }, '🖼️ Gallery'))));
+    b.appendChild(h('div', { class: 'sec' }, drafts.length + ' photo ready', h('span', null, h('button', { onclick: function () { bulkCamera(true); } }, '📷 Camera'), galleryAllowed() ? h('button', { onclick: function () { pick('multi', 'bulk', {}); } }, '🖼️ Gallery') : null)));
     var dupes = {};
     drafts.forEach(function (d) { dupes[d.boxNo] = (dupes[d.boxNo] || 0) + 1; });
     drafts.forEach(function (d) {
-      b.appendChild(h('div', { class: 'q' },
+      b.appendChild(h('div', { class: 'q' + seenCls('d:' + d.id) },
         h('button', { class: 'boxno', style: dupes[d.boxNo] > 1 ? { background: 'var(--errSoft)', color: 'var(--err)' } : null, onclick: function () { editBoxNo(d); } }, h('small', null, 'BOX'), h('span', null, d.boxNo)),
         h('img', { class: 'th', src: thumbURL(d), onclick: function () { lightbox(blobURL(d)); } }),
         h('div', { class: 'm' }, h('div', { class: 't' }, d.filename), h('div', { class: 's' }, (d.layers > 1 ? d.layers + ' layers · ' : '') + (dupes[d.boxNo] > 1 ? '⚠️ Same box number do baar' : boxDoneLocally(doc, d.boxNo) ? '⚠️ Ye box pehle upload hai — replace hoga' : 'Ready'))),
@@ -2467,9 +2955,10 @@ function bulkStartNo(doc) {
   if (S.ui._bulkTouched === doc && S.ui.bulkStart) return S.ui.bulkStart;
   return nextBox(doc);
 }
-function bulkCamera() {
+function bulkCamera(skipCheck) {
   var doc = S.ui.doc;
   if (!doc) { toast('Pehle Doc Number dalo', true); return; }
+  if (!skipCheck) { packCheck(doc, tr('Har box'), function () { bulkCamera(true); }); return; }
   var existing = draftsOf('bulk', doc);
   var n = existing.length ? Math.max.apply(null, existing.map(function (d) { return d.boxNo; })) + 1 : bulkStartNo(doc);
   var party = partyOf(doc);
@@ -2480,9 +2969,9 @@ function bulkCamera() {
         .then(function () { n = cur + 1; return { tag: 'B' + cur, sub: 'BOX ' + cur + ' ✓ · ab BOX ' + n + ' ki photo lo' }; });
     },
     onDone: function (k) { if (k) toast('✅ ' + k + ' box ready — "Sab Upload karo" dabao'); renderBulk(); },
-    fallback: function () { pick('multi', 'bulk', {}); },
-    gallery: function () { pick('multi', 'bulk', {}); } });
-  if (!opened) pick('multi', 'bulk', {});
+    fallback: function () { camHelp(function () { bulkCamera(true); }); },
+    gallery: galleryAllowed() ? function () { pick('multi', 'bulk', {}); } : null });
+  if (!opened) camHelp(function () { bulkCamera(true); });
 }
 function editBoxNo(d) {
   var v = d.boxNo;
@@ -2517,7 +3006,6 @@ function bulkAddFiles(files) {
       .then(function () { ok++; }, function () {}).then(function () { i++; setTimeout(next, 10); });
   })();
 }
-
 /* =====================================================================
  *  COURIER MANIFEST
  *  Courier tile tap → camera → page 1, page 2… → Done → Upload.
@@ -2613,9 +3101,9 @@ function manifestCamera(courier, draft) {
   var opened = openCamera({ mode: 'multi', title: courier + ' Manifest', sub: prettyDate(dateStr) + ' · Page ' + (pages + 1),
     onShot: shotTo,
     onDone: function (n) { if (n) { vib([15, 40, 15]); toast('📋 ' + pages + ' page ready — ab Upload karo'); } renderManifest(); },
-    fallback: function () { pick('cam', target ? 'mpage' : 'manifest', target ? { targetId: target.id, courier: courier } : { courier: courier, dateStr: dateStr }); },
-    gallery: function () { pick('gal', target ? 'mpage' : 'manifest', target ? { targetId: target.id, courier: courier } : { courier: courier, dateStr: dateStr }); } });
-  if (!opened) pick('cam', target ? 'mpage' : 'manifest', target ? { targetId: target.id, courier: courier } : { courier: courier, dateStr: dateStr });
+    fallback: function () { camHelp(function () { manifestCamera(courier, draft); }); },
+    gallery: galleryAllowed() ? function () { pick('gal', target ? 'mpage' : 'manifest', target ? { targetId: target.id, courier: courier } : { courier: courier, dateStr: dateStr }); } : null });
+  if (!opened) camHelp(function () { manifestCamera(courier, draft); });
 }
 S.myManifests = [];
 function loadMyManifests() {
@@ -2663,7 +3151,6 @@ function removeCourier(c) {
     });
   });
 }
-
 /* =====================================================================
  *  UPLOADS (outbox)
  * ===================================================================== */
@@ -2675,8 +3162,10 @@ SCR.uploads = {
   show: function () { renderUploads(); },
   onJobs: function () { renderUploads(); }
 };
+S.seen = {};
+function seenCls(k) { var was = S.seen[k]; S.seen[k] = 1; return was ? ' still' : ''; }
 function jobTitle(j) {
-  var t = j.kind === 'manifest' ? '📋 ' + (j.courier || '') + ' Manifest' : (j.doc || '') + ' · ' + (j.label || '');
+  var t = j.kind === 'manifest' ? '📋 ' + (j.courier || '') + ' Manifest' : j.kind === 'reship' ? '🔁 ' + (j.doc || '') + ' · ' + (j.label || '') : (j.doc || '') + ' · ' + (j.label || '');
   if (isAdmin() && j.userName && me() && j.userId && j.userId !== me().id) t += ' · ' + j.userName;
   return t;
 }
@@ -2691,7 +3180,7 @@ function jobStatusText(j) {
     default: return j.error || j.status;
   }
 }
-function fmtIn(ts) { var s = Math.max(0, Math.round((ts - Date.now()) / 1000)); return s < 60 ? s + 's me' : Math.round(s / 60) + ' min me'; }
+function fmtIn(ts) { var s = Math.max(0, Math.round((ts - Date.now()) / 1000)), en = S.lang === 'en'; return s < 60 ? (en ? 'in ' + s + 's' : s + 's me') : (en ? 'in ' + Math.round(s / 60) + ' min' : Math.round(s / 60) + ' min me'); }
 function jobRow(j, compact) {
   var stIcon = j.status === 'done' ? h('div', { class: 'st', style: { color: 'var(--ok)' } }, icon('check')) :
     j.status === 'uploading' ? h('div', { class: 'st', style: { color: 'var(--brand)' } }, h('div', { class: 'spin' })) :
@@ -2708,12 +3197,15 @@ function jobRow(j, compact) {
       });
     } }, icon('trash')));
   }
-  return h('div', { class: 'q' },
+  return h('div', { class: 'q' + seenCls('job:' + j.id) },
     h('img', { class: 'th', src: thumbURL(j), onclick: function () { if (j.blob) lightbox(blobURL(j)); else if (j.result) openUrl(j.result.url); } }),
     h('div', { class: 'm' }, h('div', { class: 't' }, jobTitle(j)), h('div', { class: 's' + (j.status === 'retry' || j.status === 'blocked' ? ' e' : '') }, jobStatusText(j))),
     stIcon, acts);
 }
 function renderUploads() {
+  var sig = S.jobs.map(function (j) { return j.id + j.status + (j.error || '') + (j.status === 'retry' ? Math.round(((j.nextAt || 0) - Date.now()) / 10000) : ''); }).join('|') + online();
+  if ($('up-body')._sig === sig && $('up-body').firstChild) return;
+  $('up-body')._sig = sig;
   var b = clear($('up-body'));
   var vis = S.jobs.filter(function (j) { return mineJob(j) || isAdmin(); });
   var pend = vis.filter(function (j) { return j.status !== 'done' && j.status !== 'draft'; });
@@ -2748,7 +3240,6 @@ function renderUploads() {
   if (!done.length && !pend.length) b.appendChild(h('div', { class: 'empty' }, h('div', { class: 'big' }, '☁️'), 'Sab upload ho chuka hai. Koi photo pending nahi.'));
   done.slice(0, 40).forEach(function (j) { b.appendChild(jobRow(j)); });
 }
-
 /* =====================================================================
  *  HISTORY
  * ===================================================================== */
@@ -2775,7 +3266,7 @@ function drawLocalHistory(body, q) {
   var groups = [], gi = {};
   S.hist.forEach(function (r) {
     if (!mineHist(r)) return;
-    var key = r.kind === 'manifest' ? 'M:' + (r.courier || '') + ':' + new Date(r.at).toDateString() : r.doc;
+    var key = r.kind === 'manifest' ? 'M:' + (r.courier || '') + ':' + new Date(r.at).toDateString() : r.kind === 'reship' ? 'R:' + r.doc : r.doc;
     if (q && [r.doc, r.party, r.by, r.courier].join(' ').toLowerCase().indexOf(q) < 0) return;
     if (gi[key] == null) { gi[key] = groups.length; groups.push({ key: key, doc: r.doc, party: r.party, courier: r.courier, kind: r.kind, items: [] }); }
     groups[gi[key]].items.push(r);
@@ -2783,9 +3274,9 @@ function drawLocalHistory(body, q) {
   if (!groups.length) { body.appendChild(h('div', { class: 'empty' }, h('div', { class: 'big' }, '🕘'), q ? 'Kuch nahi mila' : 'Abhi tak koi upload nahi')); return; }
   groups.slice(0, 120).forEach(function (g) {
     var head = h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' } },
-      h('div', { style: { flex: 1, minWidth: 0 } }, h('div', { style: { fontWeight: 800 } }, g.kind === 'manifest' ? '📋 ' + g.courier + ' Manifest' : g.doc),
+      h('div', { style: { flex: 1, minWidth: 0 } }, h('div', { style: { fontWeight: 800 } }, g.kind === 'manifest' ? '📋 ' + g.courier + ' Manifest' : g.kind === 'reship' ? '🔁 Reship · ' + g.doc : g.doc),
         h('div', { style: { fontSize: '12px', color: 'var(--muted)' } }, (g.party ? g.party + ' · ' : '') + g.items.length + ' photo')));
-    if (g.kind !== 'manifest') {
+    if (g.kind === 'doc') {
       head.appendChild(h('button', { class: 'ib', onclick: function () { qrSticker(g.doc); } }, icon('qr')));
       head.appendChild(h('button', { class: 'ib', onclick: function () { waShare(g.doc, g.party, g.items.map(function (x) { return { label: x.label, url: x.url }; })); } }, icon('msg')));
       head.appendChild(h('button', { class: 'ib', onclick: function () { setDoc(g.doc); go('capture'); } }, icon('camera')));
@@ -2793,7 +3284,7 @@ function drawLocalHistory(body, q) {
     var card = h('div', { class: 'card', style: { padding: '12px' } }, head);
     g.items.slice(0, 30).forEach(function (r) {
       card.appendChild(h('div', { class: 'list-row', style: { margin: '0 0 6px', boxShadow: 'none' } },
-        h('div', { class: 'ri' }, icon(r.kind === 'manifest' ? 'truck' : r.type === 'box' ? 'box' : 'clip')),
+        h('div', { class: 'ri' }, icon(r.kind === 'manifest' ? 'truck' : r.kind === 'reship' ? 'refresh' : r.type === 'box' ? 'box' : 'clip')),
         h('div', { class: 'm' }, h('div', { class: 't' }, r.label || r.filename), h('div', { class: 's' }, (r.by || '') + ' · ' + fmtTime(r.at) + (r.storage ? ' · ' + r.storage : ''))),
         r.url ? h('button', { class: 'ib', onclick: function () { openUrl(r.url); } }, icon('link')) : null));
     });
@@ -2839,7 +3330,6 @@ function exportHistCSV() {
   var csv = rows.map(function (r) { return r.map(function (c) { var s = String(c == null ? '' : c); return '"' + s.replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
   downloadBlob(new Blob([csv], { type: 'text/csv' }), 'PackProof_History_' + todayISO() + '.csv');
 }
-
 /* =====================================================================
  *  SHARING: WhatsApp + QR sticker
  * ===================================================================== */
@@ -2913,7 +3403,479 @@ function drawQr(cv, doc, url, count, party) {
   c.fillText((count != null ? count + ' photos  •  ' : '') + new Date().toLocaleDateString('en-GB'), W / 2, y0 + size + 84);
   c.fillStyle = '#1FA38A'; c.fillRect(0, H - 14, W, 14);
 }
+/* =====================================================================
+ *  OVERVIEW  (order sheet vs uploaded proof)
+ *  Complete = proof photos uploaded.  Pending = everything else.
+ * ===================================================================== */
+S.ov = ls.get('pp3_ov', null);          // last overview (offline copy)
+S.ovDays = 30;
+function loadOverview(days, cb) {
+  days = days || S.ovDays;
+  if (!online()) { if (cb) cb(S.ov && S.ov.days === days ? S.ov : null); return; }
+  api('getOverview', days).then(function (r) {
+    if (!r.ok) { if (cb) cb(null, r.error); return; }
+    if (days === 30) { S.ov = r; ls.set('pp3_ov', r); }
+    if (cb) cb(r);
+  });
+}
+function fmtN(n) { n = Math.round(Number(n) || 0); return n.toLocaleString('en-IN'); }
+function ageLabel(a) { return a == null ? '' : a <= 0 ? tr('Aaj') : a === 1 ? tr('Kal se') : a + tr(' din se'); }
 
+/* ---------- Home card ---------- */
+function overviewCard(wrap) {
+  clear(wrap);
+  var o = S.ov;
+  if (!o && !online()) {
+    wrap.appendChild(h('div', { class: 'ovcard' }, h('div', { class: 'ov-k' }, tr('Pending to pack · live')), h('div', { class: 'ov-foot' }, tr('Offline — internet aate hi overview dikhega'))));
+    return;
+  }
+  if (!o) {
+    wrap.appendChild(h('div', { class: 'ovcard' }, h('div', { class: 'ov-k' }, tr('Pending to pack · live')),
+      h('div', { class: 'sk', style: { height: '44px', width: '50%', margin: '10px 0', opacity: .35 } }),
+      h('div', { class: 'sk', style: { height: '14px', width: '80%', opacity: .35 } })));
+    return;
+  }
+  var T = o.totals, A = o.aging;
+  var old = A.yesterday + A.older;
+  var pct = T.orders ? Math.round(T.completed / T.orders * 100) : 0;
+  var today = o.week[o.week.length - 1] || { received: 0, packed: 0 };
+  var big = h('span', { class: 'ov-big' }, '0');
+  var card = h('button', { class: 'ovcard', onclick: function () { go('overview'); } },
+    h('div', { class: 'ov-k' }, h('span', { class: 'live' }), tr('Pending to pack · live'), h('span', { class: 'ov-at' }, o.at)),
+    h('div', { class: 'ov-main' }, big, h('span', { class: 'ov-u' }, tr('pcs'))),
+    h('div', { class: 'ov-chips' },
+      h('span', null, h('b', null, fmtN(T.pending)), ' ' + tr('docs')),
+      old ? h('span', { class: 'warn' }, h('b', null, fmtN(old)), ' ' + tr('kal se')) : null,
+      h('span', null, h('b', null, fmtN(T.pendingSkus)), ' SKUs')),
+    h('div', { class: 'ov-foot' }, h('span', null, tr('Aaj aaye') + ': ' + today.received + ' · ' + tr('Pack hue') + ': ' + today.packed),
+      h('span', null, pct + '% ' + tr('complete'))),
+    h('div', { class: 'ov-bar' }, h('i', { style: { width: '0%' } })));
+  wrap.appendChild(card);
+  countUpBig(big, T.pendingQty);
+  requestAnimationFrame(function () { setTimeout(function () { card.querySelector('.ov-bar i').style.width = pct + '%'; }, 80); });
+  // mini chart: last 7 days received vs packed
+  wrap.appendChild(weekChart(o.week, true));
+}
+function countUpBig(el, to) {
+  to = Math.round(to || 0); var t0 = performance.now(), d = 900;
+  (function f(t) { var p = Math.min(1, (t - t0) / d), e = 1 - Math.pow(1 - p, 3); el.textContent = fmtN(to * e); if (p < 1) requestAnimationFrame(f); })(t0);
+}
+function weekChart(week, mini) {
+  var mx = 1;
+  week.forEach(function (w) { mx = Math.max(mx, w.received, w.packed); });
+  var c = h('div', { class: 'wchart' + (mini ? ' mini' : '') });
+  c.appendChild(h('div', { class: 'wc-h' }, h('b', null, tr('Pichle 7 din')), h('span', null, h('i', { class: 'lg r' }), tr('Aaye'), h('i', { class: 'lg p' }), tr('Pack hue'))));
+  var bars = h('div', { class: 'wc-bars' });
+  week.forEach(function (w, i) {
+    var r = h('i', { class: 'r' }), p = h('i', { class: 'p' });
+    bars.appendChild(h('div', { class: 'wc-col' }, h('div', { class: 'wc-v' }, w.packed + '/' + w.received), h('div', { class: 'wc-pair' }, r, p), h('div', { class: 'wc-l' + (i === 6 ? ' t' : '') }, i === 6 ? tr('Aaj') : w.label)));
+    setTimeout(function () { r.style.height = Math.round(w.received / mx * 100) + '%'; p.style.height = Math.round(w.packed / mx * 100) + '%'; }, 120 + i * 50);
+  });
+  c.appendChild(bars);
+  return c;
+}
+function donut(pct, label) {
+  var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  s.setAttribute('viewBox', '0 0 120 120'); s.setAttribute('class', 'donut');
+  s.innerHTML = '<circle cx="60" cy="60" r="50" class="d0"/><circle cx="60" cy="60" r="50" class="d1" stroke-dasharray="314" stroke-dashoffset="314"/>' +
+    '<text x="60" y="60" class="dt">' + pct + '%</text><text x="60" y="78" class="ds">' + label + '</text>';
+  setTimeout(function () { var c = s.querySelector('.d1'); if (c) c.setAttribute('stroke-dashoffset', String(314 - 314 * pct / 100)); }, 120);
+  return s;
+}
+
+/* ---------- Overview screen ---------- */
+SCR.overview = {
+  build: function (el) {
+    el.appendChild(topbar(tr('Overview'), tr('Orders vs uploaded proof'), 'home', h('button', { class: 'ib', onclick: function () { drawOverview(true); } }, icon('refresh'))));
+    var seg = h('div', { class: 'seg', id: 'ov-seg' });
+    [[1, 'Aaj'], [7, '7 din'], [30, '30 din'], [3650, 'Sab']].forEach(function (x) {
+      seg.appendChild(h('button', { 'data-d': x[0], onclick: function () { S.ovDays = x[0]; drawOverview(true); } }, x[1]));
+    });
+    el.appendChild(seg);
+    el.appendChild(h('div', { id: 'ov-body' }));
+  },
+  show: function () { drawOverview(true); }
+};
+function drawOverview(reload) {
+  Array.prototype.forEach.call($('ov-seg').children, function (b) { b.classList.toggle('on', +b.getAttribute('data-d') === S.ovDays); });
+  var b = clear($('ov-body'));
+  b.appendChild(h('div', { class: 'kgrid' }, [1, 2, 3, 4, 5, 6].map(function () { return h('div', { class: 'sk', style: { height: '78px' } }); })));
+  b.appendChild(h('div', { class: 'sk', style: { height: '170px', marginTop: '12px' } }));
+  loadOverview(S.ovDays, function (o, err) {
+    clear(b);
+    if (!o) { b.appendChild(h('div', { class: 'empty' }, h('div', { class: 'big' }, '📊'), err || tr('Overview ke liye internet chahiye'))); return; }
+    renderOverview(b, o);
+  });
+}
+function kpi(v, l, cls, ic) {
+  var n = h('b', null, '0');
+  setTimeout(function () { countUpBig(n, v); }, 50);
+  return h('div', { class: 'kp ' + (cls || '') }, h('span', { class: 'kpi-i' }, icon(ic)), n, h('small', null, l));
+}
+function renderOverview(b, o) {
+  var T = o.totals, A = o.aging, AQ = o.agingQty;
+  var pct = T.orders ? Math.round(T.completed / T.orders * 100) : 0;
+  b.appendChild(h('div', { class: 'kgrid stagger' },
+    kpi(T.orders, tr('Total orders'), '', 'clip'),
+    kpi(T.completed, tr('Complete (photo ho gayi)'), 'ok', 'check'),
+    kpi(T.pending, tr('Pending docs'), 'warn', 'clock'),
+    kpi(T.pendingQty, tr('Pending pcs'), 'warn', 'box'),
+    kpi(T.pendingSkus, tr('Pending SKUs'), '', 'listcheck'),
+    kpi(o.completedToday || 0, tr('Aaj complete'), 'ok', 'chart')));
+  b.appendChild(h('div', { class: 'card ov-split' }, donut(pct, tr('complete')),
+    h('div', { class: 'ov-leg' },
+      h('div', null, h('i', { class: 'dot ok' }), tr('Complete'), h('b', null, fmtN(T.completed) + ' · ' + fmtN(T.completedQty) + ' pcs')),
+      h('div', null, h('i', { class: 'dot warn' }), tr('Pending'), h('b', null, fmtN(T.pending) + ' · ' + fmtN(T.pendingQty) + ' pcs')),
+      h('div', { class: 'ov-age' },
+        ageBar(tr('Aaj ke'), A.today, AQ.today, T.pending, 'a0'),
+        ageBar(tr('Kal ke'), A.yesterday, AQ.yesterday, T.pending, 'a1'),
+        ageBar(tr('Purane (2+ din)'), A.older, AQ.older, T.pending, 'a2')))));
+  b.appendChild(weekChart(o.week, false));
+  // pending list
+  var q = h('input', { class: 'inp', placeholder: tr('Doc ya party se dhundo…') });
+  var list = h('div');
+  b.appendChild(h('div', { class: 'sec' }, tr('Upload baaki — Pending docs') + ' (' + fmtN(T.pending) + ')', isAdmin() ? h('button', { onclick: function () { exportPending(o); } }, '⬇ CSV') : null));
+  b.appendChild(q); b.appendChild(list);
+  var limit = 40;
+  function drawList() {
+    clear(list);
+    var s = q.value.trim().toLowerCase();
+    var arr = o.pending.filter(function (p) { return !s || (p.doc + ' ' + p.party).toLowerCase().indexOf(s) >= 0; });
+    if (!arr.length) { list.appendChild(h('div', { class: 'empty' }, h('div', { class: 'big' }, '🎉'), tr('Koi pending order nahi!'))); return; }
+    arr.slice(0, limit).forEach(function (p, i) {
+      list.appendChild(h('button', { class: 'pend', style: { animationDelay: Math.min(i, 12) * 0.03 + 's' }, onclick: function () { setDoc(p.doc); go('capture'); } },
+        h('div', { class: 'pd-age ' + (p.age >= 2 ? 'a2' : p.age === 1 ? 'a1' : 'a0') }, p.age == null ? '–' : p.age <= 0 ? tr('Aaj') : p.age + 'd'),
+        h('div', { class: 'm' }, h('div', { class: 't' }, p.doc), h('div', { class: 's' }, (p.party || '—') + (p.dispatch ? ' · 🚚 ' + p.dispatch : ''))),
+        h('div', { class: 'pd-q' }, h('b', null, fmtN(p.qty)), h('small', null, p.lines + ' SKU' + (p.boxes ? ' · ' + p.boxes + ' box' : '')))));
+    });
+    if (arr.length > limit) list.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: function () { limit += 60; drawList(); } }, tr('Aur dikhao') + ' (' + (arr.length - limit) + ')'));
+    if (o.pendingMore) list.appendChild(h('div', { class: 'hint center' }, '+' + o.pendingMore + ' ' + tr('aur purane (Sab me dekho)')));
+  }
+  q.addEventListener('input', function () { limit = 40; drawList(); });
+  drawList();
+  // top pending SKUs
+  b.appendChild(h('div', { class: 'sec' }, tr('Sabse zyada pending SKUs')));
+  var mx = o.topSkus.length ? o.topSkus[0].qty : 1;
+  o.topSkus.slice(0, 12).forEach(function (x) {
+    b.appendChild(h('div', { class: 'skr' }, h('div', { class: 'm' }, h('div', { class: 'sku-t' }, x.sku), h('div', { class: 's' }, x.product + ' · ' + x.docs + ' docs'),
+      h('div', { class: 'sbar ok' }, h('i', { style: { width: Math.round(x.qty / mx * 100) + '%' } }))), h('div', { class: 'pd-q' }, h('b', null, fmtN(x.qty)), h('small', null, 'pcs'))));
+  });
+  // recently completed
+  if (o.recentDone.length) {
+    b.appendChild(h('div', { class: 'sec' }, tr('Abhi complete hue')));
+    o.recentDone.slice(0, 10).forEach(function (x) {
+      b.appendChild(h('div', { class: 'list-row' }, h('div', { class: 'ri ok' }, icon('check')),
+        h('div', { class: 'm' }, h('div', { class: 't' }, x.doc + (x.party ? ' · ' + x.party : '')), h('div', { class: 's' }, x.packer + ' · ' + fmtTime(x.at))),
+        h('span', { class: 'badge b-ok' }, x.photos + ' 📷')));
+    });
+  }
+  if (isAdmin() && o.packersToday && Object.keys(o.packersToday).length) {
+    b.appendChild(h('div', { class: 'sec' }, tr('Aaj kisne kitne orders complete kiye')));
+    Object.keys(o.packersToday).sort(function (a, c) { return o.packersToday[c] - o.packersToday[a]; }).forEach(function (n) {
+      b.appendChild(h('div', { class: 'list-row' }, h('div', { class: 'ri' }, icon('user')), h('div', { class: 'm' }, h('div', { class: 't' }, n)), h('b', { style: { color: 'var(--brand)', fontSize: '18px' } }, o.packersToday[n])));
+    });
+  }
+  b.appendChild(h('div', { class: 'hint center' }, tr('Updated') + ' ' + o.at + (o.cached ? ' · cache' : '')));
+}
+function ageBar(l, n, q, tot, cls) {
+  return h('div', { class: 'agb' }, h('span', null, l), h('div', { class: 'agt' }, h('i', { class: cls, style: { width: (tot ? Math.round(n / tot * 100) : 0) + '%' } })), h('b', null, n + ' · ' + fmtN(q) + ' pcs'));
+}
+function exportPending(o) {
+  var rows = [['Doc', 'Party', 'Order date', 'Age (days)', 'Pcs', 'SKU lines', 'Boxes', 'Dispatch']];
+  o.pending.forEach(function (p) { rows.push([p.doc, p.party, p.day, p.age, p.qty, p.lines, p.boxes, p.dispatch]); });
+  var csv = rows.map(function (r) { return r.map(function (c) { return '"' + String(c == null ? '' : c).replace(/"/g, '""') + '"'; }).join(','); }).join('\r\n');
+  downloadBlob(new Blob([csv], { type: 'text/csv' }), 'PackProof_Pending_' + todayISO() + '.csv');
+}
+/* =====================================================================
+ *  NOTIFICATIONS
+ *  In-app bell (always) + phone notifications (after permission).
+ *  NOTE: a website can only show phone notifications while the app is
+ *  open or in the background — fully-closed push needs a push server.
+ * ===================================================================== */
+var NT = { list: ls.get('pp3_notifs', []) };
+function notifSupported() { return 'Notification' in window; }
+function notify(title, body, opt) {
+  opt = opt || {};
+  title = tr(title); body = tr(body || '');
+  NT.list.unshift({ id: uid(), at: Date.now(), title: title, body: body, kind: opt.kind || 'info', read: false, go: opt.go || '' });
+  if (NT.list.length > 60) NT.list.length = 60;
+  ls.set('pp3_notifs', NT.list);
+  updateBell();
+  if (opt.toast !== false && !document.hidden) toast(title + (body && opt.toastBody ? ' — ' + body : ''), opt.kind === 'err');
+  if (notifSupported() && Notification.permission === 'granted' && (document.hidden || opt.system)) {
+    var o = { body: body, icon: 'icons/icon-192.png', badge: 'icons/icon-192.png', tag: opt.tag || undefined, vibrate: [60, 40, 60] };
+    try {
+      if (navigator.serviceWorker && navigator.serviceWorker.ready) navigator.serviceWorker.ready.then(function (reg) { reg.showNotification(title, o); }).catch(function () { new Notification(title, o); });
+      else new Notification(title, o);
+    } catch (e) {}
+  }
+}
+function unreadCount() { return NT.list.filter(function (n) { return !n.read; }).length; }
+function updateBell() {
+  var b = document.querySelectorAll('.bell-n');
+  var n = unreadCount();
+  Array.prototype.forEach.call(b, function (x) { x.textContent = n > 9 ? '9+' : n; x.classList.toggle('hidden', !n); if (n) { x.classList.remove('bump'); void x.offsetWidth; x.classList.add('bump'); } });
+}
+function bellBtn() {
+  return h('button', { class: 'ib bell', onclick: notifSheet }, icon('bell'), h('b', { class: 'bell-n hidden' }));
+}
+function askNotifPermission() {
+  if (!notifSupported()) { toast(tr('Is phone par notifications support nahi'), true); return Promise.resolve(false); }
+  return Promise.resolve(Notification.requestPermission()).then(function (p) {
+    if (p === 'granted') { notify('🔔 Notifications ON', 'Upload, pending orders aur packing reminder yahan aayenge', { system: true }); return true; }
+    toast(tr('Permission nahi mili — Chrome settings se allow karo'), true); return false;
+  });
+}
+function notifSheet() {
+  openSheet(function (sh) {
+    sh.appendChild(h('div', { class: 'sheet-ic' }, icon('bell')));
+    sh.appendChild(h('h2', null, 'Notifications'));
+    if (notifSupported() && Notification.permission !== 'granted') {
+      sh.appendChild(h('button', { class: 'btn btn-p btn-sm', onclick: function () { askNotifPermission().then(function () { closeSheet(); }); } }, icon('bell'), 'Phone notifications ON karo'));
+    }
+    if (!NT.list.length) sh.appendChild(h('div', { class: 'empty' }, h('div', { class: 'big float' }, '🔕'), 'Abhi koi notification nahi'));
+    var l = h('div', { class: 'stagger' });
+    NT.list.slice(0, 40).forEach(function (n) {
+      l.appendChild(h('button', { class: 'nt ' + n.kind + (n.read ? '' : ' unread'), onclick: function () { if (n.go) { closeSheet(); if (n.go.indexOf('doc:') === 0) { setDoc(n.go.slice(4)); go('capture'); } else go(n.go); } } },
+        h('div', { class: 'nt-d' }), h('div', { class: 'm' }, h('div', { class: 't' }, n.title), n.body ? h('div', { class: 's' }, n.body) : null, h('small', null, fmtTime(n.at)))));
+    });
+    sh.appendChild(l);
+    if (NT.list.length) sh.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: function () { NT.list = []; ls.set('pp3_notifs', NT.list); updateBell(); closeSheet(); } }, 'Sab saaf karo'));
+    NT.list.forEach(function (n) { n.read = true; }); ls.set('pp3_notifs', NT.list); setTimeout(updateBell, 400);
+  });
+}
+// Reminder while packing: every few minutes, by name, with the SKU count.
+var packRemT = null;
+function packReminderLoop() {
+  clearInterval(packRemT);
+  packRemT = setInterval(function () {
+    if (!me() || (S.screen !== 'capture' && S.screen !== 'bulk') || !S.ui.doc) return;
+    var info = S.orderLive[S.ui.doc] && S.orderLive[S.ui.doc].info;
+    var lines = info && info.items ? info.items.length : 0;
+    notify(me().name + ', ' + S.ui.doc + ' — ' + curLabel(),
+      lines ? tr('Box band karne se pehle ') + lines + tr(' SKU aur qty dobara check karo ✋') : tr('SKU aur qty dobara check karo ✋'),
+      { kind: 'pack', tag: 'pack', go: 'doc:' + S.ui.doc, system: true });
+  }, 8 * 60 * 1000);
+}
+// Once per 3 h: "X orders pending" summary.
+function pendingReminder() {
+  if (!S.ov || !me()) return;
+  var last = ls.get('pp3_pendrem', 0);
+  if (Date.now() - last < 3 * 3600e3) return;
+  ls.set('pp3_pendrem', Date.now());
+  var T = S.ov.totals, old = S.ov.aging.yesterday + S.ov.aging.older;
+  if (!T.pending) { notify('🎉 ' + me().name + ', sab orders complete!', '', { kind: 'ok' }); return; }
+  notify('📦 ' + me().name + ', ' + T.pending + tr(' orders pending'), fmtN(T.pendingQty) + ' pcs · ' + T.pendingSkus + ' SKUs' + (old ? ' · ' + old + tr(' kal se baaki') : ''), { kind: 'warn', go: 'overview', system: true, toast: false });
+}
+
+/* ---------- Packing check before every box photo ---------- */
+// Shows the order's SKUs (no ticks — just a clear list) with the packer's
+// name, and asks them to confirm before the camera opens.
+function packCheck(doc, label, then) {
+  var info = (S.orderLive[doc] && S.orderLive[doc].info) || S.orderCache[doc];
+  var items = info && info.items ? info.items : [];
+  var u = me() || {};
+  openSheet(function (sh) {
+    sh.appendChild(h('div', { class: 'pc-head' }, h('div', { class: 'av-ring' }, avatar(u, 54)),
+      h('div', null, h('div', { class: 'pc-hi' }, (S.lang === 'en' ? 'Hey ' : 'Suniye ') + (u.name || '') + ' 👋'),
+        h('div', { class: 'pc-t' }, label + ' ' + tr('band karne se pehle check karo')))));
+    if (items.length) {
+      sh.appendChild(h('div', { class: 'pc-sub' }, doc + (info.party ? ' · ' + info.party : '') + ' · ' + items.length + ' SKU · ' + fmtQty(info.totalQty) + ' pcs'));
+      var l = h('div', { class: 'pc-list stagger' });
+      l.appendChild(h('div', { class: 'pc-row hd' }, h('span', null, 'SKU'), h('span', null, 'Qty')));
+      items.forEach(function (it) {
+        l.appendChild(h('div', { class: 'pc-row' }, h('div', null, h('div', { class: 'sku-t' }, it.sku || it.product), it.sku && it.product ? h('small', null, it.product) : null), h('b', null, fmtQty(it.qty))));
+      });
+      sh.appendChild(l);
+    } else sh.appendChild(h('div', { class: 'banner warn' }, icon('alert', 'ico'), h('div', null, 'Is doc ki SKU list nahi mili — box ka maal dhyan se check karo.')));
+    sh.appendChild(h('div', { class: 'pc-tips' }, '✔ ' + tr('Sahi SKU') + '   ✔ ' + tr('Sahi qty') + '   ✔ ' + tr('Tape / seal')));
+    sh.appendChild(h('button', { class: 'btn btn-p', onclick: function () { closeSheet(); vib(15); setTimeout(then, 200); } }, icon('check'), 'Haan, sahi pack kiya — Photo lo'));
+    sh.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: closeSheet }, 'Abhi nahi'));
+  });
+  vib([10, 30, 10]);
+}
+
+/* ---------- camera help (no phone-camera fallback: photos must NOT land in the gallery) ---------- */
+function camHelp(retry) {
+  openSheet(function (sh) {
+    sh.appendChild(h('div', { class: 'sheet-ic warn' }, icon('camera')));
+    sh.appendChild(h('h2', null, 'Camera permission chahiye'));
+    sh.appendChild(h('ol', { class: 'steps' },
+      h('li', null, 'Address bar me 🔒 / ⓘ icon dabao'),
+      h('li', null, 'Permissions → Camera → Allow'),
+      h('li', null, 'Wapas aakar "Dobara try" dabao')));
+    sh.appendChild(h('div', { class: 'hint' }, 'Photos sirf app ke andar li jaati hain, isliye phone ki Gallery me save nahi hoti.'));
+    if (retry) sh.appendChild(h('button', { class: 'btn btn-p', onclick: function () { closeSheet(); setTimeout(retry, 250); } }, icon('refresh'), 'Dobara try'));
+    sh.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: closeSheet }, 'Band karo'));
+  });
+}
+function galleryAllowed() { return isAdmin() || !!S.settings.allowGallery; }
+/* =====================================================================
+ *  RESHIP
+ *  Courier lost / damaged a shipment → we pack and send it again.
+ *  Own form, own Drive folder (Admin sets it), own Google Sheet log.
+ *  Flow: Doc → reason → old courier/AWB → new courier/AWB → box photos
+ *        → Submit. The log row is written once every photo is in Drive.
+ * ===================================================================== */
+var RS_REASONS = [['lost', 'Courier ne kho diya (Lost)'], ['damaged', 'Damaged / toota mila'], ['rto', 'RTO / wapas aaya'], ['wrong', 'Galat jagah delivery'], ['other', 'Other']];
+S.rsMeta = ls.get('pp3_rsmeta', {});      // reshipId -> form data, kept until the log row is written
+function rsNew(doc) {
+  S.ui.rs = { id: 'rs' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4), doc: doc || S.ui.doc || '', reason: '', oldCourier: '', oldAwb: '', newCourier: '', newAwb: '', remarks: '' };
+  saveUI();
+}
+function rs() { if (!S.ui.rs || !S.ui.rs.id) rsNew(); return S.ui.rs; }
+function rsDrafts() { var r = rs(); return S.jobs.filter(function (j) { return j.kind === 'reship' && j.reshipId === r.id && j.status === 'draft' && mineJob(j); }).sort(function (a, b) { return a.boxNo - b.boxNo; }); }
+SCR.reship = {
+  build: function (el) {
+    el.appendChild(topbar('Reship', 'Courier ne shipment kho diya? Dobara bhejo', 'home', h('button', { class: 'ib', onclick: function () { reshipHistory(); } }, icon('clock'))));
+    var di = docInput(function (doc) { rs().doc = doc; saveUI(); orderCard($('rs-order'), doc); drawReship(); });
+    el._di = di;
+    el.appendChild(h('div', { class: 'rs-hero' }, h('div', { class: 'rs-ic' }, icon('refresh')),
+      h('div', null, h('b', null, 'Reship entry'), h('small', null, 'Photos alag Reship folder me, record alag Reship sheet me'))));
+    el.appendChild(h('div', { class: 'step' }, h('span', { class: 'sn' }, '1'), 'Doc Number'));
+    el.appendChild(di.el);
+    el.appendChild(h('div', { id: 'rs-order' }));
+    el.appendChild(h('div', { id: 'rs-body' }));
+  },
+  show: function (el) {
+    var r = rs();
+    if (!r.doc && S.ui.doc) { r.doc = S.ui.doc; saveUI(); }
+    el._di.set(r.doc);
+    orderCard($('rs-order'), r.doc);
+    drawReship();
+  },
+  onJobs: function () { drawReship(); }
+};
+function rsChips(list, cur, onPick, cls) {
+  var w = h('div', { class: 'chips ' + (cls || '') });
+  list.forEach(function (x) {
+    var val = Array.isArray(x) ? x[0] : x, lab = Array.isArray(x) ? x[1] : x;
+    w.appendChild(h('button', { class: 'chip' + (cur === val ? ' on' : ''), onclick: function () { vib(6); onPick(cur === val ? '' : val); } }, lab));
+  });
+  return w;
+}
+function drawReship() {
+  var b = $('rs-body'); if (!b) return;
+  var r = rs();
+  clear(b);
+  var stepN = 2;
+  function step(t) { b.appendChild(h('div', { class: 'step' }, h('span', { class: 'sn' }, String(stepN++)), t)); }
+  step('Reship kyun?');
+  b.appendChild(rsChips(RS_REASONS, r.reason, function (v) { r.reason = v; saveUI(); drawReship(); }));
+  step('Purana courier (jisne kho diya)');
+  b.appendChild(rsChips(S.couriers, r.oldCourier, function (v) { r.oldCourier = v; saveUI(); drawReship(); }, 'sm'));
+  var oa = h('input', { class: 'inp mono', placeholder: 'Purana AWB / tracking no. (optional)', value: r.oldAwb });
+  oa.addEventListener('input', function () { r.oldAwb = oa.value.trim(); saveUI(); });
+  b.appendChild(oa);
+  step('Naya courier (ab kisse bhej rahe)');
+  b.appendChild(rsChips(S.couriers, r.newCourier, function (v) { r.newCourier = v; saveUI(); drawReship(); }, 'sm'));
+  var na = h('input', { class: 'inp mono', placeholder: 'Naya AWB / tracking no. (optional)', value: r.newAwb });
+  na.addEventListener('input', function () { r.newAwb = na.value.trim(); saveUI(); });
+  b.appendChild(na);
+  var rm = h('textarea', { class: 'inp', placeholder: 'Remarks (optional) — jaise customer ne complain kiya', style: { minHeight: '74px' } });
+  rm.value = r.remarks || '';
+  rm.addEventListener('input', function () { r.remarks = rm.value; saveUI(); });
+  b.appendChild(rm);
+  step('Reship box ki photos');
+  var drafts = rsDrafts();
+  if (drafts.length) {
+    var l = h('div', { class: 'stagger' });
+    drafts.forEach(function (d) {
+      l.appendChild(h('div', { class: 'q' + seenCls('rs:' + d.id) },
+        h('div', { class: 'boxno rs' }, h('small', null, 'BOX'), h('span', null, d.boxNo)),
+        h('img', { class: 'th', src: thumbURL(d), onclick: function () { lightbox(blobURL(d)); } }),
+        h('div', { class: 'm' }, h('div', { class: 't' }, 'RESHIP · BOX ' + d.boxNo), h('div', { class: 's' }, d.layers > 1 ? d.layers + ' layers' : 'Ready')),
+        h('div', { class: 'acts' }, h('button', { class: 'ib', onclick: function () { DB.del(d.id).then(refreshJobs); } }, icon('trash')))));
+    });
+    b.appendChild(l);
+  }
+  b.appendChild(h('button', { class: 'capbig rs', onclick: function () { reshipCamera(); } },
+    h('div', { class: 'cc' }, icon('camera')), h('b', null, drafts.length ? 'Aur box ki photo lo' : 'Camera — reship box photos'),
+    h('small', null, 'Har click ek box: BOX ' + (drafts.length + 1) + (drafts.length ? '' : ', 2, 3…'))));
+  var missing = !r.doc ? 'Doc Number dalo' : !r.reason ? 'Reship ka reason chuno' : !r.newCourier ? 'Naya courier chuno' : !drafts.length ? 'Kam se kam ek photo lo' : '';
+  b.appendChild(h('button', { class: 'btn btn-p', disabled: !!missing, onclick: submitReship }, icon('cloud'), missing ? missing : 'Reship Submit karo (' + drafts.length + ' photo)'));
+  if (drafts.length || r.reason || r.oldCourier || r.newCourier) b.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: function () {
+    confirmBox('Form saaf karein?', drafts.length ? drafts.length + ' photo bhi hat jayengi (upload nahi hui).' : '', 'Saaf karo', true).then(function (y) {
+      if (!y) return;
+      Promise.all(drafts.map(function (d) { return DB.del(d.id); })).then(function () { rsNew(''); SCR.reship.show($('scr-reship')); refreshJobs(); });
+    });
+  } }, icon('x'), 'Naya reship / saaf karo'));
+  // in-flight reships of mine
+  var live = S.jobs.filter(function (j) { return j.kind === 'reship' && mineJob(j) && j.status !== 'draft' && (j.status !== 'done' || Date.now() - (j.doneAt || 0) < 3600e3); });
+  if (live.length) {
+    b.appendChild(h('div', { class: 'sec' }, 'Abhi ke reship uploads'));
+    live.slice(-8).reverse().forEach(function (j) { b.appendChild(jobRow(j, true)); });
+  }
+}
+function reshipCamera() {
+  var r = rs();
+  if (!r.doc) { toast('Pehle Doc Number dalo', true); try { $('scr-reship')._di.focus(); } catch (e) {} return; }
+  var party = partyOf(r.doc);
+  var n = rsDrafts().length + 1;
+  var opened = openCamera({ mode: 'multi', title: 'RESHIP · ' + r.doc, sub: 'BOX ' + n + (party ? ' · ' + party : ''),
+    onShot: function (blob) {
+      var cur = n;
+      return handleFile(blob, { mode: 'reship', doc: r.doc, reshipId: r.id, boxNo: cur, label: 'RESHIP · BOX ' + cur, filename: 'R' + r.id.slice(-5) + '-BOX-' + cur, party: party })
+        .then(function () { n = cur + 1; return { tag: 'R' + cur, sub: 'BOX ' + cur + ' ✓ · ab BOX ' + n + ' ki photo lo' }; });
+    },
+    onDone: function () { drawReship(); },
+    fallback: function () { camHelp(reshipCamera); },
+    gallery: galleryAllowed() ? function () { CAP.rsDoc = r; pick('gal', 'reship', { doc: r.doc, reshipId: r.id, boxNo: rsDrafts().length + 1, label: 'RESHIP · BOX ' + (rsDrafts().length + 1), filename: 'R' + r.id.slice(-5) + '-BOX-' + (rsDrafts().length + 1), party: party }); } : null });
+  if (!opened) camHelp(reshipCamera);
+}
+function submitReship() {
+  var r = rs(), drafts = rsDrafts();
+  if (!drafts.length) return;
+  var meta = { reshipId: r.id, doc: r.doc, party: partyOf(r.doc), reason: (RS_REASONS.filter(function (x) { return x[0] === r.reason; })[0] || [0, r.reason])[1],
+    oldCourier: r.oldCourier, oldAwb: r.oldAwb, newCourier: r.newCourier, newAwb: r.newAwb, boxes: drafts.length, remarks: r.remarks, dateStr: todayISO() };
+  S.rsMeta[r.id] = meta; ls.set('pp3_rsmeta', S.rsMeta);
+  queueUpload(drafts.map(function (d) { return d.id; })).then(function () {
+    confetti(); vib([15, 40, 15]);
+    notify('🔁 Reship ' + r.doc + ' upload ho raha hai', drafts.length + ' photo · ' + meta.newCourier, { kind: 'info', toast: true });
+    rsNew('');
+    SCR.reship.show($('scr-reship'));
+  });
+}
+// Called by the outbox after each reship photo; writes the sheet row once all are in Drive.
+var rsTimers = {};
+function scheduleReshipLog(rid, tries) {
+  tries = tries || 0;
+  clearTimeout(rsTimers[rid]);
+  rsTimers[rid] = setTimeout(function () {
+    var meta = S.rsMeta[rid];
+    if (!meta) return;
+    var busyJobs = S.jobs.some(function (j) { return j.reshipId === rid && j.status !== 'done' && j.status !== 'draft'; });
+    if (busyJobs) { scheduleReshipLog(rid, tries); return; }
+    api('logReship', meta).then(function (res) {
+      if (!res.ok) { if (res.code !== 'AUTH' && tries < 10) setTimeout(function () { scheduleReshipLog(rid, tries + 1); }, 30000); return; }
+      delete S.rsMeta[rid]; ls.set('pp3_rsmeta', S.rsMeta);
+      notify('✅ Reship logged: ' + meta.doc, res.photos + ' photo · ' + meta.reason + ' · ' + (meta.newCourier || ''), { kind: 'ok', system: true, toast: false });
+    });
+  }, tries ? 0 : 3000);
+}
+function resumeReshipLogs() { Object.keys(S.rsMeta).forEach(function (rid) { scheduleReshipLog(rid); }); }
+function reshipHistory() {
+  openSheet(function (sh) {
+    sh.appendChild(h('div', { class: 'sheet-ic' }, icon('refresh')));
+    sh.appendChild(h('h2', null, isAdmin() ? 'Saare reship' : 'Mere reship'));
+    var w = h('div'); sh.appendChild(w);
+    w.appendChild(h('div', { class: 'sk', style: { height: '60px' } }));
+    api('listReships', 40).then(function (r) {
+      clear(w);
+      if (!r.ok || !r.list.length) { w.appendChild(h('div', { class: 'empty' }, h('div', { class: 'big float' }, '📦'), (r && r.error) || 'Abhi koi reship nahi')); return; }
+      var l = h('div', { class: 'stagger' });
+      r.list.forEach(function (x) {
+        l.appendChild(h('button', { class: 'list-row', onclick: function () { if (x.url) openUrl(x.url); } },
+          h('div', { class: 'ri rs' }, icon('refresh')),
+          h('div', { class: 'm' }, h('div', { class: 't' }, x.doc + (x.party ? ' · ' + x.party : '')),
+            h('div', { class: 's' }, x.reason + ' · ' + (x.oldCourier ? x.oldCourier + ' → ' : '') + x.newCourier + ' · ' + x.date + ' ' + x.time + (isAdmin() ? ' · ' + x.by : ''))),
+          h('span', { class: 'badge b-brand' }, x.photos + ' 📷')));
+      });
+      w.appendChild(l);
+    });
+    if (isAdmin()) sh.appendChild(h('button', { class: 'btn btn-g btn-sm', style: { marginTop: '10px' }, onclick: function () { openSheetUrl('getReshipLogSheetUrl'); } }, icon('sheet'), 'Reship sheet kholo'));
+  });
+}
 /* =====================================================================
  *  PROFILE
  * ===================================================================== */
@@ -2926,6 +3888,10 @@ SCR.profile = {
         h('button', { class: 'av-cam', onclick: function () { avatarSheet(); } }, icon('camera'))),
       h('div', { style: { fontSize: '21px', fontWeight: 800, marginTop: '10px' } }, u.name),
       h('span', { class: 'badge ' + (u.role === 'admin' ? 'b-warn' : 'b-brand'), style: { marginTop: '6px' } }, u.role === 'admin' ? 'ADMIN' : 'PACKER')));
+    b.appendChild(h('div', { class: 'card' }, h('div', { class: 'sw', style: { borderBottom: 0, padding: 0 } }, icon('globe', 'ico'), h('span', null, 'Language / भाषा'), langSwitch())));
+    var nOn = notifSupported() && Notification.permission === 'granted';
+    b.appendChild(h('div', { class: 'card' }, h('div', { class: 'sw', style: { borderBottom: 0, padding: 0 } }, icon('bell', 'ico'), h('span', null, 'Phone notifications'),
+      h('button', { class: 'tog' + (nOn ? ' on' : ''), onclick: function () { if (!nOn) askNotifPermission().then(function () { SCR.profile.show(); }); else toast(tr('Band karne ke liye Chrome settings → Notifications')); } }))));
     var dark = document.body.getAttribute('data-theme') === 'dark';
     var tg = h('button', { class: 'tog' + (dark ? ' on' : ''), onclick: function () { toggleTheme(); tg.classList.toggle('on'); } });
     b.appendChild(h('div', { class: 'card' }, h('div', { class: 'sw', style: { borderBottom: 0, padding: 0 } }, icon('moon', 'ico'), h('span', null, 'Dark mode'), tg)));
@@ -2933,8 +3899,9 @@ SCR.profile = {
     function item(ic, col, t, s, fn) { m.appendChild(h('button', { onclick: fn }, h('div', { class: 'mi', style: { background: col + '22', color: col } }, icon(ic)), h('div', { class: 'mt' }, h('b', null, t), s ? h('small', null, s) : null), icon('chev', 'chev'))); }
     if (isAdmin()) item('settings', '#E07A5F', 'Admin Panel', 'Users, storage, sheet, reports', function () { go('admin'); });
     item('key', '#1FA38A', 'Apna PIN badlo', null, changePinSheet);
-    item('users', '#3D5A80', 'User badlo', 'Doosra packer login kare', function () { logout(true); });
-    item('logout', '#D64545', 'Logout', null, function () { logout(false); });
+    item('logout', '#D64545', 'Logout', isAdmin() ? null : 'Dobara aane ke liye personal link chahiye', function () {
+      confirmBox('Logout karein?', isAdmin() ? 'Admin login se wapas aa sakte ho.' : 'Is phone par dobara kholne ke liye Admin se apna personal link lena padega.', 'Logout', true).then(function (y) { if (y) logout(false, true); });
+    });
     b.appendChild(m);
     var pend = S.jobs.filter(function (j) { return j.status !== 'done' && j.status !== 'draft'; }).length;
     b.appendChild(h('div', { class: 'hint', style: { textAlign: 'center' } }, 'PackProof v' + VERSION + ' · ' + pend + ' pending upload · ' + S.hist.length + ' history'));
@@ -3007,7 +3974,6 @@ function changePinSheet() {
     } }, 'Save'));
   });
 }
-
 /* =====================================================================
  *  ADMIN MENU
  * ===================================================================== */
@@ -3025,14 +3991,16 @@ SCR.admin = {
     menu('Setup', [
       ['users', '#3D5A80', 'Users', 'Packers add / edit, PIN reset, male/female avatar', function () { go('users'); }],
       ['drive', '#1FA38A', 'Storage (Google Drive)', 'Drive bhar gayi? Naya folder / dusra account jodo', function () { go('storage'); }],
-      ['sheet', '#2E7D32', 'Order Sheet & Doc Format', 'Party / SKU / Qty wali sheet, DOC-PI- prefix', function () { go('sheetcfg'); }]
+      ['sheet', '#2E7D32', 'Order Sheet & App Settings', 'Sheet, DOC-PI- prefix, Reship folder, gallery rule', function () { go('sheetcfg'); }]
     ]);
     menu('Reports', [
+      ['chart', '#1FA38A', 'Overview', 'Total / complete / pending orders, qty, SKUs', function () { go('overview'); }],
       ['chart', '#8E6CCF', 'Manager Dashboard', 'Aaj / 7 din / 30 din, packer leaderboard', function () { go('dash'); }],
       ['search', '#E07A5F', 'Order Lookup & PDF', 'Kisi bhi order ki saari photos + PDF proof', function () { S.lookupDoc = ''; go('lookup'); }],
       ['listcheck', '#C2185B', 'Missing Proof Check', 'Doc list paste karo — bina photo wale lal', function () { go('recon'); }],
       ['sheet', '#00838F', 'Upload Log Sheet', 'Har order ki ek row', function () { openSheetUrl('getLogSheetUrl'); }],
-      ['truck', '#6D4C41', 'Manifest Log Sheet', 'Har manifest ki ek row', function () { openSheetUrl('getManifestLogSheetUrl'); }]
+      ['truck', '#6D4C41', 'Manifest Log Sheet', 'Har manifest ki ek row', function () { openSheetUrl('getManifestLogSheetUrl'); }],
+      ['refresh', '#C2185B', 'Reship Log Sheet', 'Har reship ki ek row', function () { openSheetUrl('getReshipLogSheetUrl'); }]
     ]);
     menu('Maintenance', [
       ['wrench', '#D4A017', 'Galat Doc folder theek karo', '"DOC-PI8138" jaise folders ko "DOC-PI-8138" me merge karo', repairFolders]
@@ -3067,7 +4035,6 @@ function repairFolders() {
     })();
   });
 }
-
 /* =====================================================================
  *  ADMIN: USERS
  * ===================================================================== */
@@ -3094,10 +4061,10 @@ function drawUsers(list) {
   b.appendChild(h('button', { class: 'btn btn-p', onclick: function () { userSheet(null); } }, icon('plus'), 'Naya User add karo'));
   var wrap = h('div', { class: 'stagger' });
   list.forEach(function (u) {
-    wrap.appendChild(h('button', { class: 'list-row', style: { width: '100%', textAlign: 'left', opacity: u.active ? 1 : .55 }, onclick: function () { userSheet(u); } },
-      avatar(u, 46), h('div', { class: 'm' }, h('div', { class: 't' }, u.name + (me() && u.id === me().id ? ' (aap)' : '')),
-        h('div', { class: 's' }, (u.gender === 'f' ? 'Female' : 'Male') + (u.active ? '' : ' · Disabled'))),
-      h('span', { class: 'badge ' + (u.role === 'admin' ? 'b-warn' : 'b-brand') }, u.role === 'admin' ? 'ADMIN' : 'PACKER')));
+    wrap.appendChild(h('div', { class: 'list-row', style: { opacity: u.active ? 1 : .55 } },
+      h('button', { class: 'urow', onclick: function () { userSheet(u); } }, avatar(u, 46), h('div', { class: 'm' }, h('div', { class: 't' }, u.name + (me() && u.id === me().id ? ' (aap)' : '')),
+        h('div', { class: 's' }, (u.role === 'admin' ? 'ADMIN' : 'PACKER') + ' · ' + (u.gender === 'f' ? 'Female' : 'Male') + (u.active ? '' : ' · Disabled')))),
+      u.active ? h('button', { class: 'linkbtn', onclick: function () { shareLinkSheet(u); } }, icon('link'), 'Link') : null));
   });
   b.appendChild(wrap);
 }
@@ -3142,19 +4109,20 @@ function userSheet(u, draft, pinDraft) {
     sh.appendChild(h('label', { class: 'lb' }, 'Gender')); sh.appendChild(h('div', { class: 'gender' }, gm, gf));
     sh.appendChild(h('label', { class: 'lb' }, 'Avatar color')); sh.appendChild(sw);
     sh.appendChild(h('label', { class: 'lb' }, 'Role')); sh.appendChild(role);
-    sh.appendChild(h('label', { class: 'lb' }, 'PIN')); sh.appendChild(pin);
+    sh.appendChild(h('label', { class: 'lb' }, d.role === 'admin' ? 'Admin PIN' : 'PIN (optional — packer link se aate hain)')); sh.appendChild(pin);
     if (!isNew) sh.appendChild(h('div', { class: 'sw' }, h('span', null, 'Active (login kar sakta hai)'), act));
     sh.appendChild(h('div', { style: { height: '12px' } }));
     sh.appendChild(h('button', { class: 'btn btn-p', onclick: function () {
       d.name = name.value.trim();
       if (!d.name) { toast('Naam likho', true); return; }
       if (pin.value && !/^\d{4}$/.test(pin.value)) { toast('PIN 4 digit ka', true); return; }
-      if (isNew && !pin.value) { toast('PIN do', true); return; }
+      if (isNew && d.role === 'admin' && !pin.value) { toast('Admin ke liye PIN do', true); return; }
       busy('Save ho raha hai…');
       api('adminSaveUser', { id: d.id, name: d.name, gender: d.gender, role: d.role, color: d.color, active: d.active, pin: pin.value || '', photo: draft || d.photo !== (u && u.photo) ? (d.photo || '') : null }).then(function (r) {
         unbusy();
         if (!r.ok) { toast(r.error, true); return; }
         closeSheet(); toast('Saved ✓'); drawUsers(r.users);
+        if (isNew) { var nu = r.users.filter(function (x) { return x.name.toLowerCase() === d.name.toLowerCase(); })[0]; if (nu) setTimeout(function () { shareLinkSheet(nu); }, 450); }
       });
     } }, icon('check'), 'Save'));
     if (!isNew && !(me() && u.id === me().id)) sh.appendChild(h('button', { class: 'btn btn-od btn-sm', onclick: function () {
@@ -3165,7 +4133,6 @@ function userSheet(u, draft, pinDraft) {
     } }, icon('trash'), 'Delete user'));
   });
 }
-
 /* =====================================================================
  *  ADMIN: STORAGE (multi Drive / multi account, auto switch)
  * ===================================================================== */
@@ -3286,7 +4253,6 @@ function addTargetSheet() {
     draw();
   });
 }
-
 /* =====================================================================
  *  ADMIN: ORDER SHEET & DOC FORMAT
  * ===================================================================== */
@@ -3303,6 +4269,10 @@ SCR.sheetcfg = {
       var sl = h('input', { class: 'inp', value: s.orderSheetId ? 'https://docs.google.com/spreadsheets/d/' + s.orderSheetId + '/edit' : '', placeholder: 'Google Sheet link' });
       var ot = h('input', { class: 'inp', value: s.orderTab || '', placeholder: 'Auto (jis tab me DOC No. + SKU + Qty ho)' });
       var stt = h('input', { class: 'inp', value: s.statusTab || '', placeholder: 'Auto (jis tab me DOC No. + TOTAL BOX ho)' });
+      var rsf = h('input', { class: 'inp', value: s.reshipFolderId ? 'https://drive.google.com/drive/folders/' + s.reshipFolderId : '', placeholder: 'Reship photos ka Drive folder link' });
+      var rss = h('input', { class: 'inp', value: s.reshipSheetId ? 'https://docs.google.com/spreadsheets/d/' + s.reshipSheetId + '/edit' : '', placeholder: 'Khali = app khud "PackProof Reship Log" banayega' });
+      var gal = !!s.allowGallery;
+      var galT = h('button', { class: 'tog' + (gal ? ' on' : ''), onclick: function () { gal = !gal; galT.classList.toggle('on', gal); } });
       var sample = h('input', { class: 'inp', inputmode: 'numeric', placeholder: 'Test ke liye doc number (jaise 7468)' });
       var out = h('div');
       b.appendChild(h('div', { class: 'card' },
@@ -3315,12 +4285,19 @@ SCR.sheetcfg = {
         h('label', { class: 'lb' }, 'Sheet link'), sl,
         h('label', { class: 'lb' }, 'Order tab naam (optional)'), ot,
         h('label', { class: 'lb' }, 'Status tab naam (optional — Total Box, Dispatch)'), stt));
+      b.appendChild(h('div', { class: 'card' }, h('h3', null, '🔁 Reship'),
+        h('div', { class: 'hint', style: { margin: '0 0 10px' } }, 'Reship ki photos is alag folder me jayengi (andar Doc → Date folder). Record alag Google Sheet me.'),
+        h('label', { class: 'lb' }, 'Reship Drive folder'), rsf,
+        h('label', { class: 'lb' }, 'Reship log Google Sheet (optional)'), rss));
+      b.appendChild(h('div', { class: 'card' }, h('h3', null, 'Photo rules'),
+        h('div', { class: 'sw', style: { borderBottom: 0 } }, h('span', null, 'Packers Gallery se purani photo upload kar sakein'), galT),
+        h('div', { class: 'hint', style: { margin: 0 } }, 'Band rakhna best hai: proof hamesha live camera se hoga aur photo phone ki Gallery me save nahi hogi.')));
       b.appendChild(h('button', { class: 'btn btn-p', onclick: function () {
         busy('Save…');
-        api('adminSaveSettings', { docPrefix: px.value, orderSheet: sl.value, orderTab: ot.value, statusTab: stt.value }).then(function (x) {
+        api('adminSaveSettings', { docPrefix: px.value, orderSheet: sl.value, orderTab: ot.value, statusTab: stt.value, allowGallery: gal, reshipFolder: rsf.value.trim(), reshipSheet: rss.value.trim() }).then(function (x) {
           unbusy();
           if (!x.ok) { toast(x.error, true); return; }
-          S.settings.docPrefix = x.settings.docPrefix; ls.set('pp3_settings', S.settings);
+          S.settings.docPrefix = x.settings.docPrefix; S.settings.allowGallery = !!x.settings.allowGallery; ls.set('pp3_settings', S.settings);
           S.orderLive = {}; toast('Saved ✓'); loadOrderIndex();
         });
       } }, icon('check'), 'Save'));
@@ -3344,7 +4321,6 @@ SCR.sheetcfg = {
     });
   }
 };
-
 /* =====================================================================
  *  ADMIN: DASHBOARD
  * ===================================================================== */
@@ -3396,7 +4372,6 @@ function loadDash() {
     b.appendChild(h('div', { class: 'hint', style: { textAlign: 'center', marginTop: '12px' } }, 'All-time: ' + r.totals.orders + ' orders · ' + r.totals.photos + ' photos'));
   });
 }
-
 /* =====================================================================
  *  ADMIN: ORDER LOOKUP + PDF
  * ===================================================================== */
@@ -3490,7 +4465,6 @@ function makePdf(doc, btn) {
     toast('✅ PDF download ho gaya');
   }).catch(function (e) { toast(e.message || 'PDF fail', true); }).then(function () { btn.disabled = false; btn.innerHTML = old; });
 }
-
 /* =====================================================================
  *  ADMIN: MISSING PROOF CHECK
  * ===================================================================== */
@@ -3523,7 +4497,6 @@ SCR.recon = {
     el.appendChild(out);
   }
 };
-
 /* =====================================================================
  *  MIGRATION from the old app (v2: pp11_* keys + packproof_safety DB)
  *  Old pending uploads are moved into the new outbox so nothing is lost.
@@ -3584,7 +4557,6 @@ function migrateOld() {
     try { localStorage.setItem('pp3_migrated', '1'); localStorage.removeItem('pp11_q'); localStorage.removeItem('pp11_bq'); } catch (e) {}
   });
 }
-
 /* =====================================================================
  *  BOOT
  * ===================================================================== */
@@ -3595,7 +4567,10 @@ function wire() {
   var nb = $('bnav').querySelectorAll('button'), ics = ['home', 'camera', 'layers', 'cloud', 'clock'];
   for (var i = 0; i < nb.length; i++) {
     nb[i].replaceChild(icon(ics[i]), nb[i].querySelector('svg'));
-    nb[i].addEventListener('click', function () { vib(6); go(this.getAttribute('data-go')); });
+    nb[i].addEventListener('click', function () {
+      vib(6); var me2 = this; me2.classList.remove('tap'); void me2.offsetWidth; me2.classList.add('tap');
+      go(this.getAttribute('data-go'));
+    });
   }
   wireCamera();
   ['fi-cam', 'fi-gal', 'fi-multi'].forEach(function (id) {
@@ -3629,6 +4604,7 @@ function hideSplash() {
 }
 function boot() {
   applyTheme(ls.get('pp3_theme', 'light'));
+  i18nStart();
   wire();
   var t0 = Date.now(), minSplash = S.sess ? 1500 : 2300;
   var bootRes = null;
@@ -3646,6 +4622,8 @@ function boot() {
       }));
     });
   }).then(refreshJobs).then(function () {
+    return hasGAS() ? redeemFromUrl() : false;
+  }).then(function () {
     return Promise.race([serverP, new Promise(function (r) { setTimeout(r, 6000); })]);
   }).then(function () {
     var wait = Math.max(0, minSplash - (Date.now() - t0));
@@ -3655,7 +4633,7 @@ function boot() {
         if (bootRes.hasUsers) { S.users = bootRes.users; ls.set('pp3_users', S.users); }
       }
       if (!hasGAS()) go('connect');
-      else if (S.sess && S.sess.token) enterApp(true);
+      else if (S.sess && S.sess.token) enterApp(!S.justJoined);
       else if (bootRes && bootRes.ok && !bootRes.hasUsers) go('setup');
       else go('login');
       hideSplash();

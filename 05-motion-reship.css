@@ -1,0 +1,62 @@
+/* ================= v3.4: MOTION ================= */
+.top{transition:box-shadow .3s var(--ease),background .3s;}
+.top.scrolled{box-shadow:0 6px 18px rgba(0,0,0,.08);}
+.top h1{animation:titleIn .45s var(--ease) both;}
+@keyframes titleIn{from{opacity:0;transform:translateY(6px);}to{opacity:1;transform:none;}}
+html.vt .screen.active,html.vt .screen.back.active{animation:none;}
+::view-transition-old(root){animation:vtOut .2s ease both;}
+::view-transition-new(root){animation:vtIn .34s var(--ease) both;}
+@keyframes vtOut{to{opacity:0;transform:scale(.985);}}
+@keyframes vtIn{from{opacity:0;transform:translateY(10px) scale(1.01);}}
+#bnav button.tap svg{animation:navTap .45s var(--spring);}
+@keyframes navTap{30%{transform:translateY(-5px) scale(1.18) rotate(-6deg);}60%{transform:translateY(0) scale(.95);}}
+.card,.menu,.oc,.wchart,.tgt{animation:cardIn .5s var(--ease) both;}
+@keyframes cardIn{from{opacity:0;transform:translateY(14px);}}
+.stagger>*:nth-child(7){animation-delay:.3s}.stagger>*:nth-child(8){animation-delay:.34s}.stagger>*:nth-child(9){animation-delay:.38s}
+.stagger>*:nth-child(10){animation-delay:.42s}.stagger>*:nth-child(n+11){animation-delay:.46s}
+.still,.stagger>.still{animation:none!important;}
+.menu button{animation:pop .45s var(--ease) both;}
+.menu button:nth-child(2){animation-delay:.05s}.menu button:nth-child(3){animation-delay:.1s}.menu button:nth-child(4){animation-delay:.15s}.menu button:nth-child(5){animation-delay:.2s}.menu button:nth-child(6){animation-delay:.25s}
+.menu button:active{background:var(--bg2);}
+.menu .mi{transition:transform .35s var(--spring);} .menu button:active .mi{transform:scale(.88) rotate(-8deg);}
+.chip{transition:all .22s var(--spring);} .chip:active{transform:scale(.92);} .chip.on{animation:chipOn .35s var(--spring);}
+@keyframes chipOn{50%{transform:scale(1.08);}}
+.btn-p{background-size:200% 100%;background-image:linear-gradient(110deg,var(--brand) 0%,var(--brand2) 45%,#21B898 55%,var(--brand2) 100%);animation:btnShine 6s ease-in-out infinite;}
+@keyframes btnShine{0%,70%{background-position:100% 0;}100%{background-position:-100% 0;}}
+@media (hover:hover){.btn:hover,.list-row:hover,.ctile:hover,.act:hover{transform:translateY(-2px);} .btn,.list-row,.act{transition:transform .2s var(--ease),box-shadow .2s;}}
+.capbig{position:relative;overflow:hidden;}
+.capbig::before{content:"";position:absolute;top:0;left:-60%;width:40%;height:100%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.25),transparent);transform:skewX(-20deg);animation:sweep 3.6s ease-in-out infinite;}
+@keyframes sweep{0%,60%{left:-60%;}100%{left:130%;}}
+.capbig .cc svg{animation:camBob 2.4s ease-in-out infinite;}
+@keyframes camBob{50%{transform:scale(1.08) rotate(-4deg);}}
+#toast{display:flex;align-items:center;justify-content:center;gap:9px;}
+#toast::before{content:"✓";width:22px;height:22px;border-radius:50%;background:var(--brand);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:800;flex-shrink:0;}
+#toast.err::before{content:"!";background:#fff;color:var(--err);}
+#toast.show{animation:toastIn .45s var(--spring);}
+@keyframes toastIn{from{transform:translateY(24px) scale(.9);opacity:0;}}
+.q,.list-row,.pend{transition:transform .15s var(--ease),box-shadow .2s;}
+.okwrap{animation:pop .5s var(--spring) both;}
+.empty .big{display:inline-block;}
+.av-ring{transition:transform .3s var(--spring);} .av-ring:active{transform:scale(.94);}
+.hero .av-ring{animation:avIn .6s .1s var(--spring) both;}
+@keyframes avIn{from{transform:scale(.5) rotate(-20deg);opacity:0;}}
+.ov-chips span{animation:pop .45s var(--ease) both;}
+.ov-chips span:nth-child(2){animation-delay:.08s}.ov-chips span:nth-child(3){animation-delay:.16s}.ov-chips span:nth-child(4){animation-delay:.24s}
+.seg.big.three .seg-pill{width:calc((100% - 16px) / 3);}
+.seg.big button svg{transition:transform .35s var(--spring);} .seg.big button.on svg{transform:scale(1.15);}
+.chips.sm .chip{padding:7px 12px;font-size:12.5px;}
+/* reship */
+.rs-hero{display:flex;align-items:center;gap:12px;border-radius:20px;padding:14px;margin-bottom:6px;color:#fff;background:linear-gradient(135deg,#C2185B,#8E1446);box-shadow:0 12px 28px rgba(194,24,91,.28);animation:heroIn .55s var(--ease) both;}
+.rs-hero b{display:block;font-size:16px;} .rs-hero small{display:block;font-size:12px;opacity:.88;font-weight:600;}
+.rs-ic{width:46px;height:46px;border-radius:14px;background:rgba(255,255,255,.2);display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.rs-ic svg{width:24px;height:24px;animation:spinSlow 6s linear infinite;}
+@keyframes spinSlow{to{transform:rotate(360deg);}}
+.capbig.rs{background:linear-gradient(140deg,#C2185B,#8E1446);box-shadow:0 14px 34px rgba(194,24,91,.3);}
+.boxno.rs{background:#FCE4EC;color:#C2185B;} body[data-theme="dark"] .boxno.rs{background:#3D1426;color:#F48FB1;}
+.ri.rs{background:#FCE4EC;color:#C2185B;} body[data-theme="dark"] .ri.rs{background:#3D1426;color:#F48FB1;}
+.act.rsact{background:linear-gradient(140deg,#C2185B,#8E1446);}
+
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;transition-duration:.01ms!important;}}
+/* AWB / code inputs: app font with even digits (no typewriter look) */
+.inp.mono{font-family:var(--font);font-variant-numeric:tabular-nums;letter-spacing:.3px;}
+.inp.mono::placeholder,.inp::placeholder{font-family:var(--font);letter-spacing:0;color:var(--muted);font-weight:500;}
