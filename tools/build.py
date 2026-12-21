@@ -5,10 +5,11 @@
 
 - CSS files are joined in src/styles/ORDER.txt order
 - JS modules are joined in src/js/ORDER.txt order, inside one IIFE
-- Logo masks (src/assets/logo/*.b64) and apps-script/Relay.gs are embedded
+- Logo masks (src/assets/logo/*.b64), apps-script/Relay.gs and the product
+  master (src/data/products.json) are embedded
 No npm / no bundler needed — only Python 3.
 """
-import os, sys
+import os, sys, json
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 def rd(*p):
     with open(os.path.join(ROOT, *p), encoding='utf-8') as f: return f.read()
@@ -20,8 +21,9 @@ js = '\n'.join(rd('src', 'js', n).rstrip('\n') for n in order('js'))
 html = rd('src', 'index.template.html').replace('{{CSS}}', css).replace('{{JS}}', js)
 html = (html.replace('{{WORD_B64}}', rd('src', 'assets', 'logo', 'word.b64').strip())
             .replace('{{TAG_B64}}', rd('src', 'assets', 'logo', 'tag.b64').strip())
-            .replace('{{RELAY_SRC}}', rd('apps-script', 'Relay.gs').replace('</script', '<\\/script')))
-left = [k for k in ('{{CSS}}', '{{JS}}', '{{WORD_B64}}', '{{TAG_B64}}', '{{RELAY_SRC}}') if k in html]
+            .replace('{{RELAY_SRC}}', rd('apps-script', 'Relay.gs').replace('</script', '<\\/script'))
+            .replace('{{PRODUCTS_JSON}}', json.dumps(json.loads(rd('src', 'data', 'products.json')), ensure_ascii=False, separators=(',', ':')).replace('</', '<\\/')))
+left = [k for k in ('{{CSS}}', '{{JS}}', '{{WORD_B64}}', '{{TAG_B64}}', '{{RELAY_SRC}}', '{{PRODUCTS_JSON}}') if k in html]
 if left: sys.exit('Unfilled placeholders: %s' % left)
 out = os.path.join(ROOT, 'app', 'index.html')
 with open(out, 'w', encoding='utf-8') as f: f.write(html)

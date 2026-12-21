@@ -13,61 +13,102 @@ SCR.home = {
   },
   show: function () {
     renderHome(); loadHomeStats(); updateBell();
-    loadOverview(30, function (o) { if (o && $('home-ov')) { overviewCard($('home-ov')); pendingReminder(); } });
+    syncPackIndex(false).then(function () { if (S.screen === 'home') drawHomeOverview(); });
   },
   onJobs: function () { renderHomeSync(); }
 };
 var DAILY_GOAL = 40;
+/* Home = the packing overview: what is pending, what got packed today.
+ * Everything comes from the pending index on the phone, so it opens
+ * instantly and keeps working offline. */
 function renderHome() {
   var u = me(); if (!u) return;
   var b = clear($('home-body'));
-  var st = (S.stats && S.stats.me) || {};
-  var ring = progressRing(Math.min(1, (st.todayBoxes || 0) / DAILY_GOAL), 'ring-boxes');
-  b.appendChild(h('div', { class: 'hero' },
-    h('div', { class: 'hero-top' },
-      h('button', { class: 'av-ring', onclick: function () { go('profile'); } }, avatar(u, 56)),
-      h('div', { class: 'tx' }, h('div', { class: 'g' }, greet() + ' 👋'), h('div', { class: 'n' }, u.name),
-        h('span', { class: 'role' }, u.role === 'admin' ? 'ADMIN' : 'PACKER')),
-      isAdmin() ? h('button', { class: 'ib glassbtn', onclick: function () { go('admin'); } }, icon('settings')) : null),
-    h('div', { class: 'hero-stats' },
-      h('div', { class: 'ringwrap' }, ring, h('div', { class: 'ring-c' }, h('b', { id: 'st-boxes' }, st.todayBoxes || 0), h('small', null, 'aaj ke box'))),
-      h('div', { class: 'hs-list' },
-        heroStat('st-orders', st.todayOrders, 'Orders aaj', 'clip'),
-        heroStat('st-man', st.todayManifests, 'Manifest aaj', 'truck'),
-        heroStat('st-total', st.total, 'Meri total photos', 'cloud')))));
+  b.appendChild(h('div', { class: 'hm-hello' },
+    h('button', { class: 'av-ring', onclick: function () { go('profile'); } }, avatar(u, 46)),
+    h('div', { class: 'tx' }, h('div', { class: 'g' }, greet() + ' 👋'), h('div', { class: 'n' }, u.name)),
+    isAdmin() ? h('button', { class: 'ib glassbtn', onclick: function () { go('admin'); } }, icon('settings')) : null));
+  // DOC entry: type or scan -> straight into the pack screen
+  var q = h('input', { class: 'inp', inputmode: 'numeric', placeholder: 'DOC number', autocomplete: 'off', enterkeyhint: 'go', style: { marginBottom: 0 } });
+  var qgo = function () {
+    var v = q.value.trim(); if (!v) { toast('DOC number daalo', true); q.focus(); return; }
+    go('pack', { doc: canonDoc(/^\d+$/.test(v) ? S.settings.docPrefix + v : v) });
+  };
+  q.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); qgo(); } });
+  b.appendChild(h('div', { class: 'hm-go pop' },
+    h('div', { class: 'quick' }, h('span', { class: 'pfx' }, S.settings.docPrefix), q, h('button', { class: 'qbtn', onclick: qgo }, icon('chev'))),
+    h('button', { class: 'hm-scan', onclick: function () { go('pack'); setTimeout(packScan, 350); } }, icon('qr'), h('span', null, 'Scan'))));
   b.appendChild(h('div', { id: 'storage-banner' }));
   b.appendChild(h('div', { id: 'home-sync' }));
-  var ovw = h('div', { id: 'home-ov' }); b.appendChild(ovw); overviewCard(ovw);
-  b.appendChild(h('div', { class: 'actions stagger' },
-    actTile('a1', 'camera', 'Box Photo', 'Ek-ek box', function () { go('capture'); }),
-    actTile('a2', 'layers', 'Bulk Upload', 'Camera / Gallery', function () { go('bulk'); }),
-    actTile('a3', 'truck', 'Courier Manifest', 'Pickup proof', function () { go('manifest'); }),
-    actTile('a4', 'chart', 'Overview', 'Pending / complete', function () { go('overview'); }),
-    h('button', { class: 'act wide rsact', onclick: function () { go('reship'); } }, h('div', { class: 'ai' }, icon('refresh')),
-      h('div', { style: { flex: 1 } }, h('b', null, 'Reship'), h('small', null, 'Courier ne shipment kho diya? Dobara bhejo')), icon('chev', 'ico'))));
-  var q = h('input', { class: 'inp', inputmode: 'numeric', placeholder: 'Doc number → seedha photo', style: { marginBottom: 0 } });
-  var qgo = function () { if (!q.value.trim()) { toast('Doc number dalo', true); return; } setDoc(canonDoc(/^\d+$/.test(q.value.trim()) ? S.settings.docPrefix + q.value.trim() : q.value)); go('capture'); };
-  q.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); qgo(); } });
-  b.appendChild(h('div', { class: 'quick' }, h('span', { class: 'pfx' }, S.settings.docPrefix), q, h('button', { class: 'qbtn', onclick: qgo }, icon('search'))));
-  var rec = recentDocs(6);
-  b.appendChild(h('div', { class: 'sec' }, 'Mere recent orders', h('button', { onclick: function () { go('history'); } }, 'Sab dekho')));
-  if (!rec.length) b.appendChild(h('div', { class: 'empty' }, h('div', { class: 'big float' }, '📦'), 'Abhi koi upload nahi. "Box Photo" se shuru karo.'));
-  var rl = h('div', { class: 'stagger' });
-  rec.forEach(function (r) {
-    rl.appendChild(h('button', { class: 'list-row', onclick: function () { setDoc(r.doc); go('capture'); } },
-      h('div', { class: 'ri' }, icon('box')), h('div', { class: 'm' }, h('div', { class: 't' }, r.doc), h('div', { class: 's' }, (r.party ? r.party + ' · ' : '') + r.n + ' photo · ' + fmtTime(r.at))),
-      icon('chev', 'ico')));
-  });
-  b.appendChild(rl);
-  if (isAdmin() && S.stats) b.appendChild(h('div', { class: 'card flat team' }, h('b', null, '👥 Team aaj: '), (S.stats.todayBoxes || 0) + ' box · ' + (S.stats.todayOrders || 0) + ' orders · ' + (S.stats.todayManifests || 0) + ' manifest'));
+  b.appendChild(h('div', { id: 'hm-kpis' }));
+  b.appendChild(h('div', { id: 'hm-age' }));
+  var srch = h('input', { class: 'inp hm-search', placeholder: 'Party / DOC dhoondho', autocomplete: 'off' });
+  srch.addEventListener('input', function () { drawPendList(srch.value); });
+  b.appendChild(h('div', { class: 'sec' }, h('span', null, 'Pending DOC'), h('button', { id: 'hm-sync', onclick: function () { this.classList.add('spinning'); syncPackIndex(true).then(drawHomeOverview); } }, icon('refresh'), h('span', { id: 'hm-at' }, ''))));
+  b.appendChild(srch);
+  b.appendChild(h('div', { id: 'hm-pend', class: 'stagger' }));
+  b.appendChild(h('div', { class: 'hm-more' },
+    h('button', { class: 'chip', onclick: function () { go('manifest'); } }, icon('truck'), 'Courier Manifest'),
+    h('button', { class: 'chip', onclick: function () { go('reship'); } }, icon('refresh'), 'Reship'),
+    h('button', { class: 'chip', onclick: function () { go('overview'); } }, icon('chart'), 'Overview')));
+  drawHomeOverview();
   renderHomeSync(); renderStorageBanner(); updateNet();
-  requestAnimationFrame(function () { setRing(ring, Math.min(1, (st.todayBoxes || 0) / DAILY_GOAL)); });
+}
+function homeKpi(cls, ic, val, label, sub) {
+  var v = h('b', null, '0');
+  var el = h('div', { class: 'hk ' + cls }, h('div', { class: 'hk-i' }, icon(ic)), v, h('div', { class: 'hk-l' }, label), sub ? h('small', null, sub) : null);
+  requestAnimationFrame(function () { countUp(v, Math.round(val)); });
+  return el;
+}
+function drawHomeOverview() {
+  var k = $('hm-kpis'); if (!k) return;
+  var s = packStats(), list = pendingList();
+  clear(k);
+  if (!S.pidx) {
+    k.appendChild(h('div', { class: 'hk-grid' }, [0, 1, 2, 3].map(function () { return h('div', { class: 'hk sk' }); })));
+  } else {
+    k.appendChild(h('div', { class: 'hk-grid stagger' },
+      homeKpi('warm', 'boxes', s.pendingDocs, 'Pending DOC', 'pack hona baaki'),
+      homeKpi('ink', 'layers', s.pendingQty, 'Pending Qty', 'total pcs'),
+      homeKpi('ok', 'check', s.packedTodayDocs, 'Aaj packed', 'DOC'),
+      homeKpi('brand', 'box', s.packedTodayQty, 'Aaj packed Qty', 'pcs')));
+  }
+  var ag = clear($('hm-age'));
+  if (list.length) {
+    var a0 = 0, a1 = 0, a2 = 0;
+    list.forEach(function (o) { if (o.age <= 0) a0++; else if (o.age === 1) a1++; else a2++; });
+    var tot = list.length;
+    ag.appendChild(h('div', { class: 'hm-agebar' },
+      h('i', { class: 'a0', style: { flexGrow: a0 } }), h('i', { class: 'a1', style: { flexGrow: a1 } }), h('i', { class: 'a2', style: { flexGrow: a2 } })));
+    ag.appendChild(h('div', { class: 'hm-agel' }, h('span', { class: 'a0' }, 'Aaj ' + a0), h('span', { class: 'a1' }, 'Kal ' + a1), h('span', { class: 'a2' }, '2+ din ' + a2), h('span', { class: 'mut' }, tot + ' DOC')));
+  }
+  var at = $('hm-at'); if (at) at.textContent = S.pidx ? (S.pidx.at || '') : '';
+  var sb = $('hm-sync'); if (sb) sb.classList.remove('spinning');
+  var srch = document.querySelector('#home-body .hm-search');
+  drawPendList(srch ? srch.value : '');
+}
+function drawPendList(filter) {
+  var w = $('hm-pend'); if (!w) return;
+  clear(w);
+  var f = String(filter || '').trim().toLowerCase();
+  var list = pendingList().filter(function (o) { return !f || o.doc.toLowerCase().indexOf(f) >= 0 || (o.party || '').toLowerCase().indexOf(f) >= 0; });
+  if (!S.pidx) { w.appendChild(h('div', { class: 'empty' }, h('div', { class: 'spin' }), online() ? 'Order sheet load ho rahi hai…' : 'Internet aate hi list aayegi')); return; }
+  if (!list.length) { w.appendChild(h('div', { class: 'empty' }, h('div', { class: 'big float' }, f ? '🔍' : '🎉'), f ? 'Kuch nahi mila' : 'Sab pack ho gaya! Koi DOC pending nahi.')); return; }
+  list.slice(0, 40).forEach(function (o) { w.appendChild(pendRow(o)); });
+  if (list.length > 40) w.appendChild(h('div', { class: 'hint center' }, '+ ' + (list.length - 40) + ' aur — search karo'));
+}
+function pendRow(o) {
+  var cur = pk() && pk().doc === o.doc;
+  return h('button', { class: 'pend-row' + (o.age >= 2 ? ' old' : o.age === 1 ? ' mid' : '') + (cur ? ' cur' : ''), onclick: function () { go('pack', { doc: o.doc }); } },
+    h('div', { class: 'pr-age' }, h('b', null, o.age <= 0 ? 'Aaj' : o.age), o.age > 0 ? h('small', null, 'din') : null),
+    h('div', { class: 'm' }, h('div', { class: 't' }, o.party || o.doc), h('div', { class: 's' }, o.doc + ' · ' + o.lines + ' SKU' + (cur ? ' · chalu hai' : ''))),
+    h('div', { class: 'pr-q' }, h('b', null, fmtQty(o.qty)), h('small', null, 'pcs')), icon('chev', 'ico'));
 }
 function heroStat(id, v, l, ic) { return h('div', { class: 'hs' }, h('span', { class: 'hsi' }, icon(ic)), h('b', { id: id }, v || 0), h('small', null, l)); }
 function actTile(cls, ic, t, s, fn) {
   return h('button', { class: 'act ' + cls, onclick: fn }, h('div', { class: 'ai' }, icon(ic)), h('div', null, h('b', null, t), h('small', null, s)));
 }
-function progressRing(frac) {
+function progressRing() {
   var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   s.setAttribute('viewBox', '0 0 100 100'); s.setAttribute('class', 'ring');
   s.innerHTML = '<circle cx="50" cy="50" r="42" class="rb"/><circle cx="50" cy="50" r="42" class="rf" stroke-dasharray="264" stroke-dashoffset="264"/>';
@@ -118,10 +159,6 @@ function loadHomeStats() {
     if (!r.ok) return;
     S.stats = r;
     if (S.screen !== 'home') return;
-    var m = r.me || {};
-    countUp($('st-boxes'), m.todayBoxes); countUp($('st-orders'), m.todayOrders); countUp($('st-man'), m.todayManifests); countUp($('st-total'), m.total);
-    var ring = document.querySelector('#home-body .ring'); if (ring) setRing(ring, Math.min(1, (m.todayBoxes || 0) / DAILY_GOAL));
-    if (isAdmin() && !document.querySelector('#home-body .team')) renderHome();
     renderStorageBanner();
   });
 }

@@ -14,7 +14,7 @@
  *           Execute as: Me      Who has access: Anyone
  ****************************************************************************/
 
-var APP_VERSION = '3.4.0';
+var APP_VERSION = '4.0.0';
 // All PackProof photos go into this Drive folder (manifests in its "Courier Manifests" subfolder).
 var DEFAULT_FOLDER_ID = '1G_JU-uXmXW0j4--Y4lpvQj0QuE2a7S3H';
 var OLD_FOLDER_ID = '1BYUgAle1KvALY7P1Puw_oaW1u1yjhS-Y';
@@ -44,7 +44,8 @@ function apiMap_() {
     adminTestOrderSheet: adminTestOrderSheet, adminAddTarget: adminAddTarget, adminSetTargetStatus: adminSetTargetStatus,
     adminRemoveTarget: adminRemoveTarget, adminRepairDocFolders: adminRepairDocFolders, adminNewRelayKey: adminNewRelayKey,
     adminInvite: adminInvite, redeemInvite: redeemInvite, getOverview: getOverview,
-    logReship: logReship, listReships: listReships, getReshipLogSheetUrl: getReshipLogSheetUrl };
+    logReship: logReship, listReships: listReships, getReshipLogSheetUrl: getReshipLogSheetUrl,
+    getPackIndex: getPackIndex, getPackDoc: getPackDoc, submitPack: submitPack };
 }
 function doPost(e) {
   var out;
@@ -104,7 +105,8 @@ function settings_() {
 }
 function publicSettings_() {
   var s = settings_();
-  return { docPrefix: s.docPrefix, hasOrderSheet: !!s.orderSheetId, version: APP_VERSION, allowGallery: !!s.allowGallery };
+  return { docPrefix: s.docPrefix, hasOrderSheet: !!s.orderSheetId, version: APP_VERSION, allowGallery: !!s.allowGallery,
+    requireScan: !!s.requireScan, eans: s.eans || {} };
 }
 
 /* =========================================================================
@@ -1459,6 +1461,14 @@ function adminSaveSettings(token, data) {
     }
     if (data.orderTab != null) s.orderTab = String(data.orderTab).trim();
     if (data.allowGallery != null) s.allowGallery = !!data.allowGallery;
+    if (data.requireScan != null) s.requireScan = !!data.requireScan;
+    if (data.writePI != null) s.writePI = !!data.writePI;
+    if (data.eans != null) { // { SKU: 'EAN' } — extra / corrected barcodes set by the admin
+      var e2 = {};
+      Object.keys(data.eans || {}).forEach(function (k) { var v = String(data.eans[k] || '').replace(/\D/g, ''); if (/^\d{8,14}$/.test(v)) e2[String(k).toUpperCase().slice(0, 40)] = v; });
+      if (JSON.stringify(e2).length > 7000) return fail_('Bahut saare EAN — products.json me daalo');
+      s.eans = e2;
+    }
     if (data.reshipFolder != null) {
       var rf = extractDriveId_(data.reshipFolder);
       if (data.reshipFolder && !rf) return fail_('Reship folder ka link sahi nahi hai');
@@ -1635,4 +1645,252 @@ function AUTHORIZE_ONCE() {
   SpreadsheetApp.openById(settings_().orderSheetId).getName();
   UrlFetchApp.fetch('https://www.google.com', { muteHttpExceptions: true });
   Logger.log('OK — permissions granted. Drive used: ' + Math.round(DriveApp.getStorageUsed() / 1e9 * 10) / 10 + ' GB');
+}
+
+/* =========================================================================
+ *  PACK VERIFY  (v4)  —  DATA tab (what to pack) · PI tab (one row per DOC,
+ *  PACKING = Done) · PACKING tab (DATE, DOC NO log)
+ *
+ *  The app keeps a copy of the PENDING index on the phone, so typing a DOC
+ *  number shows its SKUs instantly. The server builds the index once a
+ *  minute (one read of each tab, only the needed columns) and keeps it in
+ *  the script cache. submitPack re-checks every SKU + qty against the DATA
+ *  tab before anything is written, then marks the DOC Done.
+ * ========================================================================= */
+var PACK_INDEX_TTL_ = 60;      // seconds before the index is rebuilt
+var PACK_CHUNK_ = 90000;       // CacheService value limit is 100 KB
+
+function tabByName_(ss, want) {
+  var w = String(want || '').trim().toUpperCase();
+  var all = ss.getSheets();
+  for (var i = 0; i < all.length; i++) if (all[i].getName().trim().toUpperCase() === w) return all[i];
+  return null;
+}
+function packTabs_(ss) {
+  var s = settings_();
+  return { data: tabByName_(ss, s.dataTab || 'DATA'), pi: tabByName_(ss, s.piTab || 'PI'), packing: tabByName_(ss, s.packingTab || 'PACKING') };
+}
+function headIdx_(sh) {
+  var lc = Math.min(sh.getLastColumn(), 40);
+  return lc < 1 ? [] : sh.getRange(1, 1, 1, lc).getValues()[0].map(normHead_);
+}
+function dataCols_(heads) {
+  return { date: findCol_(heads, [/^DATE$/]), time: findCol_(heads, [/^TIME$/]), party: findCol_(heads, [/^NAME$/, /^PARTY/, /^CUSTOMER/]),
+    doc: findCol_(heads, [/^DOCNO/, /^DOCNUMBER/, /^DOC$/]), product: findCol_(heads, [/^PRODUCT/, /^ITEM/]),
+    sku: findCol_(heads, [/^SKU/]), qty: findCol_(heads, [/^QTY/, /^QUANTITY/]) };
+}
+function piCols_(heads) {
+  return { date: findCol_(heads, [/^DATE$/]), time: findCol_(heads, [/^TIME$/]), party: findCol_(heads, [/^NAME$/, /^PARTY/]),
+    doc: findCol_(heads, [/^DOCNO/, /^DOCNUMBER/, /^DOC$/]), packing: findCol_(heads, [/^PACKING/]),
+    uploads: findCol_(heads, [/^UPLOAD/]), boxes: findCol_(heads, [/^TOTALBOX/, /^BOXES?$/]) };
+}
+function packDateStr_(d) { return fmt_(d || new Date(), 'd-MM-yyyy'); } // same style as the PACKING tab
+
+// Reads DATA + PI + PACKING once and returns the compact index.
+function buildPackIndex_() {
+  var s = settings_();
+  var ss = SpreadsheetApp.openById(s.orderSheetId);
+  var tabs = packTabs_(ss);
+  if (!tabs.data) throw new Error('Order sheet me "DATA" tab nahi mila');
+  var done = {}, packedAt = {};
+  if (tabs.pi && tabs.pi.getLastRow() > 1) {
+    var pc = piCols_(headIdx_(tabs.pi));
+    if (pc.doc >= 0 && pc.packing >= 0) {
+      var w = Math.max(pc.doc, pc.packing) + 1;
+      tabs.pi.getRange(2, 1, tabs.pi.getLastRow() - 1, w).getValues().forEach(function (r) {
+        var d = canonDoc_(r[pc.doc]);
+        if (d && /^done$/i.test(String(r[pc.packing]).trim())) done[d] = 1;
+      });
+    }
+  }
+  var today = packDateStr_(), todayAlt = fmt_(new Date(), 'dd-MM-yyyy');
+  if (tabs.packing && tabs.packing.getLastRow() > 1) {
+    tabs.packing.getRange(2, 1, tabs.packing.getLastRow() - 1, 2).getValues().forEach(function (r) {
+      var d = canonDoc_(r[1]); if (!d) return;
+      done[d] = 1;
+      var ds = r[0] instanceof Date ? packDateStr_(r[0]) : String(r[0]).trim();
+      if (ds === today || ds === todayAlt) packedAt[d] = 1;
+    });
+  }
+  var dc = dataCols_(headIdx_(tabs.data));
+  if (dc.doc < 0 || dc.sku < 0 || dc.qty < 0) throw new Error('DATA tab me DOC No. / SKU / Qty column nahi mila');
+  var last = tabs.data.getLastRow();
+  var vals = last > 1 ? tabs.data.getRange(2, 1, last - 1, Math.max(dc.doc, dc.sku, dc.qty, dc.party, dc.date, dc.time, dc.product) + 1).getValues() : [];
+  var pending = {}, packedToday = { docs: 0, qty: 0 }, seenToday = {}, todayD = new Date();
+  todayD = new Date(todayD.getFullYear(), todayD.getMonth(), todayD.getDate());
+  vals.forEach(function (r) {
+    var d = canonDoc_(r[dc.doc]); if (!d) return;
+    var q = parseFloat(r[dc.qty]) || 0, sku = cellStr_(r[dc.sku]).toUpperCase();
+    if (done[d]) {
+      if (packedAt[d]) { packedToday.qty += q; if (!seenToday[d]) { seenToday[d] = 1; packedToday.docs++; } }
+      return;
+    }
+    var o = pending[d];
+    if (!o) {
+      var dt = dc.date >= 0 ? parseSheetDate_(r[dc.date]) : null;
+      o = pending[d] = { p: dc.party >= 0 ? cellStr_(r[dc.party]).slice(0, 60) : '', d: dt ? fmt_(dt, 'dd-MM-yyyy') : '',
+        t: dc.time >= 0 ? cellStr_(r[dc.time], 'time') : '', a: dt ? Math.round((todayD - dt) / 864e5) : 0, l: [] };
+    }
+    if (!sku) return;
+    var line = null;
+    for (var i = 0; i < o.l.length; i++) if (o.l[i][0] === sku) { line = o.l[i]; break; }
+    if (line) line[1] += q;
+    else o.l.push([sku, q, dc.product >= 0 ? cellStr_(r[dc.product]).slice(0, 90) : '']);
+  });
+  var st = { pendingDocs: 0, pendingQty: 0, pendingLines: 0, packedTodayDocs: packedToday.docs, packedTodayQty: packedToday.qty };
+  Object.keys(pending).forEach(function (d) {
+    st.pendingDocs++; st.pendingLines += pending[d].l.length;
+    pending[d].l.forEach(function (x) { st.pendingQty += x[1]; });
+  });
+  return { ver: String(Date.now()), at: fmt_(new Date(), 'HH:mm'), docs: pending, stats: st, today: Object.keys(packedAt) };
+}
+function packIndexGet_() {
+  var c = C_(), n = parseInt(c.get('pidx:n') || '0', 10);
+  if (!n) return null;
+  var parts = [];
+  for (var i = 0; i < n; i++) { var p = c.get('pidx:' + i); if (p == null) return null; parts.push(p); }
+  try { return JSON.parse(parts.join('')); } catch (e) { return null; }
+}
+function packIndexPut_(idx, ttl) {
+  var c = C_(), json = JSON.stringify(idx), n = Math.ceil(json.length / PACK_CHUNK_) || 1;
+  for (var i = 0; i < n; i++) c.put('pidx:' + i, json.slice(i * PACK_CHUNK_, (i + 1) * PACK_CHUNK_), (ttl || PACK_INDEX_TTL_) + 30);
+  c.put('pidx:n', String(n), ttl || PACK_INDEX_TTL_);
+}
+function packIndex_(force) {
+  if (!force) { var hit = packIndexGet_(); if (hit) return hit; }
+  var idx = buildPackIndex_();
+  packIndexPut_(idx);
+  return idx;
+}
+
+// Whole pending index (phones keep it locally). `ver` = what the phone has.
+function getPackIndex(token, ver) {
+  return api_(token, false, function () {
+    var idx = packIndex_(false);
+    if (ver && ver === idx.ver) return ok_({ same: true, ver: idx.ver, stats: idx.stats, at: idx.at });
+    return ok_(idx);
+  });
+}
+// One DOC, straight from the index (fallback when the phone copy is old).
+function getPackDoc(token, docRaw) {
+  return api_(token, false, function () {
+    var doc = canonDoc_(docRaw);
+    if (!doc) return fail_('Doc number galat hai');
+    var idx = packIndex_(false), o = idx.docs[doc];
+    if (!o) { idx = packIndex_(true); o = idx.docs[doc]; }
+    if (o) return ok_({ doc: doc, order: o, ver: idx.ver });
+    var packed = idx.today.indexOf(doc) >= 0 || isDocPacked_(doc);
+    return ok_({ doc: doc, order: null, packed: packed, ver: idx.ver });
+  });
+}
+function isDocPacked_(doc) {
+  var ss = SpreadsheetApp.openById(settings_().orderSheetId), tabs = packTabs_(ss);
+  if (tabs.pi) {
+    var pc = piCols_(headIdx_(tabs.pi)), r = findDocRow_(tabs.pi, pc.doc, doc);
+    if (r > 0 && pc.packing >= 0 && /^done$/i.test(String(tabs.pi.getRange(r, pc.packing + 1).getValue()).trim())) return true;
+  }
+  if (tabs.packing && findDocRow_(tabs.packing, 1, doc) > 0) return true;
+  return false;
+}
+function findDocRow_(sh, col, doc) {
+  var last = sh.getLastRow();
+  if (col < 0 || last < 2) return -1;
+  var f = sh.getRange(2, col + 1, last - 1, 1).createTextFinder(doc).matchEntireCell(true).findNext();
+  return f ? f.getRow() : -1;
+}
+
+// p = { jobId, doc, lines:[{sku, qty, scans, manual}], boxes, photos }
+function submitPack(token, p) {
+  return api_(token, false, function (u) {
+    p = p || {};
+    var doc = canonDoc_(p.doc);
+    if (!doc) return fail_('Doc number galat hai');
+    if (p.jobId) { var prev = C_().get('pack:' + p.jobId); if (prev) return JSON.parse(prev); }
+    var boxes = parseInt(p.boxes, 10) || 0;
+    if (boxes < 1) return fail_('Kam se kam 1 box chahiye');
+    var s = settings_(), ss = SpreadsheetApp.openById(s.orderSheetId), tabs = packTabs_(ss);
+    if (!tabs.data) return fail_('DATA tab nahi mila');
+    // 1) What the sheet says must be packed.
+    var dc = dataCols_(headIdx_(tabs.data));
+    var rows = rowsForDoc_(tabs.data, dc.doc, doc).filter(function (r) { return canonDoc_(r[dc.doc]) === doc; });
+    if (!rows.length) return fail_(doc + ' DATA sheet me nahi mila', 'NODOC');
+    var need = {}, party = '';
+    rows.forEach(function (r) {
+      var sku = cellStr_(r[dc.sku]).toUpperCase(); if (!sku) return;
+      need[sku] = (need[sku] || 0) + (parseFloat(r[dc.qty]) || 0);
+      if (!party && dc.party >= 0) party = cellStr_(r[dc.party]);
+    });
+    // 2) What the packer counted — must match exactly, SKU by SKU.
+    var got = {};
+    (p.lines || []).forEach(function (l) { var k = String(l.sku || '').toUpperCase(); if (k) got[k] = (got[k] || 0) + (parseFloat(l.qty) || 0); });
+    var bad = [];
+    Object.keys(need).forEach(function (k) { if ((got[k] || 0) !== need[k]) bad.push(k + ': chahiye ' + need[k] + ', mila ' + (got[k] || 0)); });
+    Object.keys(got).forEach(function (k) { if (!(k in need)) bad.push(k + ': is DOC me nahi hai'); });
+    if (bad.length) return fail_('Qty match nahi hui — ' + bad.slice(0, 4).join(' · '), 'MISMATCH');
+    // 3) Mark Done (PI) + log (PACKING). Idempotent: already Done = ok.
+    var res = withLock_(25000, function () {
+      var now = new Date(), already = false;
+      // PI is normally filled by its own script (it reads the PACKING tab), so
+      // PackProof only writes PI when the admin turns "writePI" on.
+      if (tabs.pi && s.writePI) {
+        var pc = piCols_(headIdx_(tabs.pi)), r = findDocRow_(tabs.pi, pc.doc, doc);
+        if (r > 0) {
+          if (pc.packing >= 0) {
+            var cur = String(tabs.pi.getRange(r, pc.packing + 1).getValue()).trim();
+            already = /^done$/i.test(cur);
+            tabs.pi.getRange(r, pc.packing + 1).setValue('Done');
+          }
+          if (pc.uploads >= 0 && p.photos) tabs.pi.getRange(r, pc.uploads + 1).setValue('Yes');
+          if (pc.boxes >= 0) tabs.pi.getRange(r, pc.boxes + 1).setValue(boxes);
+        } else {
+          var w = Math.max(pc.date, pc.time, pc.party, pc.doc, pc.packing, pc.uploads, pc.boxes) + 1, row = [];
+          for (var i = 0; i < w; i++) row.push('');
+          if (pc.date >= 0) row[pc.date] = fmt_(now, 'dd-MM-yyyy');
+          if (pc.time >= 0) row[pc.time] = fmt_(now, 'HH:mm');
+          if (pc.party >= 0) row[pc.party] = party;
+          if (pc.doc >= 0) row[pc.doc] = doc;
+          if (pc.packing >= 0) row[pc.packing] = 'Done';
+          if (pc.uploads >= 0) row[pc.uploads] = p.photos ? 'Yes' : 'No';
+          if (pc.boxes >= 0) row[pc.boxes] = boxes;
+          var nr = tabs.pi.getLastRow() + 1;
+          tabs.pi.getRange(nr, 1, 1, w).setNumberFormat('@').setValues([row]);
+        }
+      }
+      if (tabs.packing && findDocRow_(tabs.packing, 1, doc) >= 0) already = true;
+      else if (tabs.packing) {
+        var pr = tabs.packing.getLastRow() + 1;
+        tabs.packing.getRange(pr, 1, 1, 2).setNumberFormat('@').setValues([[packDateStr_(now), doc]]);
+      }
+      return { already: already };
+    });
+    try { logPackAudit_(u, doc, party, p, boxes); } catch (e) {}
+    // 4) Update the cached index in place so every phone sees it at once.
+    try {
+      var idx = packIndexGet_();
+      if (idx && idx.docs[doc]) {
+        var o = idx.docs[doc], q = 0; o.l.forEach(function (x) { q += x[1]; });
+        delete idx.docs[doc];
+        idx.stats.pendingDocs--; idx.stats.pendingQty -= q; idx.stats.pendingLines -= o.l.length;
+        idx.stats.packedTodayDocs++; idx.stats.packedTodayQty += q;
+        if (idx.today.indexOf(doc) < 0) idx.today.push(doc);
+        idx.ver = String(Date.now());
+        packIndexPut_(idx);
+      }
+    } catch (e) {}
+    ['1', '7', '30', '3650'].forEach(function (k) { C_().remove('ov3:' + k); });
+    var out = ok_({ doc: doc, already: res.already, boxes: boxes });
+    if (p.jobId) C_().put('pack:' + p.jobId, JSON.stringify(out), 21600);
+    return out;
+  });
+}
+// Audit trail (who packed what, scanned or typed) in PackProof's own log book.
+var PACKLOG_HEAD_ = ['Date', 'Time', 'Packer', 'Doc Number', 'Party', 'SKU', 'Qty', 'Scans', 'Manual', 'Boxes'];
+function logPackAudit_(u, doc, party, p, boxes) {
+  var ss = getLogSheet_(), sh = ss.getSheetByName('Pack Log');
+  if (!sh) { sh = ss.insertSheet('Pack Log'); sh.getRange(1, 1, 1, PACKLOG_HEAD_.length).setValues([PACKLOG_HEAD_]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  var now = new Date(), d = fmt_(now, 'dd-MM-yyyy'), t = fmt_(now, 'HH:mm');
+  var rows = (p.lines || []).map(function (l) {
+    return [d, t, u.name, doc, party, String(l.sku || '').toUpperCase(), parseFloat(l.qty) || 0, parseInt(l.scans, 10) || 0, l.manual ? 'Yes' : 'No', boxes];
+  });
+  if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, PACKLOG_HEAD_.length).setValues(rows);
 }

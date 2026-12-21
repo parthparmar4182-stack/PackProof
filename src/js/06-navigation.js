@@ -1,8 +1,8 @@
 /* =====================================================================
  *  NAVIGATION
  * ===================================================================== */
-var NAV_SCREENS = { home: 'home', capture: 'capture', bulk: 'bulk', uploads: 'uploads', history: 'history', manifest: 'home', overview: 'home', reship: 'capture' };
-var RESTORABLE = { capture: 1, bulk: 1, manifest: 1, uploads: 1, history: 1, overview: 1, reship: 1 };
+var NAV_SCREENS = { home: 'home', pack: 'pack', capture: 'capture', bulk: 'capture', uploads: 'uploads', history: 'history', manifest: 'home', overview: 'home', reship: 'capture' };
+var RESTORABLE = { pack: 1, capture: 1, bulk: 1, manifest: 1, uploads: 1, history: 1, overview: 1, reship: 1 };
 var SCR = {};
 var VT_OK = !!document.startViewTransition && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 if (VT_OK) document.documentElement.classList.add('vt');

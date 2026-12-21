@@ -38,7 +38,7 @@ http.createServer((req, res) => {
     const path = __dirname + '/../app/' + f;
     if (f === 'config.js') { res.writeHead(200, {'content-type':'text/javascript'}); res.end("window.PACKPROOF_CONFIG={API_URL:'https://script.google.com/macros/s/TESTDEPLOY/exec'};"); return; }
     if (!fs.existsSync(path)) { res.writeHead(404); res.end(); return; }
-    const ct = f.endsWith('.html') ? 'text/html' : f.endsWith('.js') ? 'text/javascript' : f.endsWith('.png') ? 'image/png' : f.endsWith('.woff') ? 'font/woff' : 'application/json';
+    const ct = f.endsWith('.html') ? 'text/html' : f.endsWith('.js') ? 'text/javascript' : f.endsWith('.png') ? 'image/png' : f.endsWith('.woff') ? 'font/woff' : f.endsWith('.webp') ? 'image/webp' : f.endsWith('.webmanifest') ? 'application/manifest+json' : 'application/json';
     res.writeHead(200, { 'content-type': ct }); res.end(fs.readFileSync(path)); return;
   }
   if (req.url === '/') { res.writeHead(302, { location: '/n/' }); res.end(); return; }

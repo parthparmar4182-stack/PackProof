@@ -28,6 +28,13 @@ var Outbox = {
     Outbox.inflight[job.id] = attemptId;
     patchJob(job.id, { status: 'uploading', attemptId: attemptId, startedAt: Date.now() }).then(function (j) {
       refreshJobs();
+      if (j && j.kind === 'pack') {
+        // Pack result: no photo, just the verified SKU counts for the sheet.
+        var ptok = (!j.tokenBad && j.token) || (S.sess && S.sess.token);
+        if (!ptok) throw new Error('Login chahiye');
+        return gs('submitPack', [ptok, { jobId: j.id, doc: j.doc, lines: j.lines, boxes: j.boxes, photos: j.photos }], 90000)
+          .then(function (r) { return { j: j, r: r || { ok: false, error: 'Khali jawab' } }; }, function (e) { return { j: j, r: { ok: false, error: e.message, net: true } }; });
+      }
       if (!j || !j.blob) throw new Error('Photo data missing');
       return blobToB64(j.blob).then(function (b64) {
         var payload = { jobId: j.id, kind: j.kind, doc: j.doc, filename: j.filename, type: j.type, mime: 'image/jpeg', b64: b64,
@@ -48,6 +55,13 @@ var Outbox = {
         return patchJob(j.id, { status: 'queued', tokenBad: true }); // creator logged out: retry with current login
       }
       if (r.code === 'AUTH') { onAuthLost(r.error); return patchJob(j.id, { status: 'queued' }); }
+      if (j.kind === 'pack' && (r.code === 'MISMATCH' || r.code === 'NODOC')) {
+        // The sheet changed under us (or the count was wrong): never retry blindly.
+        delete S.packDone[j.doc]; ls.set('pp4_packdone', S.packDone);
+        notify('❌ ' + j.doc + ' Done nahi hua', r.error || '', { kind: 'err', go: 'uploads', system: true });
+        beep('err');
+        return patchJob(j.id, { status: 'error', error: r.error });
+      }
       if (r.code === 'STORAGE_FULL') {
         if (!S.storageFull) notify('💾 Drive storage full!', isAdmin() ? 'Admin > Storage me nayi storage jodo' : 'Admin ko batao — photos phone me safe hain', { kind: 'err', go: 'uploads', system: true });
         S.storageFull = true; renderStorageBanner();
@@ -67,6 +81,11 @@ var Outbox = {
     });
   },
   success: function (j, r) {
+    if (j.kind === 'pack') {
+      notify('✅ ' + j.doc + ' packed', (j.party ? j.party + ' · ' : '') + j.boxes + ' box · sheet me Done', { kind: 'ok', tag: 'pack-' + j.doc, toast: false, system: true });
+      setTimeout(function () { syncPackIndex(true); }, 400);
+      return patchJob(j.id, { status: 'done', error: null, doneAt: Date.now(), result: { already: r.already } });
+    }
     S.storageFull = false;
     addHistory({ id: j.id, kind: j.kind, doc: r.doc || j.doc, party: j.party || '', label: j.label, type: j.type, boxNo: j.boxNo,
       filename: r.name || j.filename, url: r.url, fileId: r.id, folderUrl: r.folderUrl || '', targetId: r.targetId, storage: r.target || '',
