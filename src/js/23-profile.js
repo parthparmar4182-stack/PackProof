@@ -17,6 +17,7 @@ SCR.profile = {
     var dark = document.body.getAttribute('data-theme') === 'dark';
     var tg = h('button', { class: 'tog' + (dark ? ' on' : ''), onclick: function () { toggleTheme(); tg.classList.toggle('on'); } });
     b.appendChild(h('div', { class: 'card' }, h('div', { class: 'sw', style: { borderBottom: 0, padding: 0 } }, icon('moon', 'ico'), h('span', null, 'Dark mode'), tg)));
+    b.appendChild(h('div', { class: 'card' }, h('h3', null, 'Colour theme'), palettePicker()));
     var m = h('div', { class: 'menu' });
     function item(ic, col, t, s, fn) { m.appendChild(h('button', { onclick: fn }, h('div', { class: 'mi', style: { background: col + '22', color: col } }, icon(ic)), h('div', { class: 'mt' }, h('b', null, t), s ? h('small', null, s) : null), icon('chev', 'chev'))); }
     if (isAdmin()) item('settings', '#E07A5F', 'Admin Panel', 'Users, storage, sheet, reports', function () { go('admin'); });
