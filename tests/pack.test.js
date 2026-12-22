@@ -15,6 +15,7 @@ const DATA = [['DATE', 'TIME', 'Name', 'DOC No.', 'Product', 'SKU', 'Qty'],
   [today, '12:00', 'New Party', 'DOC-PI-8200', 'Serum', 'DT_SRM_KJC_10ML', '48']];
 const PI = [['DATE', 'TIME', 'Name', 'DOC No.', 'PACKING ', 'DISPATCH ', 'DAY DISAPTCH ', "DAY'S TAKE", 'Uploads', 'B2B PICK', 'TOTAL BOX ', '0'],
   ['01-12-2026', '11:00', 'Old Store', 'DOC-PI-7000', 'Done', 'AMAZON', '02/12/2026', '1', 'Yes', '', '1'],
+  ['01-12-2026', '11:00', 'Old Store', 'DOC-PI-6990', 'Done', 'DELHIVERY', pad(now.getDate()) + '/' + pad(now.getMonth() + 1) + '/' + now.getFullYear(), '1', 'Yes', '', '1'],
   [today, '10:47', 'MedKart Pharmacy', 'DOC-PI-7468', 'Not Found', 'Not Found', 'Not Found', '', 'No', '', 'Not Found']];
 const PACKING = [['DATE', 'DOC NO'], ['1-12-2026', 'DOC-PI-7000']];
 const env = makeEnv({ books: { [ORDER_ID]: { name: 'TEST 4', sheets: [{ name: 'DATA ', rows: DATA }, { name: 'PI', rows: PI }, { name: 'PACKING ', rows: PACKING }] } } });
@@ -35,6 +36,21 @@ t('index: pending excludes Done docs, merges duplicate SKU lines', () => {
   assert.strictEqual(r.docs['DOC-PI-7453'].l[0][1], 30);
   assert.strictEqual(r.stats.pendingDocs, 3);
   assert.strictEqual(r.stats.pendingQty, 50 + 24 + 30 + 48);
+});
+t('index: courier-wise dispatch for today from PI', () => {
+  const r = G.getPackIndex(tok);
+  assert.strictEqual(JSON.stringify(r.stats.dispatchToday), '{"DELHIVERY":1}');
+});
+t('first index call installs the 1-minute warm trigger (once)', () => {
+  G.getPackIndex(tok); G.getPackIndex(tok);
+  assert.deepStrictEqual(G.ScriptApp._trig.map(x => x.getHandlerFunction()), ['warmPackIndex']);
+});
+t('cached index is served without reading the sheet', () => {
+  G.warmPackIndex();
+  const d = book.sheets.find(s => s.getName() === 'DATA ');
+  const orig = d.getRange; let reads = 0; d.getRange = function () { reads++; return orig.apply(this, arguments); };
+  const r = G.getPackIndex(tok); d.getRange = orig;
+  assert.ok(r.ok && r.docs); assert.strictEqual(reads, 0);
 });
 t('index: same version -> small reply', () => {
   const a = G.getPackIndex(tok), b = G.getPackIndex(tok, a.ver);

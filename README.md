@@ -59,6 +59,13 @@ When a courier loses a shipment or delivers it damaged, it gets reshipped.
 ## 5) When the 15 GB fills up
 Admin → Storage → add another folder / relay → auto-failover. Note: Drive space is counted against **the owner account of the files**, so to get new space, deploy `Relay.gs` in a **second Google account** and paste its URL in Storage.
 
+## What changed in v4.1 — new UI, instant sheet, courier logos
+
+- **New look on every screen**: indigo/violet theme, floating glass bottom nav with a sliding indicator, animated self-drawing icons, softer page transitions. Home has a live hero (pending qty, today's progress ring, DOC left / packed today).
+- **Sheet read is instant**: a DOC opens from the phone's own copy of the order index, so there's no wait. On the server a 1-minute trigger (`warmPackIndex`, installed automatically the first time the app asks for the index) keeps that index cached, so phones never wait for the sheet to be read.
+- **Courier logos** (official logos from each courier's website) in Courier Manifest, Reship, the order card and Home's "Aaj ka dispatch" strip. Home counts today's dispatch per courier from PI → DISPATCH + DAY DISPATCH.
+- Deploy: paste the new `Code.gs`, then Deploy → Manage deployments → edit → **New version**. Google will ask for permission once, because the app now creates the 1-minute trigger.
+
 ## What changed in v4.0 — Pack verify
 - **Home = packing overview:** Pending DOC, Pending Qty, Aaj packed (DOC + qty), ageing bar (Aaj / Kal / 2+ din), searchable pending list. Box / Bulk tiles removed from Home.
 - **Pack screen (new nav tab "Pack"):** DOC type / scan → every SKU as a card with product image, size badge, required qty and case breakdown (from `src/data/products.json`).

@@ -14,7 +14,7 @@
  *           Execute as: Me      Who has access: Anyone
  ****************************************************************************/
 
-var APP_VERSION = '4.0.0';
+var APP_VERSION = '4.1.0';
 // All PackProof photos go into this Drive folder (manifests in its "Courier Manifests" subfolder).
 var DEFAULT_FOLDER_ID = '1G_JU-uXmXW0j4--Y4lpvQj0QuE2a7S3H';
 var OLD_FOLDER_ID = '1BYUgAle1KvALY7P1Puw_oaW1u1yjhS-Y';
@@ -1657,7 +1657,8 @@ function AUTHORIZE_ONCE() {
  *  the script cache. submitPack re-checks every SKU + qty against the DATA
  *  tab before anything is written, then marks the DOC Done.
  * ========================================================================= */
-var PACK_INDEX_TTL_ = 60;      // seconds before the index is rebuilt
+var PACK_INDEX_TTL_ = 21600;   // cache life (6 h); a 1-minute trigger keeps it fresh
+var PACK_FRESH_MS_ = 120000;   // older than this (and no trigger ran) = rebuild on request
 var PACK_CHUNK_ = 90000;       // CacheService value limit is 100 KB
 
 function tabByName_(ss, want) {
@@ -1682,7 +1683,8 @@ function dataCols_(heads) {
 function piCols_(heads) {
   return { date: findCol_(heads, [/^DATE$/]), time: findCol_(heads, [/^TIME$/]), party: findCol_(heads, [/^NAME$/, /^PARTY/]),
     doc: findCol_(heads, [/^DOCNO/, /^DOCNUMBER/, /^DOC$/]), packing: findCol_(heads, [/^PACKING/]),
-    uploads: findCol_(heads, [/^UPLOAD/]), boxes: findCol_(heads, [/^TOTALBOX/, /^BOXES?$/]) };
+    uploads: findCol_(heads, [/^UPLOAD/]), boxes: findCol_(heads, [/^TOTALBOX/, /^BOXES?$/]),
+    dispatch: findCol_(heads, [/^DISPATCH$/, /^COURIER/]), dispatchDate: findCol_(heads, [/^DAYDIS/, /^DISPATCHDATE/]) };
 }
 function packDateStr_(d) { return fmt_(d || new Date(), 'd-MM-yyyy'); } // same style as the PACKING tab
 
@@ -1692,14 +1694,20 @@ function buildPackIndex_() {
   var ss = SpreadsheetApp.openById(s.orderSheetId);
   var tabs = packTabs_(ss);
   if (!tabs.data) throw new Error('Order sheet me "DATA" tab nahi mila');
-  var done = {}, packedAt = {};
+  var done = {}, packedAt = {}, dispatchToday = {}, todaySlash = fmt_(new Date(), 'dd/MM/yyyy');
   if (tabs.pi && tabs.pi.getLastRow() > 1) {
     var pc = piCols_(headIdx_(tabs.pi));
     if (pc.doc >= 0 && pc.packing >= 0) {
-      var w = Math.max(pc.doc, pc.packing) + 1;
+      var w = Math.max(pc.doc, pc.packing, pc.dispatch, pc.dispatchDate) + 1;
       tabs.pi.getRange(2, 1, tabs.pi.getLastRow() - 1, w).getValues().forEach(function (r) {
         var d = canonDoc_(r[pc.doc]);
         if (d && /^done$/i.test(String(r[pc.packing]).trim())) done[d] = 1;
+        // Courier-wise dispatch for today (PI: DISPATCH + DAY DISPATCH, filled by your script).
+        if (pc.dispatch >= 0 && pc.dispatchDate >= 0) {
+          var dd = r[pc.dispatchDate], ds = dd instanceof Date ? fmt_(dd, 'dd/MM/yyyy') : String(dd).trim();
+          var cr = String(r[pc.dispatch] || '').trim().toUpperCase();
+          if (ds === todaySlash && cr && cr !== 'NOT FOUND') dispatchToday[cr] = (dispatchToday[cr] || 0) + 1;
+        }
       });
     }
   }
@@ -1737,12 +1745,12 @@ function buildPackIndex_() {
     if (line) line[1] += q;
     else o.l.push([sku, q, dc.product >= 0 ? cellStr_(r[dc.product]).slice(0, 90) : '']);
   });
-  var st = { pendingDocs: 0, pendingQty: 0, pendingLines: 0, packedTodayDocs: packedToday.docs, packedTodayQty: packedToday.qty };
+  var st = { pendingDocs: 0, pendingQty: 0, pendingLines: 0, packedTodayDocs: packedToday.docs, packedTodayQty: packedToday.qty, dispatchToday: dispatchToday };
   Object.keys(pending).forEach(function (d) {
     st.pendingDocs++; st.pendingLines += pending[d].l.length;
     pending[d].l.forEach(function (x) { st.pendingQty += x[1]; });
   });
-  return { ver: String(Date.now()), at: fmt_(new Date(), 'HH:mm'), docs: pending, stats: st, today: Object.keys(packedAt) };
+  return { ver: String(Date.now()), ts: Date.now(), at: fmt_(new Date(), 'HH:mm'), docs: pending, stats: st, today: Object.keys(packedAt) };
 }
 function packIndexGet_() {
   var c = C_(), n = parseInt(c.get('pidx:n') || '0', 10);
@@ -1757,15 +1765,36 @@ function packIndexPut_(idx, ttl) {
   c.put('pidx:n', String(n), ttl || PACK_INDEX_TTL_);
 }
 function packIndex_(force) {
-  if (!force) { var hit = packIndexGet_(); if (hit) return hit; }
+  if (!force) {
+    var hit = packIndexGet_();
+    // Fresh copy (the minute trigger rewrites it) = answer straight from cache, no sheet read.
+    if (hit && (!hit.ts || Date.now() - hit.ts < PACK_FRESH_MS_)) return hit;
+    if (hit) { try { var lk = LockService.getScriptLock(); if (!lk.tryLock(10)) return hit; lk.releaseLock(); } catch (e) { return hit; } }
+  }
   var idx = buildPackIndex_();
   packIndexPut_(idx);
   return idx;
+}
+// Time trigger (every minute): rebuilds the index in the background so a
+// phone's request never waits for the sheet to be read.
+function warmPackIndex() {
+  if (!settings_().orderSheetId) return;
+  packIndexPut_(buildPackIndex_());
+}
+function ensurePackTrigger_() {
+  var P = PropertiesService.getScriptProperties();
+  if (P.getProperty('packTrig') === '2') return;
+  try {
+    var has = ScriptApp.getProjectTriggers().some(function (t) { return t.getHandlerFunction() === 'warmPackIndex'; });
+    if (!has) ScriptApp.newTrigger('warmPackIndex').timeBased().everyMinutes(1).create();
+    P.setProperty('packTrig', '2');
+  } catch (e) { /* no trigger permission yet — requests still work, just rebuild on demand */ }
 }
 
 // Whole pending index (phones keep it locally). `ver` = what the phone has.
 function getPackIndex(token, ver) {
   return api_(token, false, function () {
+    ensurePackTrigger_();
     var idx = packIndex_(false);
     if (ver && ver === idx.ver) return ok_({ same: true, ver: idx.ver, stats: idx.stats, at: idx.at });
     return ok_(idx);

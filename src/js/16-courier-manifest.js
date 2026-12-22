@@ -3,7 +3,7 @@
  *  Courier tile tap → camera → page 1, page 2… → Done → Upload.
  *  Anyone can add a courier; Admin can remove (Edit mode).
  * ===================================================================== */
-var DEFAULT_COURIERS = ['Amazon', 'DTDC', 'Bluedart', 'XpressBees', 'Delhivery', 'Shadowfax', 'Porter'];
+var DEFAULT_COURIERS = ['Amazon', 'Delhivery', 'Delhivery B2B', 'Bluedart', 'DTDC', 'TRV', 'Porter', 'XpressBees', 'Shadowfax'];
 S.couriers = ls.get('pp3_couriers', DEFAULT_COURIERS.slice());
 S.courierToday = {};
 S.mEdit = false;
@@ -40,7 +40,7 @@ function renderManifest() {
   var d = draftsOf('manifest')[0];
   if (d) {
     b.appendChild(h('div', { class: 'mf-draft pulse-in' },
-      h('div', { class: 'mf-dh' }, h('span', { class: 'cbadge', style: { background: courierColor(d.courier) } }, initials(d.courier)),
+      h('div', { class: 'mf-dh' }, courierMark(d.courier, 'sm'),
         h('div', { style: { flex: 1 } }, h('b', null, d.courier + ' Manifest'), h('small', null, prettyDate(d.dateStr || todayISO()) + ' · ' + d.layers + ' page' + (d.layers > 1 ? 's' : ''))),
         h('span', { class: 'badge b-warn' }, 'Upload baaki')),
       h('div', { class: 'pv', onclick: function () { lightbox(blobURL(d)); } }, h('img', { src: blobURL(d) })),
@@ -70,7 +70,7 @@ function renderManifest() {
   S.couriers.forEach(function (c) {
     var cnt = (S.courierToday[c] || 0);
     var tile = h('button', { class: 'ctile', onclick: function () { if (S.mEdit) return; manifestCamera(c); } },
-      h('span', { class: 'cbadge', style: { background: courierColor(c) } }, initials(c)),
+      courierMark(c),
       h('span', { class: 'cn' }, c),
       cnt && cur === todayISO() ? h('span', { class: 'cc2' }, cnt) : null,
       S.mEdit ? h('span', { class: 'cx', onclick: function (e) { e.stopPropagation(); removeCourier(c); } }, '×') : null);
@@ -111,7 +111,7 @@ function drawMyManifests() {
   var l = h('div', { class: 'stagger' });
   S.myManifests.forEach(function (m) {
     l.appendChild(h('button', { class: 'list-row', onclick: function () { if (m.url) openUrl(m.url); } },
-      h('span', { class: 'cbadge sm', style: { background: courierColor(m.courier) } }, initials(m.courier)),
+      courierMark(m.courier, 'sm'),
       h('div', { class: 'm' }, h('div', { class: 't' }, m.courier), h('div', { class: 's' }, m.time + (isAdmin() ? ' · ' + m.by : ''))),
       h('span', { class: 'badge b-ok' }, '✓ Uploaded')));
   });

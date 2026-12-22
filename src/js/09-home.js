@@ -24,11 +24,22 @@ var DAILY_GOAL = 40;
 function renderHome() {
   var u = me(); if (!u) return;
   var b = clear($('home-body'));
-  b.appendChild(h('div', { class: 'hm-hello' },
-    h('button', { class: 'av-ring', onclick: function () { go('profile'); } }, avatar(u, 46)),
-    h('div', { class: 'tx' }, h('div', { class: 'g' }, greet() + ' 👋'), h('div', { class: 'n' }, u.name)),
-    isAdmin() ? h('button', { class: 'ib glassbtn', onclick: function () { go('admin'); } }, icon('settings')) : null));
-  // DOC entry: type or scan -> straight into the pack screen
+  // ---- Hero: live packing overview from the order sheet ----
+  var ring = progressRing();
+  b.appendChild(h('div', { class: 'hx' },
+    h('div', { class: 'hx-bg' }, h('i', { class: 'b1' }), h('i', { class: 'b2' }), h('i', { class: 'b3' })),
+    h('div', { class: 'hm-hello' },
+      h('button', { class: 'av-ring', onclick: function () { go('profile'); } }, avatar(u, 44)),
+      h('div', { class: 'tx' }, h('div', { class: 'g' }, greet() + ' 👋'), h('div', { class: 'n' }, u.name)),
+      isAdmin() ? h('button', { class: 'ib glassbtn', 'aria-label': 'Admin', onclick: function () { go('admin'); } }, icon('settings')) : null),
+    h('div', { class: 'hx-main' },
+      h('div', { class: 'hx-ring' }, ring, h('div', { class: 'hx-pct' }, h('b', { id: 'hx-pct' }, '0'), h('small', null, '% aaj'))),
+      h('div', { class: 'hx-num' }, h('small', null, 'Pending Qty'), h('b', { id: 'hx-pq' }, '0'), h('span', { id: 'hx-pd' }, 'Sheet load ho rahi hai…'),
+        h('button', { class: 'hx-sync', id: 'hm-sync', onclick: function () { this.classList.add('spinning'); syncPackIndex(true).then(drawHomeOverview); } },
+          icon('refresh'), h('span', { id: 'hm-at' }, '')))),
+    h('div', { class: 'hx-pills', id: 'hm-kpis' })));
+  b._ring = ring;
+  // ---- DOC entry: type or scan -> straight into the pack screen ----
   var q = h('input', { class: 'inp', inputmode: 'numeric', placeholder: 'DOC number', autocomplete: 'off', enterkeyhint: 'go', style: { marginBottom: 0 } });
   var qgo = function () {
     var v = q.value.trim(); if (!v) { toast('DOC number daalo', true); q.focus(); return; }
@@ -36,27 +47,32 @@ function renderHome() {
   };
   q.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); qgo(); } });
   b.appendChild(h('div', { class: 'hm-go pop' },
-    h('div', { class: 'quick' }, h('span', { class: 'pfx' }, S.settings.docPrefix), q, h('button', { class: 'qbtn', onclick: qgo }, icon('chev'))),
+    h('div', { class: 'quick' }, h('span', { class: 'pfx' }, S.settings.docPrefix), q, h('button', { class: 'qbtn', 'aria-label': 'Kholo', onclick: qgo }, icon('chev'))),
     h('button', { class: 'hm-scan', onclick: function () { go('pack'); setTimeout(packScan, 350); } }, icon('qr'), h('span', null, 'Scan'))));
   b.appendChild(h('div', { id: 'storage-banner' }));
   b.appendChild(h('div', { id: 'home-sync' }));
-  b.appendChild(h('div', { id: 'hm-kpis' }));
+  b.appendChild(h('div', { id: 'hm-disp' }));
   b.appendChild(h('div', { id: 'hm-age' }));
   var srch = h('input', { class: 'inp hm-search', placeholder: 'Party / DOC dhoondho', autocomplete: 'off' });
   srch.addEventListener('input', function () { drawPendList(srch.value); });
-  b.appendChild(h('div', { class: 'sec' }, h('span', null, 'Pending DOC'), h('button', { id: 'hm-sync', onclick: function () { this.classList.add('spinning'); syncPackIndex(true).then(drawHomeOverview); } }, icon('refresh'), h('span', { id: 'hm-at' }, ''))));
-  b.appendChild(srch);
+  b.appendChild(h('div', { class: 'sec' }, h('span', null, 'Pending DOC'), h('span', { class: 'sec-n', id: 'hm-pn' }, '')));
+  b.appendChild(h('div', { class: 'srch' }, icon('search', 'ico'), srch));
   b.appendChild(h('div', { id: 'hm-pend', class: 'stagger' }));
-  b.appendChild(h('div', { class: 'hm-more' },
-    h('button', { class: 'chip', onclick: function () { go('manifest'); } }, icon('truck'), 'Courier Manifest'),
-    h('button', { class: 'chip', onclick: function () { go('reship'); } }, icon('refresh'), 'Reship'),
-    h('button', { class: 'chip', onclick: function () { go('overview'); } }, icon('chart'), 'Overview')));
+  b.appendChild(h('div', { class: 'sec' }, 'Aur kaam'));
+  b.appendChild(h('div', { class: 'hm-acts stagger' },
+    hmAct('truck', 'Courier Manifest', 'Pickup proof', 'c1', function () { go('manifest'); }),
+    hmAct('refresh', 'Reship', 'Dobara bhejo', 'c2', function () { go('reship'); }),
+    hmAct('chart', 'Overview', 'Pending / complete', 'c3', function () { go('overview'); }),
+    hmAct('cloud', 'Uploads', 'Photo status', 'c4', function () { go('uploads'); })));
   drawHomeOverview();
   renderHomeSync(); renderStorageBanner(); updateNet();
 }
+function hmAct(ic, t, sub, cls, fn) {
+  return h('button', { class: 'hm-act ' + cls, onclick: fn }, h('span', { class: 'ai' }, icon(ic)), h('b', null, t), h('small', null, sub));
+}
 function homeKpi(cls, ic, val, label, sub) {
   var v = h('b', null, '0');
-  var el = h('div', { class: 'hk ' + cls }, h('div', { class: 'hk-i' }, icon(ic)), v, h('div', { class: 'hk-l' }, label), sub ? h('small', null, sub) : null);
+  var el = h('div', { class: 'hk ' + cls }, h('div', { class: 'hk-i' }, icon(ic)), h('div', { class: 'hk-t' }, v, h('div', { class: 'hk-l' }, label)), sub ? h('small', null, sub) : null);
   requestAnimationFrame(function () { countUp(v, Math.round(val)); });
   return el;
 }
@@ -64,25 +80,44 @@ function drawHomeOverview() {
   var k = $('hm-kpis'); if (!k) return;
   var s = packStats(), list = pendingList();
   clear(k);
+  var pq = $('hx-pq'), pd = $('hx-pd'), pc = $('hx-pct'), body = $('home-body');
   if (!S.pidx) {
-    k.appendChild(h('div', { class: 'hk-grid' }, [0, 1, 2, 3].map(function () { return h('div', { class: 'hk sk' }); })));
+    [0, 1, 2].forEach(function () { k.appendChild(h('div', { class: 'hk sk' })); });
   } else {
-    k.appendChild(h('div', { class: 'hk-grid stagger' },
-      homeKpi('warm', 'boxes', s.pendingDocs, 'Pending DOC', 'pack hona baaki'),
-      homeKpi('ink', 'layers', s.pendingQty, 'Pending Qty', 'total pcs'),
-      homeKpi('ok', 'check', s.packedTodayDocs, 'Aaj packed', 'DOC'),
-      homeKpi('brand', 'box', s.packedTodayQty, 'Aaj packed Qty', 'pcs')));
+    k.appendChild(homeKpi('warm', 'boxes', s.pendingDocs, 'DOC baaki'));
+    k.appendChild(homeKpi('ok', 'check', s.packedTodayDocs, 'Aaj packed'));
+    k.appendChild(homeKpi('brand', 'box', s.packedTodayQty, 'Aaj pcs'));
+    if (pq) countUp(pq, Math.round(s.pendingQty));
+    if (pd) pd.textContent = s.pendingDocs + ' DOC · ' + (s.pendingLines || list.reduce(function (a, o) { return a + o.lines; }, 0)) + ' SKU line pack hona baaki';
+    var tot = s.packedTodayQty + s.pendingQty, frac = tot ? s.packedTodayQty / tot : 0;
+    if (pc) countUp(pc, Math.round(frac * 100));
+    if (body && body._ring) requestAnimationFrame(function () { setRing(body._ring, frac); });
+  }
+  // Courier-wise dispatch today (PI sheet: DISPATCH + DAY DISPATCH)
+  var dw = $('hm-disp');
+  if (dw) {
+    clear(dw);
+    var dt = (S.pidx && S.pidx.stats && S.pidx.stats.dispatchToday) || {}, ks = Object.keys(dt).sort(function (a, b2) { return dt[b2] - dt[a]; });
+    if (ks.length) {
+      var totD = ks.reduce(function (a, c) { return a + dt[c]; }, 0);
+      dw.appendChild(h('div', { class: 'sec' }, h('span', null, 'Aaj ka dispatch'), h('span', { class: 'sec-n' }, totD + ' DOC')));
+      dw.appendChild(h('div', { class: 'disp stagger' }, ks.map(function (c) {
+        return h('div', { class: 'dc' }, courierMark(c), h('b', null, dt[c]), h('small', null, prettyCourier(c)));
+      })));
+    }
   }
   var ag = clear($('hm-age'));
   if (list.length) {
     var a0 = 0, a1 = 0, a2 = 0;
     list.forEach(function (o) { if (o.age <= 0) a0++; else if (o.age === 1) a1++; else a2++; });
-    var tot = list.length;
-    ag.appendChild(h('div', { class: 'hm-agebar' },
-      h('i', { class: 'a0', style: { flexGrow: a0 } }), h('i', { class: 'a1', style: { flexGrow: a1 } }), h('i', { class: 'a2', style: { flexGrow: a2 } })));
-    ag.appendChild(h('div', { class: 'hm-agel' }, h('span', { class: 'a0' }, 'Aaj ' + a0), h('span', { class: 'a1' }, 'Kal ' + a1), h('span', { class: 'a2' }, '2+ din ' + a2), h('span', { class: 'mut' }, tot + ' DOC')));
+    var tot2 = list.length;
+    ag.appendChild(h('div', { class: 'hm-agecard' },
+      h('div', { class: 'hm-agebar' },
+        h('i', { class: 'a0', style: { flexGrow: a0 } }), h('i', { class: 'a1', style: { flexGrow: a1 } }), h('i', { class: 'a2', style: { flexGrow: a2 } })),
+      h('div', { class: 'hm-agel' }, h('span', { class: 'a0' }, 'Aaj ' + a0), h('span', { class: 'a1' }, 'Kal ' + a1), h('span', { class: 'a2' }, '2+ din ' + a2), h('span', { class: 'mut' }, tot2 + ' DOC'))));
   }
-  var at = $('hm-at'); if (at) at.textContent = S.pidx ? (S.pidx.at || '') : '';
+  var pn = $('hm-pn'); if (pn) pn.textContent = list.length ? list.length + '' : '';
+  var at = $('hm-at'); if (at) at.textContent = S.pidx ? 'Sync ' + (S.pidx.at || '') : '';
   var sb = $('hm-sync'); if (sb) sb.classList.remove('spinning');
   var srch = document.querySelector('#home-body .hm-search');
   drawPendList(srch ? srch.value : '');
