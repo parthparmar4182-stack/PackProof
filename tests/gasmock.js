@@ -45,7 +45,7 @@ function makeEnv(opts) {
     const f = { id: nid(), name: blob.getName(), parent, blob, trashed: false, desc: '', created: new Date() };
     drive.files[f.id] = f;
     const api = { getId: () => f.id, getName: () => f.name, setTrashed: t => { f.trashed = t; }, isTrashed: () => f.trashed, setDescription: d => { f.desc = d; },
-      getDescription: () => f.desc, getMimeType: () => blob.getContentType(), getDateCreated: () => f.created, getBlob: () => blob, moveTo: d => { f.parent = d.getId(); }, setSharing: () => api };
+      getDescription: () => f.desc, getMimeType: () => f.blob.getContentType(), getDateCreated: () => f.created, getBlob: () => f.blob, setContent: c => { f.blob = makeBlob(c, 'text/plain', f.name); return api; }, moveTo: d => { f.parent = d.getId(); }, setSharing: () => api };
     f.api = api; return f;
   }
   const root = Folder('My Drive', null, 'root');

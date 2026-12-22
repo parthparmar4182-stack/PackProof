@@ -33,4 +33,7 @@
 34-pack-index.js
 35-pack.js
 36-couriers.js
+37-v5-tools.js
+38-admin-products.js
+39-dispatch.js
 32-boot.js

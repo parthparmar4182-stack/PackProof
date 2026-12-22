@@ -1,0 +1,130 @@
+// v5 server tests: catalog, new SKU, courier logo, dispatch role + list.
+//   node tests/v5.test.js
+const { makeEnv, load } = require('./gasmock');
+const assert = require('assert');
+const ORDER_ID = '1Pz10Hhzkq4PMxvW58x1XHJGuXyXAJeWqs4mvU5Kg3rY';
+const pad = n => String(n).padStart(2, '0');
+const now = new Date(), today = pad(now.getDate()) + '-' + pad(now.getMonth() + 1) + '-' + now.getFullYear();
+const ago = n => { const d = new Date(now.getTime() - n * 864e5); return d.getDate() + '-' + pad(d.getMonth() + 1) + '-' + d.getFullYear(); };
+const DATA = [['DATE', 'TIME', 'Name', 'DOC No.', 'Product', 'SKU', 'Qty'],
+  [today, '10:47', 'MedKart', 'DOC-PI-7468', 'FW 70g', 'DTDG_FCW_BEST_70G', '50'],
+  [today, '10:00', 'Packed Waiting', 'DOC-PI-7100', 'FW 70g', 'DTDG_FCW_BEST_70G', '10'],
+  [today, '10:00', 'Packed Waiting', 'DOC-PI-7100', 'FW 30g', 'DTDG_FCW_BEST_30G', '5'],
+  [today, '10:00', 'Gone Already', 'DOC-PI-7101', 'FW 70g', 'DTDG_FCW_BEST_70G', '10'],
+  [today, '10:00', 'Not Found Party', 'DOC-PI-7102', 'FW 70g', 'DTDG_FCW_BEST_70G', '7'],
+  ['01-01-2020', '10:00', 'Very Old', 'DOC-PI-1000', 'FW 70g', 'DTDG_FCW_BEST_70G', '7']];
+const PI = [['DATE', 'TIME', 'Name', 'DOC No.', 'PACKING ', 'DISPATCH ', 'DAY DISAPTCH '],
+  [today, '10:00', 'Gone Already', 'DOC-PI-7101', 'Done', 'AMAZON', '01/01/2026'],
+  [today, '10:00', 'Not Found Party', 'DOC-PI-7102', 'Done', 'Not Found', 'Not Found']];
+const PACKING = [['DATE', 'DOC NO'], [ago(2), 'DOC-PI-7100'], [ago(1), 'DOC-PI-7101'], ['1-01-2020', 'DOC-PI-1000']];
+const env = makeEnv({ books: { [ORDER_ID]: { name: 'TEST 4', sheets: [{ name: 'DATA ', rows: DATA }, { name: 'PI', rows: PI }, { name: 'PACKING ', rows: PACKING }] } } });
+env.DriveApp._Folder('PackProof', 'root', '1G_JU-uXmXW0j4--Y4lpvQj0QuE2a7S3H');
+load(env, __dirname + '/../apps-script/Code.gs');
+const G = env;
+let pass = 0, fail = 0;
+function t(name, fn) { try { fn(); pass++; console.log('  ✓ ' + name); } catch (e) { fail++; console.log('  ✗ ' + name + '\n    ' + e.message); } }
+const admin = G.setupFirstAdmin('Rahul', 'm', '1234').token;
+const PNG = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+function mk(name, role) {
+  const r = G.adminSaveUser(admin, { name, gender: 'm', role, pin: '4321' });
+  assert.ok(r.ok, r.error);
+  const l = G.login(r.user ? r.user.id : G.adminListUsers(admin).users.find(u => u.name === name).id, '4321');
+  assert.ok(l.ok, l.error); return l.token;
+}
+let packer, disp;
+t('dispatch role can be created; packer too', () => {
+  packer = mk('Sonu', 'packer'); disp = mk('Dev', 'dispatch');
+  assert.strictEqual(G.whoami(disp).user.role, 'dispatch');
+});
+t('settings carry training link + default checklist + catalog version', () => {
+  const s = G.whoami(packer).settings;
+  assert.ok(/drive\.google\.com\/file\/d\/1y7Rkf2t/.test(s.trainingUrl));
+  assert.ok(s.checklist.length >= 3); assert.strictEqual(s.catVer, '0');
+});
+t('admin edits checklist + training link (validated)', () => {
+  assert.ok(!G.adminSaveSettings(admin, { trainingUrl: 'javascript:alert(1)' }).ok);
+  assert.ok(G.adminSaveSettings(admin, { checklist: ['  Tape  ', '', 'Slip andar'], trainingUrl: 'https://drive.google.com/x/view' }).ok);
+  const s = G.whoami(packer).settings;
+  assert.deepStrictEqual(JSON.stringify(s.checklist), '["Tape","Slip andar"]');
+});
+t('packer cannot save products', () => { assert.strictEqual(G.adminSaveProducts(packer, { upsert: [{ sku: 'X_1', name: 'a' }] }).code, 'AUTH'); });
+let ver1;
+t('admin saves products (multi case + boxes), version bumps', () => {
+  const r = G.adminSaveProducts(admin, { upsert: [{ sku: 'dt_sun_mtv_50gm', name: 'Sunscreen 50', cases: '48, 72', ean: '8901234567890',
+    boxes: [{ l: 52, b: 47, h: 13, kg: 8.45, case: 72 }, { l: 46, b: 26, h: 22, kg: 7.9, case: 48 }] }] });
+  assert.ok(r.ok, r.error);
+  const p = r.products.DT_SUN_MTV_50GM;
+  assert.strictEqual(JSON.stringify(p.cases), '[48,72]'); assert.strictEqual(p.boxes.length, 2); assert.strictEqual(p.boxes[0].case, 72);
+  ver1 = r.ver; assert.strictEqual(G.whoami(packer).settings.catVer, ver1);
+});
+t('bad SKU / bad image refused', () => {
+  assert.ok(!G.adminSaveProducts(admin, { upsert: [{ sku: '<b>' }] }).ok);
+  assert.ok(!G.adminSaveProducts(admin, { upsert: [{ sku: 'OK_SKU', img: 'data:text/html;base64,AAAA' }] }).ok);
+});
+t('getCatalog: same version = tiny reply; else full', () => {
+  assert.ok(G.getCatalog(packer, ver1).same);
+  const r = G.getCatalog(packer, '0'); assert.ok(r.products.DT_SUN_MTV_50GM);
+});
+t('catalog survives cache loss (read from Drive file)', () => {
+  Object.keys(G._cache).forEach(k => delete G._cache[k]);
+  assert.ok(G.getCatalog(packer, '').products.DT_SUN_MTV_50GM.ean === '8901234567890');
+});
+t('packer adds a new SKU with photo + EAN (marked new)', () => {
+  const r = G.addNewSku(packer, { sku: 'dt sun vitc 30g', ean: '8900000000017', img: PNG });
+  assert.ok(r.ok, r.error); assert.strictEqual(r.sku, 'DT_SUN_VITC_30G');
+  const c = G.getCatalog(packer, '').products[r.sku]; assert.ok(c.isNew && c.by === 'Sonu' && c.img === PNG);
+});
+t('packer cannot overwrite admin data, only fill blanks', () => {
+  const r = G.addNewSku(packer, { sku: 'DT_SUN_MTV_50GM', ean: '8911111111111', img: PNG });
+  assert.ok(r.ok);
+  const p = G.getCatalog(packer, '').products.DT_SUN_MTV_50GM;
+  assert.strictEqual(p.ean, '8901234567890'); assert.strictEqual(p.img, PNG); assert.ok(!p.isNew);
+});
+t('new SKU needs photo or EAN', () => { assert.ok(!G.addNewSku(packer, { sku: 'ABC_1' }).ok); });
+t('admin remove marks deleted', () => {
+  const r = G.adminSaveProducts(admin, { remove: ['DT_SUN_VITC_30G'] }); assert.ok(r.ok);
+  assert.ok(r.products.DT_SUN_VITC_30G.del);
+});
+t('add courier with logo; packer cannot replace an existing logo', () => {
+  assert.ok(G.addCourier(packer, 'TRV', PNG).ok);
+  assert.strictEqual(G.getCatalog(packer, '').logos.TRV, PNG);
+  const other = PNG.replace('ggg', 'ggh');
+  assert.ok(G.addCourier(packer, 'trv', other).ok);
+  assert.strictEqual(G.getCatalog(packer, '').logos.TRV, PNG);
+  assert.ok(G.setCourierLogo(admin, 'TRV', '').ok); assert.ok(!G.getCatalog(packer, '').logos.TRV);
+  assert.strictEqual(G.setCourierLogo(packer, 'TRV', PNG).code, 'AUTH');
+  assert.ok(!G.addCourier(packer, 'Porter', 'data:image/svg+xml;base64,AAAA').ok);
+});
+t('pending dispatch list: packed + not dispatched, recent only', () => {
+  const r = G.getDispatchList(disp);
+  assert.ok(r.ok, r.error);
+  assert.deepStrictEqual(Object.keys(r.wait).sort(), ['DOC-PI-7100', 'DOC-PI-7102']);
+  const w = r.wait['DOC-PI-7100'];
+  assert.strictEqual(w.p, 'Packed Waiting'); assert.strictEqual(w.q, 15); assert.strictEqual(w.n, 2); assert.strictEqual(w.a, 2);
+  assert.strictEqual(r.wait['DOC-PI-7102'].nf, 1);
+});
+t('packer cannot see dispatch list', () => { assert.strictEqual(G.getDispatchList(packer).code, 'AUTH'); });
+t('dispatch check logged + remembered for the day', () => {
+  const r = G.dispatchCheck(disp, '7100', false, 'floor pe nahi mila');
+  assert.ok(r.ok, r.error); assert.strictEqual(r.check.f, 0);
+  assert.strictEqual(G.getDispatchList(disp).checks['DOC-PI-7100'].by, 'Dev');
+  const lb = Object.values(G.SpreadsheetApp._books).find(b => b.name === 'PackProof Upload Log');
+  const sh = lb.sheets.find(s => s.getName() === 'Dispatch Check');
+  assert.strictEqual(sh._rows[1][3], 'DOC-PI-7100'); assert.strictEqual(sh._rows[1][6], 'Nahi mila'); assert.strictEqual(sh._rows[1][4], 'Packed Waiting');
+});
+t('just packed DOC shows up in dispatch list at once', () => {
+  const r = G.submitPack(packer, { jobId: 'z1', doc: '7468', boxes: 1, photos: 1, mode: 'swipe', checklist: ['Tape'], secs: 95, lines: [{ sku: 'DTDG_FCW_BEST_70G', qty: 50 }] });
+  assert.ok(r.ok, r.error);
+  assert.ok(G.getDispatchList(disp).wait['DOC-PI-7468']);
+  const lb = Object.values(G.SpreadsheetApp._books).find(b => b.name === 'PackProof Upload Log');
+  const row = lb.sheets.find(s => s.getName() === 'Pack Log')._rows[1];
+  assert.strictEqual(row[10], 'Swipe'); assert.strictEqual(row[11], '✓ Tape'); assert.strictEqual(row[12], 1.6);
+});
+t('router exposes v5 functions', () => {
+  ['getCatalog', 'adminSaveProducts', 'addNewSku', 'setCourierLogo', 'getDispatchList', 'dispatchCheck'].forEach(fn => {
+    const out = JSON.parse(G.doPost({ postData: { contents: JSON.stringify({ fn, args: [] }) } }).getContent());
+    assert.ok(!/Unknown function/.test(out.error || ''), fn);
+  });
+});
+console.log('\n' + pass + ' passed, ' + fail + ' failed');
+process.exit(fail ? 1 : 0);

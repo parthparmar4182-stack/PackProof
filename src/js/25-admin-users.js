@@ -26,7 +26,7 @@ function drawUsers(list) {
   list.forEach(function (u) {
     wrap.appendChild(h('div', { class: 'list-row', style: { opacity: u.active ? 1 : .55 } },
       h('button', { class: 'urow', onclick: function () { userSheet(u); } }, avatar(u, 46), h('div', { class: 'm' }, h('div', { class: 't' }, u.name + (me() && u.id === me().id ? ' (aap)' : '')),
-        h('div', { class: 's' }, (u.role === 'admin' ? 'ADMIN' : 'PACKER') + ' · ' + (u.gender === 'f' ? 'Female' : 'Male') + (u.active ? '' : ' · Disabled')))),
+        h('div', { class: 's' }, roleLabel(u.role) + ' · ' + (u.gender === 'f' ? 'Female' : 'Male') + (u.active ? '' : ' · Disabled')))),
       u.active ? h('button', { class: 'linkbtn', onclick: function () { shareLinkSheet(u); } }, icon('link'), 'Link') : null));
   });
   b.appendChild(wrap);
@@ -60,9 +60,13 @@ function userSheet(u, draft, pinDraft) {
       } }));
     });
     var role = h('div', { class: 'seg' });
-    var rp = h('button', { class: d.role !== 'admin' ? 'on' : '', onclick: function () { d.role = 'packer'; rp.className = 'on'; ra.className = ''; } }, 'Packer');
-    var ra = h('button', { class: d.role === 'admin' ? 'on' : '', onclick: function () { d.role = 'admin'; ra.className = 'on'; rp.className = ''; } }, 'Admin');
-    role.appendChild(rp); role.appendChild(ra);
+    [['packer', 'Packer'], ['dispatch', 'Dispatch'], ['admin', 'Admin']].forEach(function (x) {
+      role.appendChild(h('button', { class: (d.role || 'packer') === x[0] ? 'on' : '', onclick: function () {
+        d.role = x[0]; Array.prototype.forEach.call(role.children, function (c) { c.className = ''; }); this.className = 'on';
+        if (roleHint) roleHint.textContent = ROLE_HINT[d.role];
+      } }, x[1]));
+    });
+    var roleHint = h('div', { class: 'hint' }, ROLE_HINT[d.role || 'packer']);
     var pin = h('input', { class: 'inp', type: 'tel', inputmode: 'numeric', maxlength: '4', placeholder: isNew ? '4 digit PIN' : 'Naya PIN (reset ke liye, warna khali)', style: { textAlign: 'center', letterSpacing: '6px', fontSize: '18px' } });
     if (pinDraft) pin.value = pinDraft;
     var act = h('button', { class: 'tog' + (d.active ? ' on' : ''), onclick: function () { d.active = !d.active; act.classList.toggle('on', d.active); } });
@@ -71,7 +75,7 @@ function userSheet(u, draft, pinDraft) {
     sh.appendChild(h('label', { class: 'lb' }, 'Naam')); sh.appendChild(name);
     sh.appendChild(h('label', { class: 'lb' }, 'Gender')); sh.appendChild(h('div', { class: 'gender' }, gm, gf));
     sh.appendChild(h('label', { class: 'lb' }, 'Avatar color')); sh.appendChild(sw);
-    sh.appendChild(h('label', { class: 'lb' }, 'Role')); sh.appendChild(role);
+    sh.appendChild(h('label', { class: 'lb' }, 'Role')); sh.appendChild(role); sh.appendChild(roleHint);
     sh.appendChild(h('label', { class: 'lb' }, d.role === 'admin' ? 'Admin PIN' : 'PIN (optional — packer link se aate hain)')); sh.appendChild(pin);
     if (!isNew) sh.appendChild(h('div', { class: 'sw' }, h('span', null, 'Active (login kar sakta hai)'), act));
     sh.appendChild(h('div', { style: { height: '12px' } }));
@@ -96,3 +100,6 @@ function userSheet(u, draft, pinDraft) {
     } }, icon('trash'), 'Delete user'));
   });
 }
+
+var ROLE_HINT = { packer: 'Packing, photo, manifest, reship', dispatch: 'Sirf Home + Dispatch check: packed par dispatch baaki DOC floor par check karega', admin: 'Sab kuch + settings' };
+function roleLabel(r) { return r === 'admin' ? 'ADMIN' : r === 'dispatch' ? 'DISPATCH' : 'PACKER'; }

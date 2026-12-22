@@ -4,7 +4,7 @@
  *                         ↘ retry (auto, with backoff) / blocked (storage full) / error
  * ===================================================================== */
 var Outbox = {
-  max: 3, inflight: {}, paused: false, timer: null,
+  max: 4, inflight: {}, paused: false, timer: null,
   kick: function (delay) {
     clearTimeout(Outbox.timer);
     Outbox.timer = setTimeout(Outbox.pump, delay || 30);
@@ -32,7 +32,7 @@ var Outbox = {
         // Pack result: no photo, just the verified SKU counts for the sheet.
         var ptok = (!j.tokenBad && j.token) || (S.sess && S.sess.token);
         if (!ptok) throw new Error('Login chahiye');
-        return gs('submitPack', [ptok, { jobId: j.id, doc: j.doc, lines: j.lines, boxes: j.boxes, photos: j.photos }], 90000)
+        return gs('submitPack', [ptok, { jobId: j.id, doc: j.doc, lines: j.lines, boxes: j.boxes, photos: j.photos, mode: j.mode, checklist: j.checklist, secs: j.secs }], 90000)
           .then(function (r) { return { j: j, r: r || { ok: false, error: 'Khali jawab' } }; }, function (e) { return { j: j, r: { ok: false, error: e.message, net: true } }; });
       }
       if (!j || !j.blob) throw new Error('Photo data missing');

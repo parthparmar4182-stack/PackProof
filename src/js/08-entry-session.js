@@ -67,8 +67,9 @@ function afterLogin() {
   Outbox.kick(200);
   loadOrderIndex();
   syncCouriers();
+  syncCatalog();
   if (online()) gs('whoami', [S.sess.token], 20000).then(function (r) {
-    if (r && r.ok) { S.sess.user = r.user; ls.set('pp3_sess', S.sess); ls.set('pp3_last', r.user); if (r.settings) { S.settings = Object.assign(S.settings, r.settings); ls.set('pp3_settings', S.settings); } if (S.screen === 'home') renderHome(); }
+    if (r && r.ok) { S.sess.user = r.user; ls.set('pp3_sess', S.sess); ls.set('pp3_last', r.user); if (r.settings) { S.settings = Object.assign(S.settings, r.settings); ls.set('pp3_settings', S.settings); } syncCatalog(); applyRoleUI(); if (S.screen === 'home') renderHome(); }
     else if (r && r.code === 'AUTH') onAuthLost(r.error);
   }, function () {});
 }

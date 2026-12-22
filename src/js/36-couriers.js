@@ -25,10 +25,16 @@ function courierKey(n) {
 }
 function courierLogoSrc(n) { var k = courierKey(n); return k ? 'assets/couriers/' + k + '.webp' : ''; }
 // Logo tile: real logo on a soft card, or a coloured monogram for local couriers (TRV, Porter, Manual…).
+function courierLogoCustom(n) {
+  var L = (CAT && CAT.logos) || {}, u = String(n || '').trim().toUpperCase();
+  return L[u] || L[u.replace(/\s*B2B$/, '')] || '';
+}
 function courierMark(n, size) {
   var k = courierKey(n), b2b = /B2B/i.test(n), cls = 'cmark' + (size ? ' ' + size : '');
-  var el;
-  if (k) {
+  var el, cu = courierLogoCustom(n);
+  if (cu) {
+    el = h('span', { class: cls + ' logo', style: { background: '#fff' }, title: n }, h('img', { src: cu, alt: n, draggable: 'false' }));
+  } else if (k) {
     el = h('span', { class: cls + ' logo', style: { background: COURIER_INFO[k].bg }, title: n },
       h('img', { src: courierLogoSrc(n), alt: COURIER_INFO[k].name, loading: 'lazy', draggable: 'false' }));
   } else {

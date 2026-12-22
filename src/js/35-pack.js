@@ -1,5 +1,6 @@
 /* =====================================================================
- *  PACK  —  DOC → every SKU verified (scan + qty) → box photos → Done
+ *  PACK  —  DOC → every SKU verified (scan / tap + one-tap confirm, or
+ *  swipe mode) → box checklist + photos → Done (+ summary image in Drive)
  *  Nothing can be marked Done until every SKU matches the DATA sheet
  *  exactly. The server checks the same thing again before writing.
  * ===================================================================== */
@@ -119,9 +120,22 @@ function drawPackOrder(b, p, order) {
   }
   var lines = packLines(order);
   var pend = lines.filter(function (l) { return lineCount(p, l.sku) !== l.need; }), done = lines.filter(function (l) { return lineCount(p, l.sku) === l.need; });
-  var wrap = h('div', { class: 'pk-lines stagger' });
-  pend.concat(done).forEach(function (l) { wrap.appendChild(lineCard(p, order, l, clash)); });
-  b.appendChild(wrap);
+  if (swipeOn() && pend.length) {
+    b.appendChild(h('div', { class: 'pk-viewsw' },
+      h('button', { class: p.view !== 'list' ? 'on' : '', onclick: function () { p.view = 'swipe'; saveUI(); renderPack(); } }, '🃏 Swipe'),
+      h('button', { class: p.view === 'list' ? 'on' : '', onclick: function () { p.view = 'list'; saveUI(); renderPack(); } }, '☰ List')));
+  }
+  if (swipeOn() && p.view !== 'list' && pend.length) {
+    b.appendChild(swipeDeck(p, order, pend, clash));
+    if (done.length) b.appendChild(h('div', { class: 'sec' }, h('span', null, 'Box me daal diye'), h('span', { class: 'sec-n' }, done.length + '')));
+    var dw = h('div', { class: 'pk-lines' });
+    done.forEach(function (l) { dw.appendChild(lineCard(p, order, l, clash)); });
+    b.appendChild(dw);
+  } else {
+    var wrap = h('div', { class: 'pk-lines stagger' });
+    pend.concat(done).forEach(function (l) { wrap.appendChild(lineCard(p, order, l, clash)); });
+    b.appendChild(wrap);
+  }
   b.appendChild(h('button', { class: 'btn ' + (pr.all ? 'btn-p glow' : 'btn-g'), disabled: !pr.all, onclick: function () {
     if (!packProgress(pk(), order).all) return;
     pk().step = 'box'; saveUI(); beep('done'); vib([15, 40, 15]); renderPack();
@@ -139,8 +153,8 @@ function lineCard(p, order, l, clash) {
     h('div', { class: 'pk-l-m' },
       h('div', { class: 'pk-l-n' }, name),
       h('div', { class: 'pk-l-s' }, h('span', { class: 'mono' }, sp.fam.replace(/_/g, ' ')), sp.size ? h('b', { class: 'size' }, sp.size) : null),
-      caseText(l.sku, l.need) ? h('div', { class: 'pk-l-c' }, caseText(l.sku, l.need)) : null,
-      !prod ? h('div', { class: 'pk-l-w' }, '⚠ Product master me nahi hai') : null,
+      caseLine(l.sku, l.need),
+      !prod ? h('div', { class: 'pk-l-w' }, '⚠ Product master me nahi hai — ', h('u', { onclick: function (e) { e.stopPropagation(); newSkuSheet({ sku: l.sku, name: l.name }); } }, 'photo / EAN add karo')) : null,
       h('div', { class: 'pk-l-bar' }, h('i', { style: { width: Math.min(100, l.need ? c / l.need * 100 : 0) + '%' } }))),
     h('div', { class: 'pk-l-q' }, st === 'ok' ? h('div', { class: 'pk-tick' }, icon('check')) : null,
       h('b', null, fmtQty(c)), h('small', null, '/ ' + fmtQty(l.need))));
@@ -152,11 +166,11 @@ function tapLine(sku) {
   var p = pk(); if (!p) return;
   var o = pendingOrder(p.doc); if (!o) return;
   var l = packLines(o.order).filter(function (x) { return x.sku === sku; })[0]; if (!l) return;
-  if (lineCount(p, sku) >= l.need) { packErr('Ye SKU poora ho chuka', sku + ' — ' + fmtQty(l.need) + ' pcs already count ho gaye. Zyada mat daalo.'); return; }
+  if (lineCount(p, sku) >= l.need) { undoLine(sku, l); return; }
   if (S.settings.requireScan && eanOf(sku) && !isAdmin()) { packErr('Pehle product scan karo', 'Is SKU ka barcode scan karna zaroori hai.'); return; }
   var clash = familyClash(o.order)[sku];
-  if (clash) sizeCheck(sku, clash, function () { qtySheet(sku, l, false); });
-  else qtySheet(sku, l, false);
+  if (clash) sizeCheck(sku, clash, function () { confirmLine(sku, l, false); });
+  else confirmLine(sku, l, false);
 }
 function onPackCode(code) {
   code = String(code || '').replace(/\s+/g, '');
@@ -165,13 +179,19 @@ function onPackCode(code) {
   if (!p || !p.doc || /[A-Za-z]/.test(code) && /PI|DOC/i.test(code)) { startPack(code); return; }
   var o = pendingOrder(p.doc); if (!o) return;
   var sku = eanMap()[code.replace(/\D/g, '')] || (product(code) ? code.toUpperCase() : '');
-  if (!sku) { packErr('Barcode nahi pehchana', code + ' kisi product ka EAN nahi hai. Admin ko batao.'); return; }
+  if (!sku) {
+    var digits = code.replace(/\D/g, '');
+    packErr('Barcode nahi pehchana', code + ' kisi product ka EAN nahi hai.', null,
+      /^\d{8,14}$/.test(digits) ? ['Naya product add karo', function () { newSkuSheet({ ean: digits }); }] : null);
+    return;
+  }
   var l = packLines(o.order).filter(function (x) { return x.sku === sku; })[0];
   if (!l) { packErr('GALAT PRODUCT!', ((product(sku) || {}).name || sku) + ' is DOC me nahi hai. Box me mat daalo.', sku); return; }
   if (lineCount(p, sku) >= l.need) { packErr('Ye SKU poora ho chuka', l.sku + ' ke ' + fmtQty(l.need) + ' pcs ho gaye. Extra mat daalo.', sku); return; }
   beep('ok'); vib(20);
+  if (swipeOn() && p.view !== 'list') { markLine(sku, l, true); return; } // swipe mode: the scan is the swipe
   flashLine(sku);
-  qtySheet(sku, l, true);
+  confirmLine(sku, l, true);
 }
 function flashLine(sku) {
   var el = document.querySelector('.pk-line[data-sku="' + sku + '"]');
@@ -195,64 +215,72 @@ function sizeCheck(sku, fam, then) {
     sh.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: closeSheet }, 'Cancel'));
   });
 }
-function qtySheet(sku, l, scanned) {
-  var p = pk(), have = lineCount(p, sku), left = l.need - have, prod = product(sku), sp = skuParts(sku);
-  var val = '';
+// One tap: the sheet already knows the qty. Packer only confirms it is in the box.
+function confirmLine(sku, l, scanned) {
+  var p = pk(), prod = product(sku), sp = skuParts(sku), left = l.need - lineCount(p, sku);
+  if (left <= 0) return;
   openSheet(function (sh) {
-    var disp = h('div', { class: 'np-v' }, '0');
-    var msg = h('div', { class: 'np-msg' }, left === l.need ? 'Pura ' + fmtQty(l.need) + ' pcs ek saath ya thoda-thoda' : fmtQty(left) + ' pcs baaki');
-    function upd() { disp.textContent = val || '0'; disp.classList.toggle('over', (parseInt(val, 10) || 0) > left); }
-    function key(k) {
-      vib(6);
-      if (k === '⌫') val = val.slice(0, -1);
-      else if (k === 'C') val = '';
-      else if (val.length < 5) val = (val + k).replace(/^0+/, '');
-      upd();
-    }
-    sh.appendChild(h('div', { class: 'np-head' }, prodThumb(sku, 86),
-      h('div', null, h('div', { class: 'np-n' }, (prod && prod.name) || l.name || sku), h('div', { class: 'np-s' }, sku.replace(/_/g, ' '), sp.size ? h('b', { class: 'size big' }, sp.size) : null),
-        h('div', { class: 'np-tags' }, scanned ? h('span', { class: 'badge b-ok' }, '✔ Scan match') : h('span', { class: 'badge b-warn' }, 'Manual'),
-          h('span', { class: 'badge b-mute' }, 'Chahiye ' + fmtQty(l.need)), have ? h('span', { class: 'badge b-brand' }, 'Ho gaye ' + fmtQty(have)) : null))));
-    if (caseText(sku, left)) sh.appendChild(h('div', { class: 'np-case' }, '📦 ' + caseText(sku, left)));
-    sh.appendChild(disp); sh.appendChild(msg);
-    var pad = h('div', { class: 'np' });
-    ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'].forEach(function (k) { pad.appendChild(h('button', { onclick: function () { key(k); } }, k)); });
-    sh.appendChild(pad);
-    var cs = prod && prod.case;
-    var quick = h('div', { class: 'np-quick' });
-    if (cs && cs <= left) quick.appendChild(h('button', { class: 'chip', onclick: function () { val = String((parseInt(val, 10) || 0) + cs); upd(); } }, '+1 case (' + cs + ')'));
-    sh.appendChild(quick);
-    sh.appendChild(h('button', { class: 'btn btn-p', onclick: function () {
-      var n = parseInt(val, 10) || 0;
-      if (n <= 0) { disp.classList.remove('shake'); void disp.offsetWidth; disp.classList.add('shake'); beep('err'); return; }
-      if (n > left) { msg.textContent = '❌ Zyada! Sirf ' + fmtQty(left) + ' pcs chahiye. Dobara gino.'; msg.className = 'np-msg err'; disp.classList.remove('shake'); void disp.offsetWidth; disp.classList.add('shake'); beep('err'); vib([60, 40, 60]); return; }
-      var c = p.counts[sku] || { q: 0, scans: 0, manual: false };
-      c.q += n; if (scanned) c.scans++; else c.manual = true;
-      p.counts[sku] = c; saveUI();
-      closeSheet();
-      var full = c.q === l.need;
-      beep(full ? 'done' : 'ok'); vib(full ? [12, 30, 12] : 15);
-      toast(full ? '✅ ' + (sp.size || sku) + ' poora — ' + fmtQty(l.need) + ' pcs' : fmtQty(l.need - c.q) + ' pcs aur chahiye');
-      renderPack(); if (full) setTimeout(function () { flashLine(sku); }, 80);
-      var o = pendingOrder(p.doc); if (o && packProgress(p, o.order).all) { confetti(); }
-    } }, icon('check'), 'Add karo'));
+    var sh0 = sh; sh = h('div', { class: 'pk-conf' }); sh0.appendChild(sh);
+    sh.appendChild(h('div', { class: 'pc-img' }, prodThumb(sku, 150), sp.size ? h('b', { class: 'size big' }, sp.size) : null));
+    sh.appendChild(h('div', { class: 'pc-n' }, (prod && prod.name) || l.name || sku));
+    sh.appendChild(h('div', { class: 'pc-s' }, sku.replace(/_/g, ' '),
+      scanned ? h('span', { class: 'badge b-ok' }, '✔ Scan match') : null));
+    sh.appendChild(h('div', { class: 'pc-q' }, h('b', null, fmtQty(left)), h('span', null, 'pcs box me daalo')));
+    var cl = caseLine(sku, left, true); if (cl) sh.appendChild(cl);
+    var ok = h('button', { class: 'btn btn-p glow pc-ok', onclick: function () { closeSheet(); markLine(sku, l, scanned); } }, icon('check'), fmtQty(left) + ' pcs pack kiye');
+    sh.appendChild(ok);
+    sh.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: closeSheet }, 'Abhi nahi'));
+    setTimeout(function () { try { ok.focus(); } catch (e) {} }, 60); // a scanner gun's Enter confirms
   });
 }
-function packErr(title, sub, sku) {
+function markLine(sku, l, scanned) {
+  var p = pk(); if (!p) return;
+  var c = p.counts[sku] || { q: 0, scans: 0, manual: false };
+  c.q = l.need; if (scanned) c.scans++; else c.manual = true;
+  p.counts[sku] = c; saveUI();
+  beep('ok'); vib(15);
+  var sp = skuParts(sku);
+  toast('✅ ' + (sp.size ? sp.size + ' · ' : '') + fmtQty(l.need) + ' pcs');
+  renderPack(); setTimeout(function () { flashLine(sku); }, 80);
+  var o = pendingOrder(p.doc);
+  if (o && packProgress(p, o.order).all) { beep('done'); confetti(); }
+}
+function undoLine(sku, l) {
+  openSheet(function (sh) {
+    sh.appendChild(h('div', { class: 'np-head' }, prodThumb(sku, 70), h('div', null, h('div', { class: 'np-n' }, ((product(sku) || {}).name) || l.name || sku),
+      h('div', { class: 'np-s' }, '✅ ' + fmtQty(l.need) + ' pcs pack ho gaye'))));
+    sh.appendChild(h('div', { class: 'sh-sub' }, 'Galti se tick ho gaya? Isse wapas "baaki" kar do aur dobara check karo.'));
+    sh.appendChild(h('button', { class: 'btn btn-g', onclick: function () { closeSheet(); var p = pk(); delete p.counts[sku]; saveUI(); renderPack(); } }, icon('refresh'), 'Wapas baaki karo'));
+    sh.appendChild(h('button', { class: 'btn btn-p btn-sm', onclick: closeSheet }, 'Theek hai'));
+  });
+}
+// "📦 2 case × 72  FULL CASE"  (+ which case to use when a SKU has two sizes)
+function caseLine(sku, qty, big) {
+  var pl = casePlan(sku, qty); if (!pl) return null;
+  var cs = casesOf(sku), tip = null;
+  if (pl.multi) tip = h('div', { class: 'cl-tip' }, cs.length + ' case size hain (' + cs.join(' / ') + ') — ' + (pl.n2 ? pl.c + ' aur ' + pl.c2 + ' dono' : pl.c + ' wala') + ' case use karo');
+  return h('div', { class: 'cl' + (big ? ' big' : '') + (pl.full ? ' full' : '') },
+    h('div', { class: 'cl-r' }, h('span', null, '📦 ' + caseText(sku, qty)), pl.full ? h('b', { class: 'cl-badge' }, 'FULL CASE') : null), tip);
+}
+function packErr(title, sub, sku, action) {
   beep('err'); vib([90, 50, 90]);
+  var close = function () { ov.classList.add('out'); setTimeout(function () { ov.remove(); }, 250); };
   var ov = h('div', { class: 'pk-err' }, h('div', { class: 'pk-err-c' }, sku ? prodThumb(sku, 96) : h('div', { class: 'pk-err-i' }, '✋'),
-    h('div', { class: 'pk-err-t' }, title), h('div', { class: 'pk-err-s' }, sub), h('button', { class: 'btn', onclick: function () { ov.classList.add('out'); setTimeout(function () { ov.remove(); }, 250); } }, 'Samajh gaya')));
+    h('div', { class: 'pk-err-t' }, title), h('div', { class: 'pk-err-s' }, sub),
+    action ? h('button', { class: 'btn btn-p', onclick: function () { close(); action[1](); } }, icon('plus'), action[0]) : null,
+    h('button', { class: 'btn', onclick: close }, 'Samajh gaya')));
   document.body.appendChild(ov);
 }
 
 /* ---------- camera barcode scanner ---------- */
-var SCAN = { stream: null, det: null, raf: 0, zx: null, last: '', lastAt: 0 };
-function packScan() {
+var SCAN = { stream: null, det: null, raf: 0, zx: null, last: '', lastAt: 0, on: null };
+function packScan(handler) {
+  SCAN.on = typeof handler === 'function' ? handler : null;
   if (!camSupported()) { toast('Camera nahi mila — EAN type karo', true); return; }
   var ov = h('div', { class: 'scan-ov', id: 'scan-ov' },
     h('video', { id: 'scan-v', playsinline: true, autoplay: true, muted: true }),
     h('div', { class: 'scan-frame' }, h('i', { class: 'scan-laser' })),
-    h('div', { class: 'scan-top' }, h('button', { class: 'cam-b', onclick: closeScan }, icon('x')), h('div', { class: 'cam-tt' }, h('b', null, pk() && pk().doc ? pk().doc : 'DOC / product scan'), h('small', null, 'Barcode ko frame ke beech rakho'))),
+    h('div', { class: 'scan-top' }, h('button', { class: 'cam-b', onclick: closeScan }, icon('x')), h('div', { class: 'cam-tt' }, h('b', null, SCAN.on ? 'DOC scan' : pk() && pk().doc ? pk().doc : 'DOC / product scan'), h('small', null, 'Barcode ko frame ke beech rakho'))),
     h('div', { class: 'scan-msg', id: 'scan-msg' }, ''));
   document.body.appendChild(ov);
   var v = $('scan-v');
@@ -279,7 +307,7 @@ function gotScan(code) {
   if (code === SCAN.last && Date.now() - SCAN.lastAt < 2500) return; // same barcode still in view
   SCAN.last = code; SCAN.lastAt = Date.now();
   closeScan();
-  onPackCode(code);
+  (SCAN.on || onPackCode)(code);
 }
 function closeScan() {
   clearTimeout(SCAN.raf);
@@ -292,13 +320,13 @@ function closeScan() {
 (function () {
   var buf = '', t0 = 0;
   document.addEventListener('keydown', function (e) {
-    if (S.screen !== 'pack') return;
+    if (S.screen !== 'pack' && S.screen !== 'dispatch') return;
     var a = document.activeElement;
     if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) return;
     var now = Date.now();
     if (now - t0 > 80) buf = '';
     t0 = now;
-    if (e.key === 'Enter') { if (buf.length >= 6) { e.preventDefault(); onPackCode(buf); } buf = ''; return; }
+    if (e.key === 'Enter') { if (buf.length >= 6) { e.preventDefault(); (S.screen === 'dispatch' ? onDispatchCode : onPackCode)(buf); } buf = ''; return; }
     if (e.key && e.key.length === 1) buf += e.key;
   });
 })();
@@ -328,8 +356,19 @@ function renderPackBox() {
   var have = ph.length;
   w.appendChild(h('button', { class: 'capbig', onclick: function () { packShoot(); } }, h('div', { class: 'cc' }, icon('camera')),
     h('b', null, have < need ? 'BOX ' + (have + 1) + ' ki photo lo' : 'Aur photo'), h('small', null, have + ' / ' + need + ' photo')));
-  w.appendChild(h('button', { class: 'btn ' + (have >= need ? 'btn-p glow' : 'btn-g'), disabled: have < need, onclick: finishPack }, icon('check'),
-    have >= need ? p.doc + ' — Packing Complete' : (need - have) + ' photo baaki'));
+  // Box checklist (points set by the admin): every point must be ticked.
+  var items = packChecklist(), ck = p.ck || (p.ck = {}), left = items.filter(function (t, i) { return !ck[i]; }).length;
+  if (items.length) {
+    var list = h('div', { class: 'pk-ck' }, h('div', { class: 'pk-ck-h' }, h('b', null, '☑ Box checklist'), h('span', null, (items.length - left) + ' / ' + items.length)));
+    items.forEach(function (t, i) {
+      list.appendChild(h('button', { class: 'pk-ck-i' + (ck[i] ? ' on' : ''), onclick: function () { ck[i] = !ck[i]; vib(8); saveUI(); renderPackBox(); } },
+        h('span', { class: 'cb' }, ck[i] ? icon('check') : null), h('span', null, t)));
+    });
+    w.appendChild(list);
+  }
+  var ready = have >= need && !left;
+  w.appendChild(h('button', { class: 'btn ' + (ready ? 'btn-p glow' : 'btn-g'), disabled: !ready, onclick: finishPack }, icon('check'),
+    ready ? p.doc + ' — Packing Complete' : have < need ? (need - have) + ' photo baaki' : left + ' checklist point baaki'));
   w.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: function () { p.step = 'verify'; saveUI(); renderPack(); } }, icon('back'), 'SKU list par wapas'));
 }
 function packShoot() {
@@ -351,10 +390,15 @@ function finishPack() {
   if (!packProgress(p, o.order).all) { p.step = 'verify'; saveUI(); renderPack(); return; }
   var ph = packPhotos(p).length;
   if (ph < (p.boxes || 1)) { toast('Har box ki photo lo', true); return; }
+  var items = packChecklist(), ck = p.ck || {};
+  if (items.some(function (t, i) { return !ck[i]; })) { toast('Pehle box checklist poori karo', true); return; }
   var u = me() || {};
   var lines = packLines(o.order).map(function (l) { var c = p.counts[l.sku] || {}; return { sku: l.sku, qty: c.q || 0, scans: c.scans || 0, manual: !!c.manual }; });
+  var mode = swipeOn() && p.view !== 'list' ? 'swipe' : 'normal', secs = Math.round((Date.now() - (p.startedAt || Date.now())) / 1000);
   var job = { id: 'p' + uid(), kind: 'pack', group: 'pack', status: 'queued', doc: p.doc, party: o.order.p || '', label: 'PACK ✓', lines: lines,
-    boxes: p.boxes || 1, photos: ph, userId: u.id, userName: u.name, token: S.sess && S.sess.token, createdAt: Date.now() };
+    boxes: p.boxes || 1, photos: ph, mode: mode, checklist: items, secs: secs, userId: u.id, userName: u.name, token: S.sess && S.sess.token, createdAt: Date.now() };
+  // A summary picture of the whole pack goes into the DOC's Drive folder too.
+  packSummaryJob(p, o.order, lines, job).catch(function () {});
   DB.put(job).then(refreshJobs).then(function () {
     Outbox.kick();
     S.packDone[p.doc] = { at: Date.now(), by: u.name }; ls.set('pp4_packdone', S.packDone);
@@ -376,4 +420,188 @@ function renderPackDone(b) {
     h('div', null, h('b', null, s.packedTodayDocs), h('small', null, 'aaj packed'))));
   b.appendChild(h('button', { class: 'btn btn-p', onclick: function () { S.ui.pk = null; saveUI(); renderPack(); } }, icon('box'), 'Agla DOC'));
   b.appendChild(h('button', { class: 'btn btn-g', onclick: function () { S.ui.pk = null; saveUI(); go('home'); } }, icon('home'), 'Home'));
+}
+
+/* ---------- swipe mode (optional, each packer turns it on in Profile) ----------
+ * One big product card at a time. Right = "box me daal diya" (full qty),
+ * left = "baad me" (goes to the back of the pile). Scanning = swipe right. */
+function swipeOn() { return !!ls.get('pp5_swipe', false); }
+function swipeDeck(p, order, pend, clash) {
+  var later = p.later || [];
+  var lines = pend.slice().sort(function (a, b) { return later.indexOf(a.sku) - later.indexOf(b.sku); });
+  var deck = h('div', { class: 'sw-deck' });
+  var stack = h('div', { class: 'sw-stack' });
+  lines.slice(0, 3).reverse().forEach(function (l, i, arr) {
+    var top = i === arr.length - 1;
+    var c = swipeCard(l, clash, top);
+    c.style.setProperty('--d', arr.length - 1 - i);
+    stack.appendChild(c);
+    if (top) bindSwipe(c, l, clash);
+  });
+  deck.appendChild(stack);
+  var l0 = lines[0];
+  deck.appendChild(h('div', { class: 'sw-btns' },
+    h('button', { class: 'sw-no', 'aria-label': 'Baad me', onclick: function () { flingTop(-1, l0, clash); } }, icon('x'), h('small', null, 'Baad me')),
+    h('div', { class: 'sw-left' }, h('b', null, lines.length), h('small', null, 'baaki')),
+    h('button', { class: 'sw-yes', 'aria-label': 'Box me daala', onclick: function () { flingTop(1, l0, clash); } }, icon('check'), h('small', null, 'Daal diya'))));
+  deck.appendChild(h('div', { class: 'sw-hint' }, '👉 Right swipe = box me daal diya · 👈 Left = baad me'));
+  return deck;
+}
+function swipeCard(l, clash, top) {
+  var prod = product(l.sku), sp = skuParts(l.sku);
+  return h('div', { class: 'sw-card' + (top ? ' top' : '') + (clash[l.sku] ? ' clash' : ''), 'data-sku': l.sku },
+    h('i', { class: 'sw-stamp yes' }, 'PACKED'), h('i', { class: 'sw-stamp no' }, 'BAAD ME'),
+    h('div', { class: 'sw-img' }, prodThumb(l.sku, 190), sp.size ? h('b', { class: 'size big' }, sp.size) : null),
+    h('div', { class: 'sw-n' }, (prod && prod.name) || l.name || l.sku),
+    h('div', { class: 'sw-s' }, l.sku.replace(/_/g, ' ')),
+    h('div', { class: 'sw-q' }, h('b', null, fmtQty(l.need)), h('span', null, 'pcs')),
+    caseLine(l.sku, l.need, true),
+    clash[l.sku] ? h('div', { class: 'sw-warn' }, '⚠ Is DOC me iska doosra size bhi hai — size dhyan se dekho') : null);
+}
+function bindSwipe(card, l, clash) {
+  var x0 = 0, y0 = 0, dx = 0, drag = false, id = null;
+  card.addEventListener('pointerdown', function (e) { drag = true; id = e.pointerId; x0 = e.clientX; y0 = e.clientY; dx = 0; card.classList.add('drag'); try { card.setPointerCapture(id); } catch (er) {} });
+  card.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== id) return;
+    dx = e.clientX - x0; var dy = e.clientY - y0;
+    if (Math.abs(dy) > Math.abs(dx) * 1.4 && Math.abs(dx) < 20) return; // let the page scroll
+    card.style.transform = 'translateX(' + dx + 'px) rotate(' + (dx / 18) + 'deg)';
+    card.style.setProperty('--yes', Math.max(0, Math.min(1, dx / 110)));
+    card.style.setProperty('--no', Math.max(0, Math.min(1, -dx / 110)));
+  });
+  var end = function () {
+    if (!drag) return; drag = false; card.classList.remove('drag');
+    if (dx > 100) flingTop(1, l, clash);
+    else if (dx < -100) flingTop(-1, l, clash);
+    else { card.style.transform = ''; card.style.setProperty('--yes', 0); card.style.setProperty('--no', 0); }
+  };
+  card.addEventListener('pointerup', end); card.addEventListener('pointercancel', end);
+}
+function flingTop(dir, l, clash) {
+  var p = pk(); if (!p || !l) return;
+  var card = document.querySelector('.sw-card.top');
+  var go2 = function () {
+    if (card) { card.classList.add('fly'); card.style.transform = 'translateX(' + (dir * 140) + '%) rotate(' + (dir * 24) + 'deg)'; }
+    setTimeout(function () {
+      if (dir > 0) markLine(l.sku, l, false);
+      else { p.later = (p.later || []).filter(function (s) { return s !== l.sku; }).concat([l.sku]); saveUI(); vib(8); renderPack(); }
+    }, 230);
+  };
+  if (dir > 0 && S.settings.requireScan && eanOf(l.sku) && !isAdmin()) { packErr('Pehle product scan karo', 'Is SKU ka barcode scan karna zaroori hai.', l.sku); renderPack(); return; }
+  if (dir > 0 && clash[l.sku]) { sizeCheck(l.sku, clash[l.sku], go2); return; }
+  go2();
+}
+
+/* ---------- box checklist + pack summary ---------- */
+var DEFAULT_CHECKLIST = ['Saare products box ke andar', 'Bubble wrap / filler lagaya', 'Box 2 baar tape kiya', 'DOC slip box ke andar / upar'];
+function packChecklist() { var c = S.settings && S.settings.checklist; return Array.isArray(c) ? c : DEFAULT_CHECKLIST; }
+function fmtSecs(s) { s = Math.max(0, s | 0); var m = Math.floor(s / 60); return m ? m + ' min ' + (s % 60) + ' sec' : s + ' sec'; }
+// Draws a clean A4-ish summary (DOC, party, every SKU with qty + case, boxes,
+// checklist, who / when / how long) and queues it like a photo of that DOC.
+function packSummaryJob(p, order, lines, pj) {
+  var W = 1080, rowH = 74, top = 380, n = lines.length, items = pj.checklist || [];
+  var H = top + n * rowH + 60 + 120 + items.length * 46 + 150;
+  var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  var c = cv.getContext('2d');
+  var css = getComputedStyle(document.body), brand = (css.getPropertyValue('--brand') || '#0F766E').trim() || '#0F766E';
+  c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
+  var g = c.createLinearGradient(0, 0, W, 260); g.addColorStop(0, brand); g.addColorStop(1, '#0B1110');
+  c.fillStyle = g; c.fillRect(0, 0, W, 260);
+  c.fillStyle = 'rgba(255,255,255,.75)'; c.font = '700 30px Arial'; c.fillText('PACKPROOF · PACK SUMMARY', 56, 70);
+  c.fillStyle = '#fff'; c.font = '900 68px Arial'; c.fillText(p.doc, 56, 150);
+  c.font = '700 34px Arial'; c.fillText(String(order.p || '').slice(0, 44), 56, 205);
+  c.textAlign = 'right'; c.font = '700 28px Arial'; c.fillStyle = 'rgba(255,255,255,.85)';
+  c.fillText(nowStamp(), W - 56, 70); c.fillText('Packer: ' + (pj.userName || ''), W - 56, 112);
+  c.textAlign = 'left';
+  // info strip
+  var info = [['SKU', String(n)], ['PCS', fmtQty(lines.reduce(function (a, l) { return a + l.qty; }, 0))], ['BOX', String(pj.boxes)], ['TIME', fmtSecs(pj.secs)], ['MODE', pj.mode === 'swipe' ? 'Swipe' : 'Normal']];
+  info.forEach(function (x, i) {
+    var x0 = 56 + i * 196;
+    c.fillStyle = '#F2F5F4'; roundRect(c, x0, 284, 180, 74, 14); c.fill();
+    c.fillStyle = '#6B7A77'; c.font = '700 20px Arial'; c.fillText(x[0], x0 + 16, 312);
+    c.fillStyle = '#0B1110'; c.font = '900 28px Arial'; c.fillText(x[1], x0 + 16, 346);
+  });
+  // table
+  var y = top + 30;
+  c.fillStyle = '#6B7A77'; c.font = '800 22px Arial';
+  c.fillText('SKU / PRODUCT', 56, y); c.textAlign = 'right'; c.fillText('QTY', W - 56, y); c.textAlign = 'left';
+  y += 18;
+  lines.forEach(function (l, i) {
+    var pr = product(l.sku);
+    if (i % 2 === 0) { c.fillStyle = '#F7F9F8'; c.fillRect(40, y, W - 80, rowH); }
+    c.fillStyle = '#0B1110'; c.font = '800 27px Arial'; c.fillText(l.sku.slice(0, 34), 56, y + 32);
+    c.fillStyle = '#6B7A77'; c.font = '500 21px Arial'; c.fillText(((pr && pr.name) || '').slice(0, 56) + (caseText(l.sku, l.qty) ? '  ·  ' + caseText(l.sku, l.qty) : ''), 56, y + 60);
+    c.textAlign = 'right'; c.fillStyle = brand; c.font = '900 34px Arial'; c.fillText(fmtQty(l.qty), W - 56, y + 46); c.textAlign = 'left';
+    c.fillStyle = '#16A34A'; c.font = '900 26px Arial'; c.fillText('✓', W - 200, y + 44);
+    y += rowH;
+  });
+  y += 50;
+  if (items.length) {
+    c.fillStyle = '#0B1110'; c.font = '900 28px Arial'; c.fillText('Box checklist', 56, y); y += 44;
+    items.forEach(function (t) { c.fillStyle = '#16A34A'; c.font = '900 26px Arial'; c.fillText('☑', 56, y); c.fillStyle = '#26302E'; c.font = '600 25px Arial'; c.fillText(String(t).slice(0, 60), 96, y); y += 46; });
+  }
+  y += 30;
+  c.fillStyle = '#16A34A'; roundRect(c, 56, y, W - 112, 76, 18); c.fill();
+  c.fillStyle = '#fff'; c.font = '900 32px Arial'; c.textAlign = 'center'; c.fillText('✓ SAB SKU VERIFIED · ' + pj.boxes + ' BOX PHOTO', W / 2, y + 50); c.textAlign = 'left';
+  return finishCanvas(cv).then(function (img) {
+    var job = { id: 'j' + uid(), kind: 'doc', group: 'packsum', status: 'queued', blob: img.blob, thumb: img.thumb, layers: 1, ver: 1, createdAt: Date.now(),
+      doc: p.doc, party: order.p || '', type: 'summary', label: 'Pack Summary', filename: 'PACK-SUMMARY', userId: pj.userId, userName: pj.userName, token: pj.token };
+    return DB.put(job).then(refreshJobs).then(function () { Outbox.kick(); });
+  });
+}
+function roundRect(c, x, y, w, hh, r) {
+  c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + hh, r); c.arcTo(x + w, y + hh, x, y + hh, r); c.arcTo(x, y + hh, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+}
+
+/* ---------- new SKU (not in the master): photo + SKU + EAN together ---------- */
+function newSkuSheet(pre) {
+  pre = pre || {};
+  var img = '';
+  openSheet(function (sh) {
+    sh.appendChild(h('h2', null, 'Naya product add karo'));
+    sh.appendChild(h('div', { class: 'sh-sub' }, 'Master list me nahi hai? Photo, SKU aur EAN ek saath daal do. Admin baad me check karega.'));
+    var pv = h('button', { class: 'ns-ph', onclick: function () { fi.click(); } }, icon('camera'), h('span', null, 'Product photo'));
+    var fi = h('input', { type: 'file', accept: 'image/*', capture: 'environment', style: { display: 'none' } });
+    fi.addEventListener('change', function () {
+      var f = fi.files && fi.files[0]; if (!f) return;
+      smallImage(f, 320, 0.8).then(function (d) { img = d; clear(pv); pv.appendChild(h('img', { src: d })); pv.classList.add('has'); }, function (e) { toast(e.message, true); });
+    });
+    var sku = h('input', { class: 'inp', placeholder: 'SKU (jaise DT_SUN_VITC_30G)', value: pre.sku || '', autocapitalize: 'characters', autocomplete: 'off' });
+    var ean = h('input', { class: 'inp', placeholder: 'EAN barcode (13 digit)', inputmode: 'numeric', value: pre.ean || '', autocomplete: 'off' });
+    var nm = h('input', { class: 'inp', placeholder: 'Product ka naam (optional)', value: pre.name || '', autocomplete: 'off' });
+    var cs = h('input', { class: 'inp', placeholder: 'Case size (optional, jaise 72 ya 72, 48)', inputmode: 'numeric', autocomplete: 'off' });
+    add(sh, [pv, fi, h('label', { class: 'lb' }, 'SKU'), sku, h('label', { class: 'lb' }, 'EAN'), ean, h('label', { class: 'lb' }, 'Naam'), nm, h('label', { class: 'lb' }, 'Case size'), cs]);
+    var save = h('button', { class: 'btn btn-p', onclick: function () {
+      var d = { sku: sku.value.trim(), ean: ean.value.replace(/\D/g, ''), name: nm.value.trim(), img: img, cases: cs.value };
+      if (!/^[A-Za-z0-9][A-Za-z0-9_\-. ]{2,39}$/.test(d.sku)) { toast('SKU sahi likho', true); sku.focus(); return; }
+      if (d.ean && !/^\d{8,14}$/.test(d.ean)) { toast('EAN 8–14 digit ka hota hai', true); ean.focus(); return; }
+      if (!d.img && !d.ean) { toast('Photo ya EAN me se kuch to do', true); return; }
+      if (!online()) { toast('Internet chahiye', true); return; }
+      save.disabled = true; save.textContent = 'Save ho raha hai…';
+      api(isAdmin() ? 'adminSaveProducts' : 'addNewSku', isAdmin() ? { upsert: [d] } : d).then(function (r) {
+        save.disabled = false; save.textContent = 'Save karo';
+        if (!r.ok) { toast(r.error, true); return; }
+        closeSheet(); toast('✅ ' + d.sku.toUpperCase() + ' add ho gaya');
+        S.settings.catVer = r.ver; syncCatalog(true).then(function () { if (S.screen === 'pack') renderPack(); });
+      });
+    } }, icon('check'), 'Save karo');
+    sh.appendChild(save);
+    sh.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: closeSheet }, 'Cancel'));
+  });
+}
+// Any picked image -> small square-ish data URL (for product photos / courier logos).
+function smallImage(file, side, q, mime) {
+  return decode(file).then(function (bmp) {
+    var src = bmp._img || bmp, sc = Math.min(1, side / Math.max(bmp.width, bmp.height));
+    var cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(bmp.width * sc)); cv.height = Math.max(1, Math.round(bmp.height * sc));
+    var ctx = cv.getContext('2d');
+    if ((mime || 'image/webp') === 'image/jpeg') { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); }
+    ctx.drawImage(src, 0, 0, cv.width, cv.height);
+    try { bmp.close && bmp.close(); } catch (e) {}
+    var d = cv.toDataURL(mime || 'image/webp', q || 0.8);
+    if (!/^data:image\/(webp|png|jpeg)/.test(d)) d = cv.toDataURL('image/png');
+    if (d.length > 58000) d = cv.toDataURL('image/jpeg', 0.6);
+    if (d.length > 58000) throw new Error('Photo bahut badi hai');
+    return d;
+  });
 }

@@ -25,7 +25,11 @@ v();window.addEventListener('resize',v);if(window.visualViewport)window.visualVi
 <body data-theme="light" data-palette="emerald">
 
 <div id="splash">
-  <svg class="sp-mark" viewBox="-20 -20 506 508" aria-hidden="true"><path d="M466 232 H0 V0 H232 A233.5 233.5 0 0 1 232 467 H0 L222 232"/></svg>
+  <div class="sp-logo" aria-hidden="true">
+    <i class="sp-glow"></i><i class="sp-ring r1"></i><i class="sp-ring r2"></i>
+    <svg class="sp-mark" viewBox="-20 -20 506 508"><defs><linearGradient id="spg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="s1"/><stop offset="1" class="s2"/></linearGradient></defs>
+      <path class="p1" d="M466 232 H0 V0 H232 A233.5 233.5 0 0 1 232 467 H0 L222 232"/><path class="p2" d="M466 232 H0 V0 H232 A233.5 233.5 0 0 1 232 467 H0 L222 232"/></svg>
+  </div>
   <div class="sp-word" role="img" aria-label="DERMATOUCH"></div>
   <div class="sp-tag"></div>
   <div class="sp-app">PACKPROOF</div>
@@ -57,6 +61,9 @@ v();window.addEventListener('resize',v);if(window.visualViewport)window.visualVi
     <section class="screen nonav" id="scr-dash"></section>
     <section class="screen nonav" id="scr-lookup"></section>
     <section class="screen nonav" id="scr-recon"></section>
+    <section class="screen" id="scr-boxsize"></section>
+    <section class="screen" id="scr-dispatch"></section>
+    <section class="screen nonav" id="scr-products"></section>
   </main>
   <nav id="bnav"><i class="nav-blob"></i>
     <button data-go="home"><svg viewBox="0 0 24 24"></svg><span>Home</span></button>
@@ -64,6 +71,7 @@ v();window.addEventListener('resize',v);if(window.visualViewport)window.visualVi
     <button data-go="capture"><svg viewBox="0 0 24 24"></svg><span>Photo</span></button>
     <button data-go="uploads"><svg viewBox="0 0 24 24"></svg><span>Uploads</span><b class="nb hidden" id="nav-badge"></b></button>
     <button data-go="history"><svg viewBox="0 0 24 24"></svg><span>History</span></button>
+    <button data-go="dispatch" class="nhide"><svg viewBox="0 0 24 24"></svg><span>Dispatch</span></button>
   </nav>
 </div>
 
