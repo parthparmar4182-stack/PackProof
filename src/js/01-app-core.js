@@ -120,8 +120,10 @@ function icon(name, cls) {
   var s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('fill', 'none'); s.setAttribute('stroke', 'currentColor');
   s.setAttribute('stroke-width', '2'); s.setAttribute('stroke-linecap', 'round'); s.setAttribute('stroke-linejoin', 'round');
-  if (cls) s.setAttribute('class', cls);
+  s.setAttribute('class', 'i-' + name + (cls ? ' ' + cls : ''));
   s.innerHTML = ICONS[name] || '';
+  var parts = s.children;
+  for (var i = 0; i < parts.length; i++) parts[i].setAttribute('pathLength', '1');
   return s;
 }
 

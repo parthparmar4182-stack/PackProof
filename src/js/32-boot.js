@@ -5,7 +5,7 @@ function wire() {
   document.addEventListener('click', ripple, true);
   $('lightbox').addEventListener('click', function () { this.className = ''; });
   $('sheetbg').addEventListener('click', closeSheet);
-  var nb = $('bnav').querySelectorAll('button'), ics = ['home', 'camera', 'layers', 'cloud', 'clock'];
+  var nb = $('bnav').querySelectorAll('button'), ics = ['home', 'box', 'camera', 'cloud', 'clock'];
   for (var i = 0; i < nb.length; i++) {
     nb[i].replaceChild(icon(ics[i]), nb[i].querySelector('svg'));
     nb[i].addEventListener('click', function () {

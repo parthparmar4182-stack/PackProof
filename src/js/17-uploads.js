@@ -12,7 +12,7 @@ SCR.uploads = {
 S.seen = {};
 function seenCls(k) { var was = S.seen[k]; S.seen[k] = 1; return was ? ' still' : ''; }
 function jobTitle(j) {
-  var t = j.kind === 'manifest' ? '📋 ' + (j.courier || '') + ' Manifest' : j.kind === 'reship' ? '🔁 ' + (j.doc || '') + ' · ' + (j.label || '') : (j.doc || '') + ' · ' + (j.label || '');
+  var t = j.kind === 'pack' ? '✅ ' + (j.doc || '') + ' · Packing Done (' + (j.boxes || 0) + ' box)' : j.kind === 'manifest' ? '📋 ' + (j.courier || '') + ' Manifest' : j.kind === 'reship' ? '🔁 ' + (j.doc || '') + ' · ' + (j.label || '') : (j.doc || '') + ' · ' + (j.label || '');
   if (isAdmin() && j.userName && me() && j.userId && j.userId !== me().id) t += ' · ' + j.userName;
   return t;
 }

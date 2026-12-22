@@ -38,7 +38,9 @@ function rsChips(list, cur, onPick, cls) {
   var w = h('div', { class: 'chips ' + (cls || '') });
   list.forEach(function (x) {
     var val = Array.isArray(x) ? x[0] : x, lab = Array.isArray(x) ? x[1] : x;
-    w.appendChild(h('button', { class: 'chip' + (cur === val ? ' on' : ''), onclick: function () { vib(6); onPick(cur === val ? '' : val); } }, lab));
+    var isC = list === S.couriers;
+    w.appendChild(h('button', { class: 'chip' + (isC ? ' cpick' : '') + (cur === val ? ' on' : ''), onclick: function () { vib(6); onPick(cur === val ? '' : val); } },
+      isC ? courierMark(val, 'xs') : null, lab));
   });
   return w;
 }

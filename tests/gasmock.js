@@ -7,7 +7,7 @@ function iter(arr) { let i = 0; return { hasNext: () => i < arr.length, next: ()
 const MON = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'], DAY = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
 function fmt(d, f) {
   const p = n => String(n).padStart(2, '0');
-  return f.replace(/yyyy|MMM|MM|dd|HH|mm|ss|EEE/g, t => ({ yyyy: d.getFullYear(), MMM: MON[d.getMonth()], MM: p(d.getMonth() + 1), dd: p(d.getDate()),
+  return f.replace(/yyyy|MMM|MM|dd|d|HH|mm|ss|EEE/g, t => ({ yyyy: d.getFullYear(), MMM: MON[d.getMonth()], MM: p(d.getMonth() + 1), dd: p(d.getDate()), d: d.getDate(),
     HH: p(d.getHours()), mm: p(d.getMinutes()), ss: p(d.getSeconds()), EEE: DAY[d.getDay()] })[t]);
 }
 function makeBlob(data, mime, name) {
@@ -69,7 +69,8 @@ function makeEnv(opts) {
         getValues: () => { const out = []; for (let i = 0; i < nr; i++) { const row = []; for (let j = 0; j < nc; j++) { const v = (sh.rows[r - 1 + i] || [])[c - 1 + j]; row.push(v === undefined ? '' : v); } out.push(row); } return out; },
         getValue: () => rg.getValues()[0][0],
         setValues: v => { for (let i = 0; i < v.length; i++) { sh.rows[r - 1 + i] = sh.rows[r - 1 + i] || []; for (let j = 0; j < v[i].length; j++) sh.rows[r - 1 + i][c - 1 + j] = v[i][j]; } return rg; },
-        setFontWeight: () => rg,
+        setFontWeight: () => rg, setNumberFormat: () => rg,
+        setValue: v => rg.setValues([[v]]),
         createTextFinder: text => {
           let rx = false, mc = false, whole = false;
           const tf = { useRegularExpression: b => { rx = b; return tf; }, matchCase: b => { mc = b; return tf; }, matchEntireCell: b => { whole = b; return tf; },
@@ -125,6 +126,8 @@ function makeEnv(opts) {
   const ctx = {
     PropertiesService: { getScriptProperties: () => ({ getProperty: k => (k in props ? props[k] : null), setProperty: (k, v) => { props[k] = String(v); }, deleteProperty: k => { delete props[k]; } }) },
     CacheService: { getScriptCache: () => ({ get: k => (k in cache ? cache[k] : null), put: (k, v) => { cache[k] = String(v); }, remove: k => { delete cache[k]; } }) },
+    ScriptApp: (function () { var trig = []; return { _trig: trig, getProjectTriggers: () => trig.slice(),
+      newTrigger: (fn) => ({ timeBased: () => ({ everyMinutes: () => ({ create: () => { trig.push({ getHandlerFunction: () => fn }); } }) }) }) }; })(),
     LockService: { getScriptLock: () => ({ waitLock: () => {}, tryLock: () => true, releaseLock: () => {}, hasLock: () => true }) },
     Session: { getScriptTimeZone: () => 'Asia/Kolkata', getEffectiveUser: () => ({ getEmail: () => drive.email }) },
     Logger: { log: () => {} }, Utilities, DriveApp, SpreadsheetApp,

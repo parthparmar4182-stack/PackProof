@@ -29,4 +29,8 @@
 29-admin-order-lookup-pdf.js
 30-admin-missing-proof-check.js
 31-migration-from-the-old-app.js
+33-products.js
+34-pack-index.js
+35-pack.js
+36-couriers.js
 32-boot.js

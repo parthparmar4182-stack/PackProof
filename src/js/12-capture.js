@@ -177,8 +177,9 @@ function buildFromFile(file, ctx) {
         label: ctx.label, boxNo: ctx.boxNo, filename: ctx.filename, dateStr: todayISO() });
       return DB.put(job);
     }
-    Object.assign(job, { kind: 'doc', group: mode === 'bulk' ? 'bulk' : 'single', doc: ctx.doc, party: ctx.party || '', type: ctx.type || 'box',
+    Object.assign(job, { kind: 'doc', group: mode === 'bulk' ? 'bulk' : mode === 'packbox' ? 'pack' : 'single', doc: ctx.doc, party: ctx.party || '', type: ctx.type || 'box',
       label: ctx.label, boxNo: ctx.boxNo, filename: ctx.filename });
+    if (mode === 'packbox') job.status = 'queued'; // pack flow: no preview, upload right away
     if (mode === 'single') return Promise.all(draftsOf('single').map(function (d) { return DB.del(d.id); })).then(function () { return DB.put(job); });
     return DB.put(job);
   });

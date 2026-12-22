@@ -58,14 +58,14 @@ function docInput(onChange) {
     } else inp.value = inp.value.toUpperCase();
     showSug();
     clearTimeout(t);
-    t = setTimeout(function () { onChange(value()); }, 380);
+    t = setTimeout(function () { onChange(value()); }, localOrderInfo(value()) ? 60 : 300);
   }
   function showSug() {
     clear(sug);
     var digits = inp.value.replace(/\D/g, '');
     if (!digits || document.activeElement !== inp) { sug.classList.add('hidden'); return; }
     var full = value();
-    var list = S.oidx.filter(function (o) { return o.d.replace(/\D/g, '').indexOf(digits) !== -1 && o.d !== full; }).slice(0, 5);
+    var list = docCandidates().filter(function (o) { return o.d.replace(/\D/g, '').indexOf(digits) !== -1 && o.d !== full; }).slice(0, 5);
     if (!list.length) { sug.classList.add('hidden'); return; }
     list.forEach(function (o) {
       sug.appendChild(h('button', { onmousedown: function (e) { e.preventDefault(); }, onclick: function () {
@@ -92,6 +92,20 @@ function docInput(onChange) {
     },
     focus: function () { inp.focus(); }
   };
+}
+// Instant (no network) order details from the phone's copy of the sheet index.
+function localOrderInfo(doc) {
+  var o = doc && S.pidx && S.pidx.docs && S.pidx.docs[doc];
+  if (!o) return null;
+  var items = o.l.map(function (x) { var pr = typeof product === 'function' ? product(x[0]) : null; return { sku: x[0], qty: x[1], product: x[2] || (pr && pr.name) || '' }; });
+  var tq = 0; items.forEach(function (i) { tq += i.qty; });
+  return { found: true, doc: doc, party: o.p, date: o.d, time: o.t, items: items, totalQty: tq, status: null, local: true };
+}
+function docCandidates() {
+  var seen = {}, out = [];
+  if (S.pidx && S.pidx.docs) Object.keys(S.pidx.docs).forEach(function (d) { var o = S.pidx.docs[d]; seen[d] = 1; out.push({ d: d, p: o.p, t: o.d }); });
+  (S.oidx || []).forEach(function (o) { if (!seen[o.d]) out.push(o); });
+  return out;
 }
 function loadOrder(doc, force) {
   var live = S.orderLive[doc];
@@ -131,8 +145,9 @@ function orderCard(wrap, doc, cb) {
   clear(wrap);
   wrap._doc = doc;
   if (!doc) return;
-  var cached = (S.orderLive[doc] && S.orderLive[doc].info) || S.orderCache[doc];
-  if (cached) drawOrder(wrap, doc, cached, !S.orderLive[doc]);
+  var loc = localOrderInfo(doc);
+  var cached = (S.orderLive[doc] && S.orderLive[doc].info) || loc || S.orderCache[doc];
+  if (cached) drawOrder(wrap, doc, cached, !S.orderLive[doc] && !loc);
   else wrap.appendChild(h('div', { class: 'oc' }, h('div', { class: 'oc-h' }, h('div', { class: 'sk', style: { height: '20px', width: '60%' } }),
     h('div', { class: 'sk', style: { height: '12px', width: '40%', marginTop: '8px' } })),
     h('div', { style: { padding: '12px 16px' } }, h('div', { class: 'sk', style: { height: '36px', marginBottom: '8px' } }), h('div', { class: 'sk', style: { height: '36px' } }))));
@@ -154,7 +169,7 @@ function drawOrder(wrap, doc, info, stale) {
   var tk = ticks(doc), items = info.items || [], showAll = items.length <= 5;
   var chips = h('div', { class: 'oc-chips' });
   if (info.status && info.status.boxes) chips.appendChild(h('span', { class: 'badge b-brand' }, '📦 ' + info.status.boxes + ' box'));
-  if (info.status && info.status.dispatch) chips.appendChild(h('span', { class: 'badge b-mute' }, '🚚 ' + info.status.dispatch));
+  if (info.status && info.status.dispatch && !/not found/i.test(info.status.dispatch)) chips.appendChild(courierChip(info.status.dispatch));
   if (info.status && info.status.packing) chips.appendChild(h('span', { class: 'badge ' + (/done/i.test(info.status.packing) ? 'b-ok' : 'b-warn') }, 'Packing: ' + info.status.packing));
   var up = info.uploaded || { count: 0, boxes: [] };
   chips.appendChild(h('span', { class: 'badge ' + (up.count ? 'b-ok' : 'b-mute') }, '📷 ' + up.count + ' uploaded' + (up.boxes && up.boxes.length ? ' (Box ' + compactNums(up.boxes) + ')' : '')));

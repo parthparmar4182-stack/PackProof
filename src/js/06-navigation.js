@@ -1,8 +1,8 @@
 /* =====================================================================
  *  NAVIGATION
  * ===================================================================== */
-var NAV_SCREENS = { home: 'home', capture: 'capture', bulk: 'bulk', uploads: 'uploads', history: 'history', manifest: 'home', overview: 'home', reship: 'capture' };
-var RESTORABLE = { capture: 1, bulk: 1, manifest: 1, uploads: 1, history: 1, overview: 1, reship: 1 };
+var NAV_SCREENS = { home: 'home', pack: 'pack', capture: 'capture', bulk: 'capture', uploads: 'uploads', history: 'history', manifest: 'home', overview: 'home', reship: 'capture' };
+var RESTORABLE = { pack: 1, capture: 1, bulk: 1, manifest: 1, uploads: 1, history: 1, overview: 1, reship: 1 };
 var SCR = {};
 var VT_OK = !!document.startViewTransition && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 if (VT_OK) document.documentElement.classList.add('vt');
@@ -32,7 +32,11 @@ function goNow(name, params, isBack) {
   if (NAV_SCREENS[name] && S.sess) {
     nav.className = 'show';
     var bs = nav.querySelectorAll('button');
-    for (var k = 0; k < bs.length; k++) bs[k].classList.toggle('on', bs[k].getAttribute('data-go') === NAV_SCREENS[name]);
+    for (var k = 0; k < bs.length; k++) {
+      var on = bs[k].getAttribute('data-go') === NAV_SCREENS[name];
+      if (on && !bs[k].classList.contains('on')) { nav.style.setProperty('--ni', k); playIcon(bs[k].querySelector('svg')); }
+      bs[k].classList.toggle('on', on);
+    }
   } else nav.className = '';
   var s = SCR[name];
   if (s) {
@@ -40,7 +44,23 @@ function goNow(name, params, isBack) {
     if (s.show) s.show(el, params || {}, prev);
   }
   window.scrollTo(0, 0);
+  setTimeout(function () { animateIcons(el); }, 30);
 }
+// Animated icons: every stroke icon "draws" itself, then does its own little
+// move (home bounces, camera flashes, cloud lifts, clock ticks, truck drives…).
+function playIcon(svg) {
+  if (!svg || !svg.classList) return;
+  svg.classList.remove('ia'); void svg.getBoundingClientRect(); svg.classList.add('ia');
+}
+function animateIcons(root) {
+  if (!root || (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches)) return;
+  var list = root.querySelectorAll('.top svg, .hm-act svg, .menu .mi svg, .hk-i svg, .ctile svg, .capbig svg, .banner svg, .act .ai svg');
+  for (var i = 0; i < list.length && i < 40; i++) (function (s, d) { setTimeout(function () { playIcon(s); }, d); })(list[i], i * 35);
+}
+document.addEventListener('pointerdown', function (e) {
+  var b = e.target.closest && e.target.closest('button');
+  if (b) { var s = b.querySelector(':scope > svg, :scope > .ai > svg, :scope > .hk-i > svg'); if (s) playIcon(s); }
+}, { passive: true });
 window.addEventListener('scroll', function () {
   var t = document.querySelector('.screen.active .top');
   if (t) t.classList.toggle('scrolled', window.scrollY > 6);

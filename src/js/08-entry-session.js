@@ -51,6 +51,10 @@ function enterApp(restore) {
   setTimeout(afterLogin, 300);
 }
 function afterLogin() {
+  syncPackIndex(true).then(function () { if (S.screen === 'home') drawHomeOverview(); if (S.screen === 'pack') renderPack(); });
+  if (!PIDX.timer) PIDX.timer = setInterval(function () {
+    if (S.sess && !document.hidden) syncPackIndex(false).then(function () { if (S.screen === 'home') drawHomeOverview(); });
+  }, 30000);
   packReminderLoop();
   updateBell();
   if (S.justJoined) {
