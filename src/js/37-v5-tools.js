@@ -110,3 +110,56 @@ function packSettingsSheet() {
     sh.appendChild(save);
   });
 }
+
+/* ---------- DOC summary for every DOC upload (Photo tab, bulk…) ----------
+ * A few seconds after the last photo of a DOC is uploaded, one summary
+ * picture (DOC-SUMMARY) is made from everything this phone uploaded for that
+ * DOC and saved in the same Drive folder. A newer one replaces the old one.
+ * (Pack flow makes its own PACK-SUMMARY with SKUs, boxes and checklist.) */
+var DOCSUM = {};
+function scheduleDocSummary(doc, party) {
+  if (!doc) return;
+  clearTimeout(DOCSUM[doc]);
+  DOCSUM[doc] = setTimeout(function () { delete DOCSUM[doc]; makeDocSummary(doc, party).catch(function () {}); }, 5000);
+}
+function makeDocSummary(doc, party) {
+  var rows = S.hist.filter(function (x) { return x.doc === doc && x.kind === 'doc' && x.type !== 'summary'; })
+    .sort(function (a, b) { return (a.at || 0) - (b.at || 0); });
+  if (!rows.length) return Promise.resolve();
+  var seen = {}; rows = rows.filter(function (x) { var k = x.label || x.filename; if (seen[k]) return false; seen[k] = 1; return true; });
+  var o = (S.pidx && S.pidx.docs && S.pidx.docs[doc]) || null, u = me() || {};
+  party = party || (o && o.p) || rows[0].party || '';
+  var boxes = rows.filter(function (x) { return x.type === 'box'; }).length;
+  var W = 1080, rowH = 60, H = 420 + rows.length * rowH + 140;
+  var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  var c = cv.getContext('2d'), brand = (getComputedStyle(document.body).getPropertyValue('--brand') || '#0F766E').trim() || '#0F766E';
+  c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
+  var g = c.createLinearGradient(0, 0, W, 240); g.addColorStop(0, brand); g.addColorStop(1, '#0B1110');
+  c.fillStyle = g; c.fillRect(0, 0, W, 240);
+  c.fillStyle = 'rgba(255,255,255,.75)'; c.font = '700 30px Arial'; c.fillText('PACKPROOF · DOC SUMMARY', 56, 70);
+  c.fillStyle = '#fff'; c.font = '900 66px Arial'; c.fillText(doc, 56, 148);
+  c.font = '700 32px Arial'; c.fillText(String(party).slice(0, 46), 56, 200);
+  c.textAlign = 'right'; c.font = '700 26px Arial'; c.fillStyle = 'rgba(255,255,255,.85)'; c.fillText(nowStamp(), W - 56, 70); c.fillText(u.name || '', W - 56, 110); c.textAlign = 'left';
+  [['PHOTOS', String(rows.length)], ['BOX', String(boxes)], ['OTHER', String(rows.length - boxes)]].forEach(function (x, i) {
+    var x0 = 56 + i * 250; c.fillStyle = '#F2F5F4'; roundRect(c, x0, 266, 230, 78, 14); c.fill();
+    c.fillStyle = '#6B7A77'; c.font = '700 20px Arial'; c.fillText(x[0], x0 + 16, 296);
+    c.fillStyle = '#0B1110'; c.font = '900 32px Arial'; c.fillText(x[1], x0 + 16, 332);
+  });
+  var y = 390;
+  rows.forEach(function (x, i) {
+    if (i % 2 === 0) { c.fillStyle = '#F7F9F8'; c.fillRect(40, y, W - 80, rowH); }
+    var t = new Date(x.at || Date.now());
+    c.fillStyle = '#0B1110'; c.font = '800 27px Arial'; c.fillText((x.label || x.filename || 'Photo').slice(0, 30), 56, y + 39);
+    c.fillStyle = '#6B7A77'; c.font = '500 22px Arial'; c.fillText((x.by || '') + ' · ' + pad2(t.getHours()) + ':' + pad2(t.getMinutes()), 520, y + 39);
+    c.fillStyle = '#16A34A'; c.font = '900 26px Arial'; c.textAlign = 'right'; c.fillText('☁ ✓', W - 56, y + 39); c.textAlign = 'left';
+    y += rowH;
+  });
+  y += 36;
+  c.fillStyle = brand; roundRect(c, 56, y, W - 112, 70, 18); c.fill();
+  c.fillStyle = '#fff'; c.font = '900 30px Arial'; c.textAlign = 'center'; c.fillText(rows.length + ' PHOTO DRIVE ME SAVE · ' + doc, W / 2, y + 46); c.textAlign = 'left';
+  return finishCanvas(cv).then(function (img) {
+    var job = { id: 'j' + uid(), kind: 'doc', group: 'docsum', status: 'queued', blob: img.blob, thumb: img.thumb, layers: 1, ver: 1, createdAt: Date.now(),
+      doc: doc, party: party, type: 'summary', label: 'DOC Summary', filename: 'DOC-SUMMARY', userId: u.id, userName: u.name, token: S.sess && S.sess.token };
+    return DB.put(job).then(refreshJobs).then(function () { Outbox.kick(); });
+  });
+}

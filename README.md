@@ -94,4 +94,7 @@ Admin → Storage → add another folder / relay → auto-failover. Note: Drive 
 - Courier add with logo; admin can change any courier's logo (Manifest → Edit / Logo).
 - New role "Dispatch": Home + Dispatch check (packed, not dispatched DOCs; ✓ Mila / ✗ Nahi mila → "Dispatch Check" tab in the log book).
 - 4 colour themes, new logo animation (tap to skip), photos 1280 px + 4 parallel uploads.
+- Box step: type the box count; every box is a photo OR a swiped "Full box" (no photo). Pack summary lists each box.
+- Photo tab uploads also get a DOC-SUMMARY picture in the DOC folder (newest replaces old).
+- Admin → Order Sheet: connect another Google Sheet (link + DATA / PI / PACKING tab names + Test).
 - Server: new functions getCatalog, adminSaveProducts, addNewSku, setCourierLogo, getDispatchList, dispatchCheck. Tests: `node tests/v5.test.js`.

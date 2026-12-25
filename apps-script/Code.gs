@@ -643,7 +643,7 @@ function uploadPhoto(token, d) {
       var doc = canonDoc_(d.doc);
       if (!doc) return fail_('Doc number galat hai');
       var fname = String(d.filename || 'PHOTO').replace(/[\\\/]/g, '-').slice(0, 100);
-      var replace = d.type === 'box';
+      var replace = d.type === 'box' || d.type === 'summary'; // newest summary replaces the old one
       var desc = JSON.stringify({ by: u.name, at: fmt_(new Date(), 'dd-MM-yyyy HH:mm'), type: d.type || '', party: d.party || '' });
       res = saveWithFailover_(function () { return docSpec_(doc); }, fname, mime, d.b64, replace, desc);
       if (res.ok) {
@@ -1454,6 +1454,7 @@ function adminGetSettings(token) {
 function adminSaveSettings(token, data) {
   return api_(token, true, function () {
     var s = settings_();
+    var oldPack = [s.orderSheetId, s.dataTab, s.piTab, s.packingTab].join('|');
     if (data.docPrefix != null) {
       var px = String(data.docPrefix).toUpperCase().replace(/\s+/g, '');
       if (px && !/-$/.test(px)) px += '-';
@@ -1467,6 +1468,14 @@ function adminSaveSettings(token, data) {
       s.orderSheetId = id;
     }
     if (data.orderTab != null) s.orderTab = String(data.orderTab).trim();
+    // Packing tabs (DATA / PI / PACKING) — lets the admin connect a different Google Sheet.
+    ['dataTab', 'piTab', 'packingTab'].forEach(function (k) { if (data[k] != null) s[k] = String(data[k]).replace(/\s+/g, ' ').trim().slice(0, 60); });
+    if (s.orderSheetId && (data.dataTab != null || data.orderSheet != null)) {
+      try {
+        var pss = SpreadsheetApp.openById(s.orderSheetId);
+        if (!tabByName_(pss, s.dataTab || 'DATA')) return fail_('Sheet me "' + (s.dataTab || 'DATA') + '" tab nahi mila. Tabs: ' + pss.getSheets().map(function (x) { return x.getName().trim(); }).join(', '));
+      } catch (e) { if (/tab nahi mila/.test(e.message)) throw e; }
+    }
     if (data.allowGallery != null) s.allowGallery = !!data.allowGallery;
     if (data.requireScan != null) s.requireScan = !!data.requireScan;
     if (data.writePI != null) s.writePI = !!data.writePI;
@@ -1503,6 +1512,11 @@ function adminSaveSettings(token, data) {
       s.checklist = cl;
     }
     setJSON_('PP_SETTINGS', s);
+    if ([s.orderSheetId, s.dataTab, s.piTab, s.packingTab].join('|') !== oldPack) {
+      // New sheet / tabs: throw away the old pending list so every phone reloads from the new sheet.
+      C_().remove('pidx:n');
+      try { packIndexPut_(buildPackIndex_()); } catch (e) {}
+    }
     return ok_({ settings: s });
   });
 }
@@ -1516,7 +1530,13 @@ function adminTestOrderSheet(token, sampleDoc) {
     var meta = orderMeta_(ss);
     var sample = null;
     if (sampleDoc) { C_().remove('ord3:' + canonDoc_(sampleDoc)); sample = orderInfo_(sampleDoc); }
-    return ok_({ name: ss.getName(), meta: meta, sample: sample, tabs: ss.getSheets().map(function (x) { return x.getName(); }) });
+    var pt = packTabs_(ss), pack = { data: pt.data ? pt.data.getName().trim() : '', pi: pt.pi ? pt.pi.getName().trim() : '', packing: pt.packing ? pt.packing.getName().trim() : '' };
+    if (pt.data) {
+      var dc = dataCols_(headIdx_(pt.data));
+      pack.missing = ['doc', 'sku', 'qty'].filter(function (k) { return dc[k] < 0; }).map(function (k) { return { doc: 'DOC No.', sku: 'SKU', qty: 'Qty' }[k]; });
+      try { var ix = buildPackIndex_(); pack.pendingDocs = ix.stats.pendingDocs; pack.pendingQty = ix.stats.pendingQty; pack.wait = ix.stats.waitDispatch || 0; } catch (e) { pack.error = e.message; }
+    }
+    return ok_({ name: ss.getName(), meta: meta, sample: sample, pack: pack, tabs: ss.getSheets().map(function (x) { return x.getName(); }) });
   });
 }
 
@@ -1951,7 +1971,7 @@ function submitPack(token, p) {
   });
 }
 // Audit trail (who packed what, scanned or typed) in PackProof's own log book.
-var PACKLOG_HEAD_ = ['Date', 'Time', 'Packer', 'Doc Number', 'Party', 'SKU', 'Qty', 'Scans', 'Manual', 'Boxes', 'Mode', 'Checklist', 'Time Taken (min)'];
+var PACKLOG_HEAD_ = ['Date', 'Time', 'Packer', 'Doc Number', 'Party', 'SKU', 'Qty', 'Scans', 'Manual', 'Boxes', 'Mode', 'Checklist', 'Time Taken (min)', 'Box Photos', 'Full Box (no photo)'];
 function logPackAudit_(u, doc, party, p, boxes) {
   var ss = getLogSheet_(), sh = ss.getSheetByName('Pack Log');
   if (!sh) { sh = ss.insertSheet('Pack Log'); sh.setFrozenRows(1); }
@@ -1961,7 +1981,7 @@ function logPackAudit_(u, doc, party, p, boxes) {
   var ck = (Array.isArray(p.checklist) ? p.checklist : []).map(function (x) { return '✓ ' + String(x).slice(0, 80); }).join(' | ');
   var mins = p.secs ? Math.round(parseFloat(p.secs) / 6) / 10 : '';
   var rows = (p.lines || []).map(function (l) {
-    return [d, t, u.name, doc, party, String(l.sku || '').toUpperCase(), parseFloat(l.qty) || 0, parseInt(l.scans, 10) || 0, l.manual ? 'Yes' : 'No', boxes, mode, ck, mins];
+    return [d, t, u.name, doc, party, String(l.sku || '').toUpperCase(), parseFloat(l.qty) || 0, parseInt(l.scans, 10) || 0, l.manual ? 'Yes' : 'No', boxes, mode, ck, mins, parseInt(p.photos, 10) || 0, parseInt(p.fullBoxes, 10) || 0];
   });
   if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, PACKLOG_HEAD_.length).setValues(rows);
 }

@@ -120,6 +120,31 @@ t('just packed DOC shows up in dispatch list at once', () => {
   const row = lb.sheets.find(s => s.getName() === 'Pack Log')._rows[1];
   assert.strictEqual(row[10], 'Swipe'); assert.strictEqual(row[11], '✓ Tape'); assert.strictEqual(row[12], 1.6);
 });
+t('pack log has box photo + full box columns', () => {
+  const r = G.submitPack(packer, { jobId: 'z2', doc: '7468', boxes: 3, photos: 1, fullBoxes: 2, lines: [{ sku: 'DTDG_FCW_BEST_70G', qty: 50 }] });
+  assert.ok(r.ok, r.error);
+  const lb = Object.values(G.SpreadsheetApp._books).find(b => b.name === 'PackProof Upload Log');
+  const rows = lb.sheets.find(s => s.getName() === 'Pack Log')._rows;
+  assert.strictEqual(rows[0][13], 'Box Photos'); const last = rows[rows.length - 1];
+  assert.strictEqual(last[13], 1); assert.strictEqual(last[14], 2);
+});
+t('connect another sheet: tabs saved, bad tab refused, index rebuilt from the new sheet', () => {
+  const NEW = 'NEWSHEET00000000000000000000000000000000000';
+  G.SpreadsheetApp._books[NEW] = (function () { const b = G.SpreadsheetApp.create('Other Orders'); return G.SpreadsheetApp._books[b.getId()]; })();
+  const book2 = Object.values(G.SpreadsheetApp._books).find(b => b.name === 'Other Orders');
+  const sh = book2.api.insertSheet('ORDERS');
+  sh.getRange(1, 1, 3, 7).setValues([['DATE', 'TIME', 'Name', 'DOC No.', 'Product', 'SKU', 'Qty'],
+    [today, '09:00', 'Second Sheet Party', 'DOC-PI-5001', 'X', 'DT_SUN_MTV_50GM', 60], [today, '09:00', 'Second Sheet Party', 'DOC-PI-5001', 'Y', 'DTDG_FCW_BEST_30G', 24]]);
+  const link = 'https://docs.google.com/spreadsheets/d/' + book2.id + '/edit';
+  assert.ok(!G.adminSaveSettings(admin, { orderSheet: link, dataTab: 'NOPE' }).ok);
+  const r = G.adminSaveSettings(admin, { orderSheet: link, dataTab: 'orders', piTab: '', packingTab: '' });
+  assert.ok(r.ok, r.error);
+  const idx = G.getPackIndex(packer);
+  assert.deepStrictEqual(Object.keys(idx.docs), ['DOC-PI-5001']);
+  assert.strictEqual(idx.docs['DOC-PI-5001'].p, 'Second Sheet Party');
+  const tst = G.adminTestOrderSheet(admin, '');
+  assert.ok(tst.ok, tst.error); assert.strictEqual(tst.pack.data, 'ORDERS'); assert.strictEqual(tst.pack.pendingDocs, 1);
+});
 t('router exposes v5 functions', () => {
   ['getCatalog', 'adminSaveProducts', 'addNewSku', 'setCourierLogo', 'getDispatchList', 'dispatchCheck'].forEach(fn => {
     const out = JSON.parse(G.doPost({ postData: { contents: JSON.stringify({ fn, args: [] }) } }).getContent());
