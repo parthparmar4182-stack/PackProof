@@ -3,8 +3,10 @@
  *  status: draft → queued → uploading → done
  *                         ↘ retry (auto, with backoff) / blocked (storage full) / error
  * ===================================================================== */
+// max 2 uploads at a time per phone: Apps Script allows ~30 requests at once in total,
+// so 10–15 packers uploading together still stay under the limit.
 var Outbox = {
-  max: 4, inflight: {}, paused: false, timer: null,
+  max: 2, inflight: {}, paused: false, timer: null,
   kick: function (delay) {
     clearTimeout(Outbox.timer);
     Outbox.timer = setTimeout(Outbox.pump, delay || 30);
