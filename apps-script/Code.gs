@@ -146,8 +146,30 @@ function docRegex_(doc) {
  * ========================================================================= */
 var AVATAR_COLORS_ = ['#1FA38A', '#E07A5F', '#3D5A80', '#8E6CCF', '#D4A017', '#C2185B', '#00838F', '#6D4C41', '#2E7D32', '#5C6BC0'];
 
-function users_() { return getJSON_('PP_USERS', []) || []; }
-function saveUsers_(list) { setJSON_('PP_USERS', list); }
+// Users live in Script Properties. One property holds max ~9 KB (~25 users),
+// so the list is split over PP_USERS_0..N when it grows (50+ users fine).
+function users_() {
+  var P = P_(), n = parseInt(P.getProperty('PP_USERS_N') || '0', 10);
+  if (!n) return getJSON_('PP_USERS', []) || [];
+  var parts = [];
+  for (var i = 0; i < n; i++) parts.push(P.getProperty('PP_USERS_' + i) || '');
+  try { return JSON.parse(parts.join('')) || []; } catch (e) { return getJSON_('PP_USERS', []) || []; }
+}
+function saveUsers_(list) {
+  var P = P_(), str = JSON.stringify(list), CH = 8000;
+  if (str.length <= CH) {
+    P.setProperty('PP_USERS', str);
+    var old = parseInt(P.getProperty('PP_USERS_N') || '0', 10);
+    for (var j = 0; j < old; j++) P.deleteProperty('PP_USERS_' + j);
+    P.deleteProperty('PP_USERS_N');
+    return;
+  }
+  var n = Math.ceil(str.length / CH), oldN = parseInt(P.getProperty('PP_USERS_N') || '0', 10);
+  for (var i = 0; i < n; i++) P.setProperty('PP_USERS_' + i, str.slice(i * CH, (i + 1) * CH));
+  P.setProperty('PP_USERS_N', String(n));
+  for (var k = n; k < oldN; k++) P.deleteProperty('PP_USERS_' + k);
+  P.setProperty('PP_USERS', '[]'); // old single key no longer used
+}
 function publicUser_(u) {
   return { id: u.id, name: u.name, gender: u.gender || 'm', role: u.role || 'packer', color: u.color, active: u.active !== false,
     photo: P_().getProperty('PP_AV_' + u.id) || '' };
@@ -1833,8 +1855,13 @@ function packIndex_(force) {
 }
 // Time trigger (every minute): rebuilds the index in the background so a
 // phone's request never waits for the sheet to be read.
+// Apps Script gives triggers ~90 min/day on a free Gmail account. So the
+// minute trigger only rebuilds when a phone asked for the list in the last
+// 15 minutes (nobody working = no sheet reads, no quota used).
 function warmPackIndex() {
   if (!settings_().orderSheetId) return;
+  var hit = parseInt(C_().get('pidx:hit') || '0', 10);
+  if (!hit || Date.now() - hit > 15 * 60000) return;
   packIndexPut_(buildPackIndex_());
 }
 function ensurePackTrigger_() {
@@ -1851,6 +1878,7 @@ function ensurePackTrigger_() {
 function getPackIndex(token, ver) {
   return api_(token, false, function () {
     ensurePackTrigger_();
+    try { C_().put('pidx:hit', String(Date.now()), 3600); } catch (e) {}
     var idx = packIndex_(false);
     if (ver && ver === idx.ver) return ok_({ same: true, ver: idx.ver, stats: idx.stats, at: idx.at });
     // The "packed, not dispatched" list is only for the Dispatch screen (getDispatchList).
@@ -1983,7 +2011,8 @@ function logPackAudit_(u, doc, party, p, boxes) {
   var rows = (p.lines || []).map(function (l) {
     return [d, t, u.name, doc, party, String(l.sku || '').toUpperCase(), parseFloat(l.qty) || 0, parseInt(l.scans, 10) || 0, l.manual ? 'Yes' : 'No', boxes, mode, ck, mins, parseInt(p.photos, 10) || 0, parseInt(p.fullBoxes, 10) || 0];
   });
-  if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, PACKLOG_HEAD_.length).setValues(rows);
+  // Lock: two packers finishing at the same second must not write the same rows.
+  if (rows.length) withLock_(20000, function () { sh.getRange(sh.getLastRow() + 1, 1, rows.length, PACKLOG_HEAD_.length).setValues(rows); });
 }
 
 /* =========================================================================
@@ -1994,7 +2023,7 @@ function logPackAudit_(u, doc, party, p, boxes) {
  *    logos:    { COURIER: 'data:image/...' }
  * ========================================================================= */
 var DEFAULT_TRAINING_URL_ = 'https://drive.google.com/file/d/1y7Rkf2tyX1VkUO9c3fL6pfJk-leVhr_i/view?usp=sharing';
-var DEFAULT_CHECKLIST_ = ['Saare products box ke andar', 'Bubble wrap / filler lagaya', 'Box 2 baar tape kiya', 'DOC slip box ke andar / upar'];
+var DEFAULT_CHECKLIST_ = []; // box checklist is OFF unless the admin adds points
 var WAIT_DAYS_ = 30, WAIT_MAX_ = 400;
 var CAT_IMG_MAX_ = 60000; // chars of a data URL (~44 KB image)
 function validLogo_(s) { return typeof s === 'string' && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(s) && s.length <= CAT_IMG_MAX_; }

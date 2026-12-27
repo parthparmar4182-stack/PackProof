@@ -68,7 +68,9 @@ function renderHome() {
     hmAct('chart', 'Overview', 'Pending / complete', 'c3', function () { go('overview'); }),
     hmAct('cloud', 'Uploads', 'Photo status', 'c4', function () { go('uploads'); }),
     hmAct('box', 'Box size', 'Case / dimension', 'c5', function () { go('boxsize'); }),
-    isAdmin() ? hmAct('truck', 'Dispatch check', 'Packed, gaya nahi', 'c6', function () { go('dispatch'); }) : hmAct('plus', 'Naya product', 'SKU + EAN + photo', 'c6', function () { newSkuSheet(); })));
+    isAdmin() ? hmAct('truck', 'Dispatch check', 'Packed, gaya nahi', 'c6', function () { go('dispatch'); }) : hmAct('plus', 'Naya product', 'SKU + EAN + photo', 'c6', function () { newSkuSheet(); }),
+    isAdmin() ? hmAct('plus', 'Naya SKU / Products', 'Photo · naam · case qty', 'c1', function () { go('products'); }) : null,
+    isAdmin() ? hmAct('users', 'Packers', 'Add / hatao', 'c2', function () { go('users'); }) : null));
   drawHomeOverview();
   renderHomeSync(); renderStorageBanner(); updateNet();
 }

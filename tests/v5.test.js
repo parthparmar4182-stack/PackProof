@@ -39,7 +39,7 @@ t('dispatch role can be created; packer too', () => {
 t('settings carry training link + default checklist + catalog version', () => {
   const s = G.whoami(packer).settings;
   assert.ok(/drive\.google\.com\/file\/d\/1y7Rkf2t/.test(s.trainingUrl));
-  assert.ok(s.checklist.length >= 3); assert.strictEqual(s.catVer, '0');
+  assert.strictEqual(s.checklist.length, 0); assert.strictEqual(s.catVer, '0');
 });
 t('admin edits checklist + training link (validated)', () => {
   assert.ok(!G.adminSaveSettings(admin, { trainingUrl: 'javascript:alert(1)' }).ok);
@@ -144,6 +144,27 @@ t('connect another sheet: tabs saved, bad tab refused, index rebuilt from the ne
   assert.strictEqual(idx.docs['DOC-PI-5001'].p, 'Second Sheet Party');
   const tst = G.adminTestOrderSheet(admin, '');
   assert.ok(tst.ok, tst.error); assert.strictEqual(tst.pack.data, 'ORDERS'); assert.strictEqual(tst.pack.pendingDocs, 1);
+});
+t('40+ users: list is split over several properties and still logs in', () => {
+  for (let i = 0; i < 42; i++) { const r = G.adminSaveUser(admin, { name: 'Packer ' + i, gender: 'm', role: 'packer', pin: '1111' }); assert.ok(r.ok, r.error); }
+  assert.ok(+G._props.PP_USERS_N >= 2, 'sharded');
+  Object.keys(G._props).filter(k => /^PP_USERS_\d+$/.test(k)).forEach(k => assert.ok(G._props[k].length <= 8000));
+  const list = G.adminListUsers(admin).users; assert.ok(list.length >= 44);
+  const u = list.find(x => x.name === 'Packer 41'); const l = G.login(u.id, '1111'); assert.ok(l.ok, l.error);
+  assert.ok(G.whoami(l.token).ok);
+  assert.ok(G.whoami(packer).ok, 'old tokens still valid');
+});
+t('admin removes a packer: their phone is logged out at once', () => {
+  const list = G.adminListUsers(admin).users; const u = list.find(x => x.name === 'Packer 41');
+  const tok41 = G.login(u.id, '1111').token;
+  const r = G.adminDeleteUser(admin, u.id); assert.ok(r.ok, r.error);
+  assert.strictEqual(G.whoami(tok41).code, 'AUTH');
+  assert.ok(!G.adminListUsers(admin).users.some(x => x.name === 'Packer 41'));
+});
+t('minute trigger does nothing when no phone asked recently', () => {
+  delete G._cache['pidx:hit']; const before = G._cache['pidx:n'];
+  G._cache['pidx:n'] = 'X'; G.warmPackIndex(); assert.strictEqual(G._cache['pidx:n'], 'X');
+  G._cache['pidx:n'] = before;
 });
 t('router exposes v5 functions', () => {
   ['getCatalog', 'adminSaveProducts', 'addNewSku', 'setCourierLogo', 'getDispatchList', 'dispatchCheck'].forEach(fn => {

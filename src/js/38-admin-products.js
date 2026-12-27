@@ -70,7 +70,7 @@ function productEditSheet(p) {
     var pv = h('button', { class: 'ns-ph', onclick: function () { fi.click(); } }, p && prodImgSrc(p.sku) ? h('img', { src: prodImgSrc(p.sku) }) : icon('camera'), h('span', null, 'Photo badlo'));
     if (p && prodImgSrc(p.sku)) pv.classList.add('has');
     var fi = h('input', { type: 'file', accept: 'image/*', style: { display: 'none' } });
-    fi.addEventListener('change', function () { var f = fi.files && fi.files[0]; if (!f) return; smallImage(f, 320, 0.8).then(function (u) { img = u; clear(pv); pv.appendChild(h('img', { src: u })); pv.classList.add('has'); }, function (e) { toast(e.message, true); }); });
+    fi.addEventListener('change', function () { var f = fi.files && fi.files[0]; if (!f) return; smallImage(f, 256, 0.72).then(function (u) { img = u; clear(pv); pv.appendChild(h('img', { src: u })); pv.classList.add('has'); }, function (e) { toast(e.message, true); }); });
     var sku = h('input', { class: 'inp', value: d.sku, placeholder: 'SKU', autocapitalize: 'characters' }); if (!isNew) sku.readOnly = true;
     var nm = h('input', { class: 'inp', value: d.name, placeholder: 'Product naam' });
     var ean = h('input', { class: 'inp', value: d.ean, placeholder: 'EAN (13 digit)', inputmode: 'numeric' });

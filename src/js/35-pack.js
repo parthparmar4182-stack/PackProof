@@ -373,17 +373,15 @@ function renderPackBox() {
     var j = boxPhoto(p, n), full = !j && p.full[n];
     if (j) nPh++; else if (full) nFull++; else pending.push(n);
     var row = h('div', { class: 'bxr ' + (j ? 'ph' : full ? 'full' : 'todo') },
-      j ? h('img', { class: 'bxr-th', src: thumbURL(j), alt: '' }) : h('span', { class: 'bxr-th ic' }, full ? icon('check') : icon('box')),
-      h('div', { class: 'bxr-m' }, h('b', null, 'BOX ' + n),
-        h('small', null, j ? (j.status === 'done' ? '☁ Photo upload ho gayi' : '📷 Photo · upload ho rahi hai') : full ? '✓ Full box — photo nahi' : 'Photo ya swipe baaki')));
+      j ? h('img', { class: 'bxr-th', src: thumbURL(j), alt: '' }) : full && full !== 1 && prodImgSrc(full) ? prodThumb(full, 46) : h('span', { class: 'bxr-th ic' }, full ? icon('check') : icon('box')),
+      h('div', { class: 'bxr-m' }, h('b', null, 'BOX ' + n + (full && full !== 1 ? ' · ' + (skuParts(full).size || '') : '')),
+        h('small', null, j ? (j.status === 'done' ? '☁ Photo upload ho gayi' : '📷 Photo · upload ho rahi hai') : full ? '✓ Full box' + (full !== 1 ? ' — ' + ((product(full) || {}).name || full) : '') + ' · photo nahi' : 'Photo ya swipe baaki')));
     if (full) row.appendChild(h('button', { class: 'bxr-undo', onclick: function () { delete p.full[n]; saveUI(); renderPackBox(); } }, '↩'));
     list.appendChild(row);
-    if (!j && !full) list.appendChild(slideBar('Full box hai → swipe karo (photo nahi)', function () { p.full[n] = 1; saveUI(); vib(15); beep('ok'); renderPackBox(); }));
+    if (!j && !full) list.appendChild(slideBar('Full box hai → swipe karo (photo nahi)', function () { pickFullBoxSku(p, [n]); }));
   })(i);
   w.appendChild(list);
-  if (pending.length > 1) w.appendChild(slideBar('Baaki ' + pending.length + ' box full hain → ek swipe', function () {
-    pending.forEach(function (n) { p.full[n] = 1; }); saveUI(); vib([15, 30, 15]); beep('ok'); renderPackBox();
-  }, 'all'));
+  if (pending.length > 1) w.appendChild(slideBar('Baaki ' + pending.length + ' box full hain → ek swipe', function () { pickFullBoxSku(p, pending); }, 'all'));
   var nxt = nextPendingBox(p);
   w.appendChild(h('button', { class: 'capbig', onclick: function () { packShoot(); } }, h('div', { class: 'cc' }, icon('camera')),
     h('b', null, nxt <= need ? 'BOX ' + nxt + ' ki photo lo' : 'Aur box ki photo'), h('small', null, nPh + ' photo · ' + nFull + ' full box · ' + need + ' total')));
@@ -446,7 +444,7 @@ function finishPack() {
   var need = p.boxes || 1, ph = 0, fullN = 0, boxList = [];
   for (var bi = 1; bi <= need; bi++) {
     if (boxPhoto(p, bi)) { ph++; boxList.push({ n: bi, t: 'photo' }); }
-    else if (p.full && p.full[bi]) { fullN++; boxList.push({ n: bi, t: 'full' }); }
+    else if (p.full && p.full[bi]) { fullN++; boxList.push({ n: bi, t: 'full', sku: p.full[bi] !== 1 ? p.full[bi] : '' }); }
     else { toast('BOX ' + bi + ' ki photo lo ya full box swipe karo', true); return; }
   }
   var items = packChecklist(), ck = p.ck || {};
@@ -552,15 +550,26 @@ function flingTop(dir, l, clash) {
 }
 
 /* ---------- box checklist + pack summary ---------- */
-var DEFAULT_CHECKLIST = ['Saare products box ke andar', 'Bubble wrap / filler lagaya', 'Box 2 baar tape kiya', 'DOC slip box ke andar / upar'];
+var DEFAULT_CHECKLIST = []; // off unless the admin adds points
 function packChecklist() { var c = S.settings && S.settings.checklist; return Array.isArray(c) ? c : DEFAULT_CHECKLIST; }
 function fmtSecs(s) { s = Math.max(0, s | 0); var m = Math.floor(s / 60); return m ? m + ' min ' + (s % 60) + ' sec' : s + ' sec'; }
 // Draws a clean A4-ish summary (DOC, party, every SKU with qty + case, boxes,
 // checklist, who / when / how long) and queues it like a photo of that DOC.
+function loadImg(src) {
+  return new Promise(function (res) { if (!src) { res(null); return; } var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = src; setTimeout(function () { res(null); }, 4000); });
+}
 function packSummaryJob(p, order, lines, pj) {
+  var skus = {}; (pj.boxList || []).forEach(function (b) { if (b.sku) skus[b.sku] = 1; });
+  var ks = Object.keys(skus);
+  return Promise.all(ks.map(function (k) { return loadImg(prodImgSrc(k)); })).then(function (ims) {
+    var map = {}; ks.forEach(function (k, i) { map[k] = ims[i]; });
+    return drawPackSummary(p, order, lines, pj, map);
+  });
+}
+function drawPackSummary(p, order, lines, pj, imgs) {
   var W = 1080, rowH = 74, top = 380, n = lines.length, items = pj.checklist || [];
-  var bl = pj.boxList || [], blRows = Math.ceil(bl.length / 4);
-  var H = top + n * rowH + 60 + 120 + items.length * 46 + 150 + (bl.length ? 70 + blRows * 62 : 0);
+  var bl = pj.boxList || [], blRows = Math.ceil(bl.length / 3);
+  var H = top + n * rowH + 60 + 120 + items.length * 46 + 150 + (bl.length ? 70 + blRows * 92 : 0);
   var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   var c = cv.getContext('2d');
   var css = getComputedStyle(document.body), brand = (css.getPropertyValue('--brand') || '#0F766E').trim() || '#0F766E';
@@ -599,12 +608,16 @@ function packSummaryJob(p, order, lines, pj) {
   if (bl.length) {
     c.fillStyle = '#0B1110'; c.font = '900 28px Arial'; c.fillText('Boxes  (' + (pj.photos || 0) + ' photo · ' + (pj.fullBoxes || 0) + ' full box)', 56, y); y += 22;
     bl.forEach(function (b, i) {
-      var x0 = 56 + (i % 4) * 246, y0 = y + Math.floor(i / 4) * 62;
-      c.fillStyle = b.t === 'photo' ? '#E8F1FF' : '#E7F7EE'; roundRect(c, x0, y0, 230, 50, 12); c.fill();
-      c.fillStyle = b.t === 'photo' ? '#1D4ED8' : '#15803D'; c.font = '800 23px Arial';
-      c.fillText('BOX ' + b.n + (b.t === 'photo' ? '  · Photo' : '  · Full ✓'), x0 + 14, y0 + 33);
+      var x0 = 56 + (i % 3) * 328, y0 = y + Math.floor(i / 3) * 92;
+      c.fillStyle = b.t === 'photo' ? '#E8F1FF' : '#E7F7EE'; roundRect(c, x0, y0, 312, 80, 14); c.fill();
+      var im = b.sku && imgs[b.sku], tx = x0 + 16;
+      if (im) { c.fillStyle = '#fff'; roundRect(c, x0 + 8, y0 + 8, 64, 64, 10); c.fill(); var sc = Math.min(60 / im.width, 60 / im.height); c.drawImage(im, x0 + 40 - im.width * sc / 2, y0 + 40 - im.height * sc / 2, im.width * sc, im.height * sc); tx = x0 + 84; }
+      c.fillStyle = b.t === 'photo' ? '#1D4ED8' : '#15803D'; c.font = '900 24px Arial';
+      c.fillText('BOX ' + b.n, tx, y0 + 34);
+      c.font = '700 19px Arial';
+      c.fillText(b.t === 'photo' ? '📷 Photo' : '✓ Full' + (b.sku ? ' · ' + (skuParts(b.sku).size || b.sku).slice(0, 14) : ' · mixed'), tx, y0 + 62);
     });
-    y += blRows * 62 + 48;
+    y += blRows * 92 + 48;
   }
   if (items.length) {
     c.fillStyle = '#0B1110'; c.font = '900 28px Arial'; c.fillText('Box checklist', 56, y); y += 44;
@@ -634,7 +647,7 @@ function newSkuSheet(pre) {
     var fi = h('input', { type: 'file', accept: 'image/*', capture: 'environment', style: { display: 'none' } });
     fi.addEventListener('change', function () {
       var f = fi.files && fi.files[0]; if (!f) return;
-      smallImage(f, 320, 0.8).then(function (d) { img = d; clear(pv); pv.appendChild(h('img', { src: d })); pv.classList.add('has'); }, function (e) { toast(e.message, true); });
+      smallImage(f, 256, 0.72).then(function (d) { img = d; clear(pv); pv.appendChild(h('img', { src: d })); pv.classList.add('has'); }, function (e) { toast(e.message, true); });
     });
     var sku = h('input', { class: 'inp', placeholder: 'SKU (jaise DT_SUN_VITC_30G)', value: pre.sku || '', autocapitalize: 'characters', autocomplete: 'off' });
     var ean = h('input', { class: 'inp', placeholder: 'EAN barcode (13 digit)', inputmode: 'numeric', value: pre.ean || '', autocomplete: 'off' });
@@ -673,5 +686,27 @@ function smallImage(file, side, q, mime) {
     if (d.length > 58000) d = cv.toDataURL('image/jpeg', 0.6);
     if (d.length > 58000) throw new Error('Photo bahut badi hai');
     return d;
+  });
+}
+
+// Full box (no photo): packer taps which product is in it — its image shows
+// on the box row and in the pack summary. "Mixed" = more than one product.
+function pickFullBoxSku(p, boxes) {
+  var o = pendingOrder(p.doc), lines = o ? packLines(o.order) : [];
+  var done = function (sku) { boxes.forEach(function (n) { p.full[n] = sku || 1; }); saveUI(); vib(15); beep('ok'); closeSheet(); renderPackBox(); };
+  if (lines.length === 1) { done(lines[0].sku); return; }
+  openSheet(function (sh) {
+    sh.appendChild(h('h2', null, (boxes.length > 1 ? boxes.length + ' full box' : 'BOX ' + boxes[0]) + ' me kaunsa product hai?'));
+    sh.appendChild(h('div', { class: 'sh-sub' }, 'Photo nahi li ja rahi — product chuno taaki record me image rahe.'));
+    var g = h('div', { class: 'fb-grid' });
+    lines.forEach(function (l) {
+      var pr = product(l.sku), cs = casesOf(l.sku);
+      g.appendChild(h('button', { class: 'fb-t', onclick: function () { done(l.sku); } }, prodThumb(l.sku, 84),
+        h('b', null, (skuParts(l.sku).size || l.sku)), h('small', null, ((pr && pr.name) || l.name || l.sku).slice(0, 40)),
+        cs.length ? h('span', { class: 'badge b-brand' }, '1 case = ' + cs.join(' / ')) : null));
+    });
+    sh.appendChild(g);
+    sh.appendChild(h('button', { class: 'btn btn-g', onclick: function () { done(1); } }, icon('boxes'), 'Mixed / alag-alag product'));
+    sh.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: function () { closeSheet(); renderPackBox(); } }, 'Cancel'));
   });
 }

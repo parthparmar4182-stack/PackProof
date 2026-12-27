@@ -17,7 +17,7 @@ SCR.admin = {
       ['drive', '#1FA38A', 'Storage (Google Drive)', 'Drive bhar gayi? Naya folder / dusra account jodo', function () { go('storage'); }],
       ['sheet', '#2E7D32', 'Order Sheet & App Settings', 'Sheet, DOC-PI- prefix, Reship folder, gallery rule', function () { go('sheetcfg'); }],
       ['boxes', '#0F766E', 'Products (Master data)', 'SKU, naam, case size, dimension, EAN, photo · Excel import', function () { go('products'); }],
-      ['listcheck', '#D97706', 'Box checklist & Training video', 'Packing ke checklist points, naye logon ka video link', packSettingsSheet]
+      ['listcheck', '#D97706', 'Training video (+ optional checklist)', 'Naye logon ka video link · checklist abhi OFF hai', packSettingsSheet]
     ]);
     menu('Dispatch', [
       ['truck', '#7C3AED', 'Dispatch check', 'Packed hai par dispatch nahi hua — floor par check', function () { go('dispatch'); }]

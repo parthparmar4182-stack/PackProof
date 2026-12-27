@@ -77,8 +77,8 @@ function boxSizeCard(p) {
 function packSettingsSheet() {
   var pts = packChecklist().slice();
   openSheet(function (sh) {
-    sh.appendChild(h('h2', null, 'Box checklist & video'));
-    sh.appendChild(h('div', { class: 'sh-sub' }, 'Packing complete karne se pehle packer ko ye sab tick karna hoga (max 10). Khali chhod do to checklist nahi aayegi.'));
+    sh.appendChild(h('h2', null, 'Training video & checklist'));
+    sh.appendChild(h('div', { class: 'sh-sub' }, 'Checklist abhi OFF hai (khali). Kabhi zaroorat ho to points add karo — packer ko Complete se pehle tick karna hoga (max 10).'));
     var list = h('div', { class: 'ck-ed' });
     function draw() {
       clear(list);

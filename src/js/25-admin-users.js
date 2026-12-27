@@ -27,7 +27,8 @@ function drawUsers(list) {
     wrap.appendChild(h('div', { class: 'list-row', style: { opacity: u.active ? 1 : .55 } },
       h('button', { class: 'urow', onclick: function () { userSheet(u); } }, avatar(u, 46), h('div', { class: 'm' }, h('div', { class: 't' }, u.name + (me() && u.id === me().id ? ' (aap)' : '')),
         h('div', { class: 's' }, roleLabel(u.role) + ' · ' + (u.gender === 'f' ? 'Female' : 'Male') + (u.active ? '' : ' · Disabled')))),
-      u.active ? h('button', { class: 'linkbtn', onclick: function () { shareLinkSheet(u); } }, icon('link'), 'Link') : null));
+      u.active ? h('button', { class: 'linkbtn', onclick: function () { shareLinkSheet(u); } }, icon('link'), 'Link') : null,
+      me() && u.id !== me().id ? h('button', { class: 'ib us-del', 'aria-label': u.name + ' ko hatao', onclick: function () { removeUserConfirm(u); } }, icon('trash')) : null));
   });
   b.appendChild(wrap);
 }
@@ -103,3 +104,12 @@ function userSheet(u, draft, pinDraft) {
 
 var ROLE_HINT = { packer: 'Packing, photo, manifest, reship', dispatch: 'Sirf Home + Dispatch check: packed par dispatch baaki DOC floor par check karega', admin: 'Sab kuch + settings' };
 function roleLabel(r) { return r === 'admin' ? 'ADMIN' : r === 'dispatch' ? 'DISPATCH' : 'PACKER'; }
+
+// Admin: remove any packer in one tap (their phone is logged out at once; photos stay in Drive).
+function removeUserConfirm(u) {
+  confirmBox(u.name + ' ko hatayein?', 'Is user ka login turant band ho jayega. Unki uploaded photos aur sheet records safe rahenge. Sirf rok na ho to "Active" off bhi kar sakte ho.', 'Haan, hatao', true).then(function (y) {
+    if (!y) return;
+    busy('Hata rahe hain…');
+    api('adminDeleteUser', u.id).then(function (r) { unbusy(); if (!r.ok) { toast(r.error, true); return; } toast('✅ ' + u.name + ' hata diya'); drawUsers(r.users); });
+  });
+}
