@@ -2,14 +2,23 @@
  *  MESSAGES (packer <-> admin) + PHOTO MISSING alerts      — v5.4
  *  - A packer / dispatch user has one chat with "Admin" (all admins see it).
  *  - Admin sees one chat per packer and can reply in it.
+ *  - Messages are NOT saved: the server keeps them only in its temporary
+ *    cache (gone after 6 h) and the phone keeps them only in memory.
+ *    The phone stores just "last read" times (no message text).
  *  - The phone asks for new messages every 60 s while the app is open
  *    (every 12 s while the chat is on screen) and shows a notification.
  *  - "Photo upload nahi hui": packed DOCs with no photo (from the pack
  *    index) are shown on Home for everyone, with a notification once a day.
  * ===================================================================== */
-S.msgs = ls.get('pp5_msgs', null) || { list: [], since: 0, seen: {} };
+ls.set('pp5_msgs', null);   // never keep message text on the phone
+S.msgs = { list: [], since: 0, seen: ls.get('pp5_msg_seen', {}) };
 var MSG = { busy: null, timer: null, open: '' };
-function msgSave() { if (S.msgs.list.length > 400) S.msgs.list = S.msgs.list.slice(-400); ls.set('pp5_msgs', S.msgs); }
+// Only the "last read" times are kept (no text). Message list stays in memory.
+function msgSave() {
+  if (S.msgs.list.length > 400) S.msgs.list = S.msgs.list.slice(-400);
+  var cut = Date.now() - 7 * 864e5; Object.keys(S.msgs.seen).forEach(function (k) { if (S.msgs.seen[k] < cut) delete S.msgs.seen[k]; });
+  ls.set('pp5_msg_seen', S.msgs.seen);
+}
 function myThread() { var u = me(); return u ? u.id : ''; }
 function msgThreads() {
   var m = {};
@@ -38,7 +47,7 @@ function msgBtn() { return h('button', { class: 'ib bell msg-b', 'aria-label': '
 function syncMessages(quiet) {
   if (!online() || !hasGAS() || !S.sess) return Promise.resolve();
   if (MSG.busy) return MSG.busy;
-  var first = !S.msgs.since;
+  var lastNotified = ls.get('pp5_msg_nt', 0);
   return MSG.busy = api('getMessages', S.msgs.since || 0).then(function (r) {
     if (!r || !r.ok) return;
     var have = {}; S.msgs.list.forEach(function (x) { have[x.i] = 1; });
@@ -47,22 +56,22 @@ function syncMessages(quiet) {
     S.msgs.list = S.msgs.list.concat(fresh).sort(function (a, b) { return a.ts - b.ts; });
     S.msgs.since = Math.max(S.msgs.since || 0, fresh[fresh.length - 1].ts);
     msgSave();
-    var incoming = fresh.filter(function (x) { return isAdmin() ? x.r !== 'admin' : x.r === 'admin'; });
-    // First sync on this phone: old messages are not "new" — no notification flood.
-    if (!first && incoming.length) {
+    // Notify only for messages from the other side that were never notified on this phone.
+    var incoming = fresh.filter(function (x) { return (isAdmin() ? x.r !== 'admin' : x.r === 'admin') && x.ts > lastNotified && x.ts > (S.msgs.seen[x.t] || 0); });
+    if (incoming.length) {
       var x = incoming[incoming.length - 1];
       if (!(S.screen === 'messages' && MSG.open === x.t && !document.hidden))
         notify('💬 ' + (isAdmin() ? x.n : 'Admin (' + x.n + ')'), x.x.slice(0, 120), { go: 'messages', tag: 'msg-' + x.t, kind: 'info', toastBody: true });
+      ls.set('pp5_msg_nt', x.ts);
     }
-    if (first) incoming.forEach(function (x) { S.msgs.seen[x.t] = Math.max(S.msgs.seen[x.t] || 0, x.ts - 1); });
-    if (first) msgSave();
     if (S.screen === 'messages') drawMessages();
   }).then(function () { MSG.busy = null; updateMsgBadge(); }, function () { MSG.busy = null; });
 }
 function msgLoop() {
   clearTimeout(MSG.timer);
-  var every = S.screen === 'messages' ? 12000 : 60000;
-  MSG.timer = setTimeout(function () { if (!document.hidden) { syncMessages(); checkNoPhoto(); } msgLoop(); }, every);
+  // Chat open: 12 s. App open: 60 s. App in background: 2 min (so a phone notification can still come).
+  var every = document.hidden ? 120000 : S.screen === 'messages' ? 12000 : 60000;
+  MSG.timer = setTimeout(function () { if (S.sess) { syncMessages(); if (!document.hidden) checkNoPhoto(); } msgLoop(); }, every);
 }
 document.addEventListener('visibilitychange', function () { if (!document.hidden && S.sess) { syncMessages(); msgLoop(); } });
 
@@ -105,6 +114,7 @@ function drawMsgChat(b, t) {
   var name = isAdmin() ? ((list[0] && list[0].tn) || (findUserName(t)) || 'Packer') : 'Admin';
   b.appendChild(h('div', { class: 'msg-hd' }, icon(isAdmin() ? 'user' : 'users'), h('b', null, name)));
   var box = h('div', { class: 'msg-list' });
+  box.appendChild(h('div', { class: 'msg-note' }, icon('lock'), 'Messages kahin save nahi hote — 6 ghante baad apne aap mit jaate hain.'));
   if (!list.length) box.appendChild(h('div', { class: 'empty' }, isAdmin() ? 'Pehla message likho' : 'Koi dikkat, sawaal ya DOC ki baat? Admin ko yahan likho.'));
   var lastDay = '';
   list.forEach(function (x) {

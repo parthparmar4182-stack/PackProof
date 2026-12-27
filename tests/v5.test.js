@@ -201,9 +201,30 @@ t('messages: packer -> admin, admin reply, other packer cannot see', () => {
   const pm = G.getMessages(packer, 0); assert.strictEqual(pm.msgs.length, 2);
   assert.strictEqual(G.getMessages(other, 0).msgs.length, 0);
   assert.strictEqual(G.getMessages(packer, rep.msg.ts).msgs.length, 0, 'since filter');
-  delete G._cache['msgs:n'];  // cache lost -> rebuilt from the Messages sheet
-  assert.strictEqual(G.getMessages(packer, 0).msgs.length, 2);
+  // Not saved anywhere: no 'Messages' tab in any sheet, and messages older than 6 h are gone.
+  Object.values(G.SpreadsheetApp._books).forEach(b => assert.ok(!b.sheets.some(sh => sh.getName() === 'Messages'), 'no Messages tab'));
+  const raw = JSON.parse(G.chunkGet_('msgs')); raw.forEach(m => { m.ts -= 7 * 3600 * 1000; }); G.chunkPut_('msgs', JSON.stringify(raw), 21600);
+  assert.strictEqual(G.getMessages(packer, 0).msgs.length, 0, 'older than 6 h dropped');
   assert.strictEqual(G.sendMessage(packer, 'x'.repeat(900)).msg.x.length, 500);
+});
+t('order sheet read is bounded to the last rows (fast after years of data)', () => {
+  const rows = [['h']]; for (let i = 1; i <= 50; i++) rows.push([i]);
+  const sh = { getLastRow: () => rows.length, getRange: (r, c, nr, nc) => ({ getValues: () => rows.slice(r - 1, r - 1 + nr) }) };
+  const v = G.tailRows_(sh, 1, 10); assert.strictEqual(v.length, 10); assert.strictEqual(v[0][0], 41); assert.strictEqual(v[9][0], 50);
+  assert.strictEqual(G.tailRows_(sh, 1, 1000).length, 50);
+});
+t('log book rotates before Google Sheets 10M cell limit; old one kept', () => {
+  const before = G.PropertiesService.getScriptProperties().getProperty('PP_LOG_SHEET_ID');
+  const keep = G.LOG_MAX_ROWS_; G.LOG_MAX_ROWS_ = 1;
+  Object.keys(G._cache).filter(k => k.startsWith('logchk:')).forEach(k => delete G._cache[k]);
+  const ss = G.getLogSheet_();
+  G.LOG_MAX_ROWS_ = keep;
+  const after = G.PropertiesService.getScriptProperties().getProperty('PP_LOG_SHEET_ID');
+  assert.notStrictEqual(after, before); assert.strictEqual(ss.getId(), after);
+  const old = JSON.parse(G.PropertiesService.getScriptProperties().getProperty('PP_LOG_OLD'));
+  assert.strictEqual(old[old.length - 1].id, before);
+  assert.ok(G.prevLogBook_(), 'previous book still read for 10 days');
+  assert.strictEqual(G.getLogSheet_().getId(), after, 'checked once a day only');
 });
 t('router exposes v5 functions', () => {
   ['getCatalog', 'adminSaveProducts', 'addNewSku', 'setCourierLogo', 'getDispatchList', 'dispatchCheck', 'sendMessage', 'getMessages', 'getNoPhotoList'].forEach(fn => {

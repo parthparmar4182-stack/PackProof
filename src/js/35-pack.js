@@ -295,7 +295,7 @@ function packScan(handler) {
       };
       tick();
     } else {
-      loadScript('https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js').then(function () {
+      loadScript('assets/vendor/zxing-library-0.21.3.min.js').then(function () {
         if (!SCAN.stream || !window.ZXing) return;
         var r = SCAN.zx = new window.ZXing.BrowserMultiFormatReader();
         r.decodeFromStream(SCAN.stream, v, function (res) { if (res) gotScan(res.getText()); });

@@ -220,3 +220,5 @@ body[data-role="dispatch"] .hm-acts{margin-top:12px;}
   #scr-home .top.clean #net-pill.b-err { background: #ff6b6b !important; }
   #scr-home .top.clean .brand-s { display: none; }
 }
+.msg-note { align-self: center; display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); text-align: center; padding: 2px 8px 4px; }
+.msg-note svg { width: 13px; height: 13px; flex: none; }

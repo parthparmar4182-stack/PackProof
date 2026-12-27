@@ -56,7 +56,7 @@ function doLookup(doc) {
 }
 function makePdf(doc, btn) {
   btn.disabled = true; var old = btn.innerHTML; btn.textContent = 'PDF ban raha hai…';
-  Promise.all([loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'), api('getOrderImagesForPdf', doc)]).then(function (a) {
+  Promise.all([loadScript('assets/vendor/jspdf-2.5.1.umd.min.js'), api('getOrderImagesForPdf', doc)]).then(function (a) {
     var r = a[1];
     if (!r.ok) throw new Error(r.error);
     var pdf = new window.jspdf.jsPDF({ unit: 'pt', format: 'a4', compress: true });
