@@ -92,7 +92,7 @@ function makeEnv(opts) {
       };
       return rg;
     }
-    const api = { getName: () => sh.name, setName: n => { sh.name = n; }, getLastRow: () => sh.rows.length, getLastColumn: () => width(),
+    const api = { getName: () => sh.name, setName: n => { sh.name = n; }, getLastRow: () => sh.rows.length, getLastColumn: () => width(), getMaxRows: () => Math.max(1000, sh.rows.length), getMaxColumns: () => Math.max(26, width()),
       getRange: (r, c, nr, nc) => Range(r, c, nr, nc), getDataRange: () => Range(1, 1, sh.rows.length || 1, width() || 1),
       appendRow: row => { sh.rows.push(row.slice()); }, setFrozenRows: () => {}, setColumnWidth: () => {}, _rows: sh.rows, getParent: () => api._book };
     sh.api = api; return api;

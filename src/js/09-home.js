@@ -7,13 +7,15 @@ SCR.home = {
       h('div', { style: { flex: 1, display: 'flex', alignItems: 'center', gap: '10px' } }, markSVG('mini-mark sm'),
         h('div', null, h('div', { class: 'brand-t' }, 'PACKPROOF'), h('div', { class: 'brand-s' }, 'Dermatouch'))),
       h('span', { class: 'badge b-ok', id: 'net-pill' }, '● Online'),
+      msgBtn(),
       bellBtn(),
       h('button', { class: 'ib', id: 'theme-btn', onclick: function () { toggleTheme(); this.replaceChild(icon(document.body.getAttribute('data-theme') === 'dark' ? 'sun' : 'moon'), this.firstChild); } }, icon(document.body.getAttribute('data-theme') === 'dark' ? 'sun' : 'moon'))));
     el.appendChild(h('div', { id: 'home-body' }));
   },
   show: function () {
-    renderHome(); loadHomeStats(); updateBell();
-    syncPackIndex(false).then(function () { if (S.screen === 'home') drawHomeOverview(); });
+    renderHome(); loadHomeStats(); updateBell(); updateMsgBadge();
+    syncMessages(); msgLoop();
+    syncPackIndex(false).then(function () { if (S.screen === 'home') drawHomeOverview(); checkNoPhoto(); });
   },
   onJobs: function () { renderHomeSync(); }
 };
@@ -54,6 +56,7 @@ function renderHome() {
   b.appendChild(trainingCard(true));
   b.appendChild(h('div', { id: 'storage-banner' }));
   b.appendChild(h('div', { id: 'home-sync' }));
+  b.appendChild(h('div', { id: 'hm-np' }));
   b.appendChild(h('div', { id: 'hm-disp' }));
   b.appendChild(h('div', { id: 'hm-age' }));
   var srch = h('input', { class: 'inp hm-search', placeholder: 'Party / DOC dhoondho', autocomplete: 'off' });
@@ -100,6 +103,8 @@ function drawHomeOverview() {
     if (pc) countUp(pc, Math.round(frac * 100));
     if (body && body._ring) requestAnimationFrame(function () { setRing(body._ring, frac); });
   }
+  // Packed DOCs with no photo (everyone sees it)
+  var npw = $('hm-np'); if (npw) { clear(npw); var npc = noPhotoCard(); if (npc) npw.appendChild(npc); }
   // Courier-wise dispatch today (PI sheet: DISPATCH + DAY DISPATCH)
   var dw = $('hm-disp');
   if (dw) {

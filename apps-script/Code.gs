@@ -47,7 +47,8 @@ function apiMap_() {
     logReship: logReship, listReships: listReships, getReshipLogSheetUrl: getReshipLogSheetUrl,
     getPackIndex: getPackIndex, getPackDoc: getPackDoc, submitPack: submitPack,
     getCatalog: getCatalog, adminSaveProducts: adminSaveProducts, addNewSku: addNewSku, setCourierLogo: setCourierLogo,
-    getDispatchList: getDispatchList, dispatchCheck: dispatchCheck };
+    getDispatchList: getDispatchList, dispatchCheck: dispatchCheck,
+    sendMessage: sendMessage, getMessages: getMessages, getNoPhotoList: getNoPhotoList };
 }
 function doPost(e) {
   var out;
@@ -591,6 +592,8 @@ function T_usage_(t) {
   return { used: t.sharedDrive ? 0 : mq.used, limit: t.sharedDrive ? 0 : mq.limit, email: t.sharedDrive ? 'Shared Drive' : myEmail_(), shared: !!t.sharedDrive };
 }
 function docSpec_(doc) { return { base: 'root', parts: [doc] }; }
+// Checklist photo: "CHECKLIST" (pack flow) or "Checklist_<name>_<time>" (Photo tab).
+function isChecklistFile_(f) { return f && /^checklist/i.test(String(f.name || '')); }
 function isProofFile_(f) {
   return f && /^image\//.test(f.mime || 'image/') && !/-ITEMS$/.test(f.name) && !/-ITEMS-SUMMARY$/.test(f.name);
 }
@@ -882,15 +885,16 @@ function countDocPhotos_(doc) {
   var hit = cache.get(key);
   if (hit) return JSON.parse(hit);
   var all = listDocAll_(doc);
-  var boxes = [], n = 0;
+  var boxes = [], n = 0, ck = 0;
   all.files.forEach(function (f) {
     if (!isProofFile_(f)) return;
     n++;
     var m = f.name.match(/^BOX-(\d+)$/i);
     if (m) boxes.push(parseInt(m[1], 10));
+    if (isChecklistFile_(f)) ck++;
   });
   boxes.sort(function (a, b) { return a - b; });
-  var res = { count: n, boxes: boxes, folderUrl: all.folderUrl };
+  var res = { count: n, boxes: boxes, folderUrl: all.folderUrl, checklist: ck };
   cache.put(key, JSON.stringify(res), 45);
   return res;
 }
@@ -900,12 +904,46 @@ function countDocPhotos_(doc) {
  *  Columns kept compatible with the old sheet: A Date&Time, B Packer,
  *  C Doc Number, D Photos, E Folder Link, F Party Name, G Storage
  * ========================================================================= */
-var LOG_HEAD_ = ['Date & Time', 'Packer', 'Doc Number', 'Photos', 'Drive Folder Link', 'Party Name', 'Storage'];
+var LOG_HEAD_ = ['Date & Time', 'Packer', 'Doc Number', 'Photos', 'Drive Folder Link', 'Party Name', 'Storage', 'Checklist'];
+// Google Sheets allows 10 million cells per file. After years of packing the log book
+// would fill up and every write would fail, so once a day we check its size and start a
+// new log book before it gets close (old one stays in Drive, listed in PP_LOG_OLD).
+var LOG_MAX_CELLS_ = 7000000, LOG_MAX_ROWS_ = 300000;
+function logRotateIfFull_(ss) {
+  var c = C_(), key = 'logchk:' + fmt_(new Date(), 'yyyyMMdd');
+  if (c.get(key)) return ss;
+  c.put(key, '1', 21600);
+  try {
+    var cells = 0, rows = 0;
+    ss.getSheets().forEach(function (sh) { cells += sh.getMaxRows() * sh.getMaxColumns(); rows = Math.max(rows, sh.getLastRow()); });
+    if (cells < LOG_MAX_CELLS_ && rows < LOG_MAX_ROWS_) return ss;
+    return withLock_(20000, function () {
+      var P = P_(), cur = P.getProperty('PP_LOG_SHEET_ID');
+      if (cur !== ss.getId()) return SpreadsheetApp.openById(cur);   // someone else rotated already
+      var old = getJSON_('PP_LOG_OLD', []) || [];
+      old.push({ id: cur, until: fmt_(new Date(), 'dd-MM-yyyy') });
+      var n = SpreadsheetApp.create('PackProof Upload Log ' + (old.length + 1) + ' (from ' + fmt_(new Date(), 'MMM yyyy') + ')');
+      try { DriveApp.getFileById(n.getId()).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.EDIT); } catch (e) {}
+      P.setProperty('PP_LOG_OLD', JSON.stringify(old.slice(-50)));
+      P.setProperty('PP_LOG_ROT_AT', String(Date.now()));
+      P.setProperty('PP_LOG_SHEET_ID', n.getId());
+      return n;
+    });
+  } catch (e) { return ss; }
+}
+// The log book used before the last rotation (only for 10 days after it, for the "no photo" check).
+function prevLogBook_() {
+  var at = parseInt(P_().getProperty('PP_LOG_ROT_AT') || '0', 10);
+  if (!at || Date.now() - at > 10 * 864e5) return null;
+  var old = getJSON_('PP_LOG_OLD', []) || [];
+  try { return old.length ? SpreadsheetApp.openById(old[old.length - 1].id) : null; } catch (e) { return null; }
+}
 function getLogSheet_() {
   var props = P_();
   var id = props.getProperty('PP_LOG_SHEET_ID');
   var ss = null;
   if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
+  if (ss) ss = logRotateIfFull_(ss);
   if (!ss) {
     ss = withLock_(20000, function () {
       var id2 = props.getProperty('PP_LOG_SHEET_ID');
@@ -936,7 +974,7 @@ function logDoc(token, docRaw, party) {
     var at = activeTarget_();
     var sh = getLogSheet_().getSheetByName('Uploads');
     withLock_(20000, function () {
-      var row = [new Date(), u.name, doc, cnt.count, cnt.folderUrl || '', party || '', at ? at.label : ''];
+      var row = [new Date(), u.name, doc, cnt.count, cnt.folderUrl || '', party || '', at ? at.label : '', cnt.checklist ? 'Yes' : 'No'];
       var last = sh.getLastRow(), rowIdx = -1;
       if (last > 1) {
         var f = sh.getRange(2, 3, last - 1, 1).createTextFinder(doc).matchEntireCell(true).findNext();
@@ -945,7 +983,9 @@ function logDoc(token, docRaw, party) {
       if (rowIdx > 0) sh.getRange(rowIdx, 1, 1, row.length).setValues([row]);
       else sh.appendRow(row);
     });
-    return ok_({ count: cnt.count });
+    if (cnt.count > 0 && cnt.checklist) clearNoPhoto_(doc);
+    // A DOC is complete only with its checklist photo; photos are saved either way.
+    return ok_({ count: cnt.count, checklist: !!cnt.checklist });
   });
 }
 function getLogSheetUrl(token) {
@@ -1286,11 +1326,11 @@ function checkDocsStatus(token, docList) {
     if (!docList || !docList.length) return ok_({ results: [] });
     var map = {};
     try {
-      var sh = getLogSheet_().getSheetByName('Uploads');
-      var vals = sh.getDataRange().getValues();
-      for (var i = 1; i < vals.length; i++) {
-        var dn = canonDoc_(vals[i][2]);
-        if (dn) map[dn] = Math.max(map[dn] || 0, parseInt(vals[i][3], 10) || 0);
+      var sh = getLogSheet_().getSheetByName('Uploads'), last = sh.getLastRow();
+      var vals = last > 1 ? sh.getRange(2, 3, last - 1, 2).getValues() : [];   // DOC + photos only
+      for (var i = 0; i < vals.length; i++) {
+        var dn = canonDoc_(vals[i][0]);
+        if (dn) map[dn] = Math.max(map[dn] || 0, parseInt(vals[i][1], 10) || 0);
       }
     } catch (e) {}
     var seen = {}, results = [];
@@ -1310,7 +1350,8 @@ function getDashboard(token, rangeDays) {
     rangeDays = parseInt(rangeDays, 10) || 1;
     var isAll = rangeDays >= 3650;
     if (!P_().getProperty('PP_LOG_SHEET_ID')) return ok_({ empty: true });
-    var values = getLogSheet_().getSheetByName('Uploads').getDataRange().getValues();
+    var ush = getLogSheet_().getSheetByName('Uploads'), ulast = ush.getLastRow();
+    var values = ulast > 0 ? ush.getRange(1, 1, ulast, 4).getValues() : [];   // date, packer, DOC, photos only
     if (values.length < 2) return ok_({ empty: true });
     var todayKey = fmt_(new Date(), 'yyyy-MM-dd');
     var dayKeys = [], dayLabel = {}, periodSet = {};
@@ -1389,7 +1430,8 @@ function getOverview(token, days) {
     // proof uploaded? (upload log: one row per doc)
     var done = {};
     if (P_().getProperty('PP_LOG_SHEET_ID')) {
-      var lv = getLogSheet_().getSheetByName('Uploads').getDataRange().getValues();
+      var lsh = getLogSheet_().getSheetByName('Uploads'), llast = lsh.getLastRow();
+      var lv = llast > 1 ? lsh.getRange(1, 1, llast, 4).getValues() : [];   // date, packer, DOC, photos
       for (var i = 1; i < lv.length; i++) {
         var dd = canonDoc_(lv[i][2]), ph = parseInt(lv[i][3], 10) || 0;
         if (!dd || ph <= 0) continue;
@@ -1746,6 +1788,15 @@ function piCols_(heads) {
 }
 function packDateStr_(d) { return fmt_(d || new Date(), 'd-MM-yyyy'); } // same style as the PACKING tab
 
+// The order sheet keeps growing for years. The index only needs recent orders, so it reads
+// at most the LAST N rows of each tab (rows are added at the bottom). Same result as reading
+// everything until a tab passes N rows; after that the read time stays flat instead of growing.
+var SCAN_DATA_ROWS_ = 120000, SCAN_PI_ROWS_ = 60000;
+function tailRows_(sh, ncols, maxRows) {
+  var last = sh.getLastRow(); if (last < 2 || ncols < 1) return [];
+  var from = Math.max(2, last - maxRows + 1);
+  return sh.getRange(from, 1, last - from + 1, ncols).getValues();
+}
 // Reads DATA + PI + PACKING once and returns the compact index.
 function buildPackIndex_() {
   var s = settings_();
@@ -1757,14 +1808,16 @@ function buildPackIndex_() {
   if (tabs.pi && tabs.pi.getLastRow() > 1) {
     var pc = piCols_(headIdx_(tabs.pi));
     if (pc.doc >= 0 && pc.packing >= 0) {
-      var w = Math.max(pc.doc, pc.packing, pc.dispatch, pc.dispatchDate, pc.date) + 1;
-      tabs.pi.getRange(2, 1, tabs.pi.getLastRow() - 1, w).getValues().forEach(function (r) {
+      var w = Math.max(pc.doc, pc.packing, pc.dispatch, pc.dispatchDate, pc.date, pc.uploads, pc.party) + 1;
+      tailRows_(tabs.pi, w, SCAN_PI_ROWS_).forEach(function (r) {
         var d = canonDoc_(r[pc.doc]);
         if (d && /^done$/i.test(String(r[pc.packing]).trim())) done[d] = 1;
         if (d) {
           var crr = pc.dispatch >= 0 ? String(r[pc.dispatch] || '').trim() : '';
           var ddv = pc.dispatchDate >= 0 ? r[pc.dispatchDate] : '';
           piInfo[d] = { c: crr, dt: pc.date >= 0 ? parseSheetDate_(r[pc.date]) : null,
+            up: pc.uploads >= 0 && /^yes$/i.test(String(r[pc.uploads]).trim()) ? 1 : 0,
+            p: pc.party >= 0 ? cellStr_(r[pc.party]).slice(0, 60) : '',
             dd: ddv instanceof Date ? fmt_(ddv, 'dd-MM-yyyy') : String(ddv || '').trim().slice(0, 16) };
         }
         // Courier-wise dispatch for today (PI: DISPATCH + DAY DISPATCH, filled by your script).
@@ -1778,7 +1831,7 @@ function buildPackIndex_() {
   }
   var today = packDateStr_(), todayAlt = fmt_(new Date(), 'dd-MM-yyyy');
   if (tabs.packing && tabs.packing.getLastRow() > 1) {
-    tabs.packing.getRange(2, 1, tabs.packing.getLastRow() - 1, 2).getValues().forEach(function (r) {
+    tailRows_(tabs.packing, 2, SCAN_PI_ROWS_).forEach(function (r) {
       var d = canonDoc_(r[1]); if (!d) return;
       done[d] = 1;
       var pdt = parseSheetDate_(r[0]); if (pdt) packDay[d] = pdt;
@@ -1789,7 +1842,7 @@ function buildPackIndex_() {
   var dc = dataCols_(headIdx_(tabs.data));
   if (dc.doc < 0 || dc.sku < 0 || dc.qty < 0) throw new Error('DATA tab me DOC No. / SKU / Qty column nahi mila');
   var last = tabs.data.getLastRow();
-  var vals = last > 1 ? tabs.data.getRange(2, 1, last - 1, Math.max(dc.doc, dc.sku, dc.qty, dc.party, dc.date, dc.time, dc.product) + 1).getValues() : [];
+  var vals = last > 1 ? tailRows_(tabs.data, Math.max(dc.doc, dc.sku, dc.qty, dc.party, dc.date, dc.time, dc.product) + 1, SCAN_DATA_ROWS_) : [];
   var pending = {}, packedToday = { docs: 0, qty: 0 }, seenToday = {}, todayD = new Date();
   todayD = new Date(todayD.getFullYear(), todayD.getMonth(), todayD.getDate());
   // Packed but not dispatched yet (PI DISPATCH empty / "Not Found"), last WAIT_DAYS_ days.
@@ -1839,7 +1892,18 @@ function buildPackIndex_() {
   wk.forEach(function (d) { if (wait[d].n) w2[d] = wait[d]; });
   st.waitDispatch = Object.keys(w2).length;
   st.sentDocs = nSent;
-  return { ver: String(Date.now()), ts: Date.now(), at: fmt_(new Date(), 'HH:mm'), docs: pending, stats: st, today: Object.keys(packedAt), wait: w2, sent: sent };
+  // Packed in the last NOPHOTO_DAYS_ days but no photo anywhere (PI "Uploads" not Yes and no row in the upload log).
+  var logged = loggedDocs_(), nophoto = {}, nNo = 0, npFrom = new Date(todayD.getTime() - NOPHOTO_DAYS_ * 864e5);
+  Object.keys(done).forEach(function (d) {
+    if (nNo >= NOPHOTO_MAX_ || logged[d] === 1) return;
+    var pi = piInfo[d]; if (pi && pi.up && logged[d] !== 'ck') return;
+    var pd = packDay[d] || (pi && pi.dt) || null; if (!pd || pd < npFrom) return;
+    nophoto[d] = { pd: fmt_(pd, 'dd-MM-yyyy'), a: Math.max(0, Math.round((todayD - pd) / 864e5)), p: pi ? pi.p : '' };
+    if (logged[d] === 'ck') nophoto[d].ck = 1;   // photos are there, only the checklist is missing
+    nNo++;
+  });
+  st.noPhoto = nNo;
+  return { ver: String(Date.now()), ts: Date.now(), at: fmt_(new Date(), 'HH:mm'), docs: pending, stats: st, today: Object.keys(packedAt), wait: w2, sent: sent, nophoto: nophoto };
 }
 function packIndexGet_() {
   var c = C_(), n = parseInt(c.get('pidx:n') || '0', 10);
@@ -1894,9 +1958,9 @@ function getPackIndex(token, ver) {
     ensurePackTrigger_();
     try { C_().put('pidx:hit', String(Date.now()), 3600); } catch (e) {}
     var idx = packIndex_(false);
-    if (ver && ver === idx.ver) return ok_({ same: true, ver: idx.ver, stats: idx.stats, at: idx.at });
+    if (ver && ver === idx.ver) return ok_({ same: true, ver: idx.ver, stats: idx.stats, at: idx.at, nophoto: idx.nophoto || {} });
     // The "packed, not dispatched" list is only for the Dispatch screen (getDispatchList).
-    return ok_({ ver: idx.ver, ts: idx.ts, at: idx.at, docs: idx.docs, stats: idx.stats, today: idx.today });
+    return ok_({ ver: idx.ver, ts: idx.ts, at: idx.at, docs: idx.docs, stats: idx.stats, today: idx.today, nophoto: idx.nophoto || {} });
   });
 }
 // One DOC, straight from the index (fallback when the phone copy is old).
@@ -2219,5 +2283,86 @@ function dispatchCheck(token, docRaw, found, note) {
       sh.appendRow([fmt_(now, 'dd-MM-yyyy'), fmt_(now, 'HH:mm'), u.name, doc, w ? w.p : '', w ? w.pd : '', found ? 'Mila' : 'Nahi mila', note]);
     } catch (e) {}
     return ok_({ doc: doc, check: checks[doc] });
+  });
+}
+
+
+/* =========================================================================
+ *  v5.4 — PHOTO MISSING + MESSAGES (packer <-> admin)
+ * ========================================================================= */
+var NOPHOTO_DAYS_ = 7, NOPHOTO_MAX_ = 200;
+// DOCs that have at least one photo logged (upload log "Uploads" tab, last 5000 rows).
+function loggedDocs_() {
+  var m = {}, books = [];
+  try { var id = P_().getProperty('PP_LOG_SHEET_ID'); if (id) books.push(SpreadsheetApp.openById(id)); } catch (e) {}
+  var pv = prevLogBook_(); if (pv) books.push(pv);
+  books.forEach(function (ss) {
+    try {
+      var sh = ss.getSheetByName('Uploads'); if (!sh) return;
+      var last = sh.getLastRow(); if (last < 2) return;
+      var from = Math.max(2, last - 4999);
+      var wide = sh.getLastColumn() >= 8;
+      sh.getRange(from, 3, last - from + 1, wide ? 6 : 2).getValues().forEach(function (r) {
+        var d = canonDoc_(r[0]); if (!d || (parseInt(r[1], 10) || 0) <= 0) return;
+        var noCk = wide && /^no$/i.test(String(r[5]).trim());
+        if (!noCk) m[d] = 1; else if (m[d] !== 1) m[d] = 'ck';
+      });
+    } catch (e) {}
+  });
+  return m;
+}
+// Remove a DOC from the cached "no photo" list as soon as its photos are logged.
+function clearNoPhoto_(doc) {
+  try {
+    var idx = packIndexGet_();
+    if (idx && idx.nophoto && idx.nophoto[doc]) {
+      delete idx.nophoto[doc]; idx.stats.noPhoto = Object.keys(idx.nophoto).length; idx.ver = String(Date.now());
+      packIndexPut_(idx);
+    }
+  } catch (e) {}
+}
+function getNoPhotoList(token) {
+  return api_(token, false, function () {
+    var idx = packIndex_();
+    return ok_({ nophoto: idx.nophoto || {}, at: idx.at });
+  });
+}
+
+// Messages: one conversation per packer (thread id = packer's user id) with all admins.
+// NOT saved anywhere: no sheet, no Drive, no Script Properties. They live only in the
+// temporary server cache and are dropped automatically after MSG_LIFE_MS_ (6 hours).
+var MSG_KEEP_ = 400, MSG_MAX_LEN_ = 500, MSG_LIFE_MS_ = 6 * 3600 * 1000;
+function msgAll_() {
+  var raw = chunkGet_('msgs'), list = [];
+  if (raw) { try { list = JSON.parse(raw) || []; } catch (e) { list = []; } }
+  var cut = Date.now() - MSG_LIFE_MS_;
+  return list.filter(function (m) { return m && m.ts > cut; });
+}
+function msgVisible_(u, m) { return u.role === 'admin' || m.t === u.id; }
+function sendMessage(token, text, threadId, docRaw) {
+  return api_(token, false, function (u) {
+    var x = String(text || '').replace(/\r/g, '').trim().slice(0, MSG_MAX_LEN_);
+    if (!x) return fail_('Message khaali hai');
+    var t, tn;
+    if (u.role === 'admin') {
+      var tu = users_().filter(function (y) { return y.id === threadId; })[0];
+      if (!tu) return fail_('Packer nahi mila');
+      t = tu.id; tn = tu.name;
+    } else { t = u.id; tn = u.name; }
+    var doc = docRaw ? (canonDoc_(docRaw) || '') : '';
+    var now = new Date(), m = { i: Utilities.getUuid().slice(0, 12), t: t, tn: tn, n: u.name, r: u.role, x: x, d: doc, ts: now.getTime() };
+    withLock_(15000, function () {
+      var list = msgAll_(); list.push(m);
+      if (list.length > MSG_KEEP_) list = list.slice(list.length - MSG_KEEP_);
+      chunkPut_('msgs', JSON.stringify(list), 21600);   // cache only — gone after 6 h
+    });
+    return ok_({ msg: m });
+  });
+}
+function getMessages(token, since) {
+  return api_(token, false, function (u) {
+    var s = Number(since) || 0;
+    var out = msgAll_().filter(function (m) { return m.ts > s && msgVisible_(u, m); });
+    return ok_({ msgs: out.slice(-300), now: Date.now() });
   });
 }

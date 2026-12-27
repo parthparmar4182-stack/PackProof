@@ -13,7 +13,7 @@ function qrSticker(doc) {
   var acts = h('div', { class: 'hidden' });
   openSheet(function (sh) { sh.appendChild(h('h2', null, 'QR Sticker · ' + doc)); sh.appendChild(st); sh.appendChild(cv); sh.appendChild(acts); });
   cv.style.display = 'none';
-  Promise.all([loadScript('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'), api('getDocFolderUrl', doc), loadMasks()]).then(function (res) {
+  Promise.all([loadScript('assets/vendor/qrcode-generator-1.4.4.js'), api('getDocFolderUrl', doc), loadMasks()]).then(function (res) {
     var r = res[1];
     if (!r.ok) { st.textContent = '⚠️ ' + r.error; return; }
     drawQr(cv, r.doc || doc, r.url, r.count, partyOf(doc));

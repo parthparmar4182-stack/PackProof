@@ -103,6 +103,36 @@ t('pending dispatch list: packed + not dispatched, recent only', () => {
   assert.strictEqual(w.p, 'Packed Waiting'); assert.strictEqual(w.q, 15); assert.strictEqual(w.n, 2); assert.strictEqual(w.a, 2);
   assert.strictEqual(r.wait['DOC-PI-7102'].nf, 1);
 });
+t('photo missing: packed DOC with no photo shows for everyone, logged DOC does not', () => {
+  G._cache && Object.keys(G._cache).filter(k => k.startsWith('pidx')).forEach(k => delete G._cache[k]);
+  const r = G.getNoPhotoList(packer); assert.ok(r.ok, r.error);
+  assert.ok(r.nophoto['DOC-PI-7100'], 'packed 2 days ago, no photo');
+  assert.strictEqual(r.nophoto['DOC-PI-7100'].a, 2);
+  assert.ok(!r.nophoto['DOC-PI-1000'], 'too old');
+  const ix = G.getPackIndex(packer); assert.ok(ix.nophoto['DOC-PI-7100']);
+});
+t('checklist required: DOC with box photos but no checklist stays in the list until checklist comes', () => {
+  const clear = () => Object.keys(G._cache).filter(k => /^(pidx|cnt|logged)/.test(k)).forEach(k => delete G._cache[k]);
+  const b64 = PNG.split(',')[1];
+  const box = G.uploadPhoto(packer, { b64, mime: 'image/png', doc: '7100', type: 'box', filename: 'BOX-1', jobId: 'ck1' });
+  assert.ok(box.ok, box.error);
+  clear();
+  let lg = G.logDoc(packer, '7100', ''); assert.ok(lg.ok, lg.error);
+  assert.strictEqual(lg.count, 1); assert.strictEqual(lg.checklist, false, 'no checklist yet');
+  clear();
+  let r = G.getNoPhotoList(packer); assert.ok(r.nophoto['DOC-PI-7100'], 'still not complete');
+  assert.strictEqual(r.nophoto['DOC-PI-7100'].ck, 1, 'reason: checklist missing');
+  const ck = G.uploadPhoto(packer, { b64, mime: 'image/png', doc: '7100', type: 'checklist', filename: 'CHECKLIST', jobId: 'ck2' });
+  assert.ok(ck.ok, ck.error);
+  clear();
+  lg = G.logDoc(packer, '7100', ''); assert.strictEqual(lg.count, 2); assert.strictEqual(lg.checklist, true);
+  clear();
+  r = G.getNoPhotoList(packer); assert.ok(!r.nophoto['DOC-PI-7100'], 'complete now');
+  const sh = G.getLogSheet_().getSheetByName('Uploads');
+  const rows = sh.getDataRange().getValues();
+  assert.strictEqual(rows[0][7], 'Checklist');
+  const mine = rows.filter(x => x[2] === 'DOC-PI-7100'); assert.strictEqual(mine[mine.length - 1][7], 'Yes', 'same row updated to Yes');
+});
 t('packer sees dispatch status (read-only): baaki + ho gaya with courier', () => {
   const r = G.getDispatchList(packer);
   assert.ok(r.ok, r.error); assert.strictEqual(r.canCheck, false);
@@ -181,8 +211,61 @@ t('trigger rebuilds at most once per 3 minutes while phones are active', () => {
   G.warmPackIndex(); assert.strictEqual(G._cache['pidx:n'], 'X', 'second run inside 3 min skips');
   G._cache['pidx:n'] = before;
 });
+t('messages: packer -> admin, admin reply, other packer cannot see', () => {
+  const other = mk('Golu', 'packer');
+  const s1 = G.sendMessage(packer, 'DOC 7100 ka box chhota hai', null, '7100'); assert.ok(s1.ok, s1.error);
+  assert.strictEqual(s1.msg.d, 'DOC-PI-7100');
+  assert.ok(!G.sendMessage(packer, '   ').ok, 'empty refused');
+  const am = G.getMessages(admin, 0); assert.ok(am.msgs.some(m => m.x === 'DOC 7100 ka box chhota hai'));
+  const tid = s1.msg.t;
+  const rep = G.sendMessage(admin, 'Theek hai, bada box lo', tid); assert.ok(rep.ok, rep.error); assert.strictEqual(rep.msg.t, tid);
+  assert.ok(!G.sendMessage(admin, 'x', 'nope').ok, 'unknown thread');
+  const pm = G.getMessages(packer, 0); assert.strictEqual(pm.msgs.length, 2);
+  assert.strictEqual(G.getMessages(other, 0).msgs.length, 0);
+  assert.strictEqual(G.getMessages(packer, rep.msg.ts).msgs.length, 0, 'since filter');
+  // Not saved anywhere: no 'Messages' tab in any sheet, and messages older than 6 h are gone.
+  Object.values(G.SpreadsheetApp._books).forEach(b => assert.ok(!b.sheets.some(sh => sh.getName() === 'Messages'), 'no Messages tab'));
+  const raw = JSON.parse(G.chunkGet_('msgs')); raw.forEach(m => { m.ts -= 7 * 3600 * 1000; }); G.chunkPut_('msgs', JSON.stringify(raw), 21600);
+  assert.strictEqual(G.getMessages(packer, 0).msgs.length, 0, 'older than 6 h dropped');
+  assert.strictEqual(G.sendMessage(packer, 'x'.repeat(900)).msg.x.length, 500);
+});
+t('order sheet read is bounded to the last rows (fast after years of data)', () => {
+  const rows = [['h']]; for (let i = 1; i <= 50; i++) rows.push([i]);
+  const sh = { getLastRow: () => rows.length, getRange: (r, c, nr, nc) => ({ getValues: () => rows.slice(r - 1, r - 1 + nr) }) };
+  const v = G.tailRows_(sh, 1, 10); assert.strictEqual(v.length, 10); assert.strictEqual(v[0][0], 41); assert.strictEqual(v[9][0], 50);
+  assert.strictEqual(G.tailRows_(sh, 1, 1000).length, 50);
+});
+t('log book rotates before Google Sheets 10M cell limit; old one kept', () => {
+  const before = G.PropertiesService.getScriptProperties().getProperty('PP_LOG_SHEET_ID');
+  const keep = G.LOG_MAX_ROWS_; G.LOG_MAX_ROWS_ = 1;
+  Object.keys(G._cache).filter(k => k.startsWith('logchk:')).forEach(k => delete G._cache[k]);
+  const ss = G.getLogSheet_();
+  G.LOG_MAX_ROWS_ = keep;
+  const after = G.PropertiesService.getScriptProperties().getProperty('PP_LOG_SHEET_ID');
+  assert.notStrictEqual(after, before); assert.strictEqual(ss.getId(), after);
+  const old = JSON.parse(G.PropertiesService.getScriptProperties().getProperty('PP_LOG_OLD'));
+  assert.strictEqual(old[old.length - 1].id, before);
+  assert.ok(G.prevLogBook_(), 'previous book still read for 10 days');
+  assert.strictEqual(G.getLogSheet_().getId(), after, 'checked once a day only');
+});
+t('photos upload even when the order sheet is NOT connected / not shared', () => {
+  const P = G.PropertiesService.getScriptProperties();
+  const keep = P.getProperty('PP_SETTINGS');
+  const st = JSON.parse(keep || '{}'); st.orderSheetId = 'NOT_SHARED_SHEET_ID_123'; P.setProperty('PP_SETTINGS', JSON.stringify(st));
+  Object.keys(G._cache).filter(k => k.startsWith('pidx')).forEach(k => delete G._cache[k]);
+  try {
+    const b64 = PNG.split(',')[1];
+    const up = G.uploadPhoto(packer, { b64, mime: 'image/png', doc: '8123', type: 'doc', filename: 'DOC-1', jobId: 'nosheet1' });
+    assert.ok(up.ok, up.error); assert.strictEqual(up.doc, 'DOC-PI-8123');
+    const box = G.uploadPhoto(packer, { b64, mime: 'image/png', doc: '8123', type: 'box', filename: 'BOX-1', jobId: 'nosheet2' });
+    assert.ok(box.ok, box.error);
+    const lg = G.logDoc(packer, '8123', ''); assert.ok(lg.ok, lg.error); assert.strictEqual(lg.count, 2);
+    const ix = G.getPackIndex(packer); assert.ok(!ix.ok, 'pack list says sheet problem'); // but uploads above still worked
+    assert.ok(G.getMessages(packer, 0).ok, 'messages work without sheet');
+  } finally { P.setProperty('PP_SETTINGS', keep); Object.keys(G._cache).filter(k => k.startsWith('pidx')).forEach(k => delete G._cache[k]); }
+});
 t('router exposes v5 functions', () => {
-  ['getCatalog', 'adminSaveProducts', 'addNewSku', 'setCourierLogo', 'getDispatchList', 'dispatchCheck'].forEach(fn => {
+  ['getCatalog', 'adminSaveProducts', 'addNewSku', 'setCourierLogo', 'getDispatchList', 'dispatchCheck', 'sendMessage', 'getMessages', 'getNoPhotoList'].forEach(fn => {
     const out = JSON.parse(G.doPost({ postData: { contents: JSON.stringify({ fn, args: [] }) } }).getContent());
     assert.ok(!/Unknown function/.test(out.error || ''), fn);
   });

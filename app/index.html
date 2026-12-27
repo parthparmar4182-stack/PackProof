@@ -1365,6 +1365,61 @@ body[data-role="dispatch"] .hm-acts{margin-top:12px;}
 .ds-home > svg { flex: none; width: 18px; height: 18px; color: var(--muted); }
 .ds-cm { display: flex; align-items: center; }
 .ds-cm img, .ds-cm svg { max-width: 44px; max-height: 32px; }
+
+/* v5.4 — messages + photo missing */
+.msg-b { position: relative; }
+.msg-th.un .t { color: var(--brand); }
+.msg-meta { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex: none; }
+.msg-meta small { font-size: 11px; color: var(--muted); }
+.msg-cnt { background: var(--err, #e5484d); color: #fff; border-radius: 99px; font-size: 11px; min-width: 20px; height: 20px; display: inline-flex; align-items: center; justify-content: center; padding: 0 6px; }
+.msg-hd { display: flex; align-items: center; gap: 8px; font-size: 15px; margin: 2px 0 10px; }
+.msg-hd svg { width: 20px; height: 20px; color: var(--brand); }
+.msg-list { display: flex; flex-direction: column; gap: 8px; padding-bottom: 8px; }
+.msg-day { align-self: center; font-size: 11px; font-weight: 700; color: var(--muted); background: var(--card); border-radius: 99px; padding: 3px 10px; margin: 6px 0; }
+.msg { max-width: 82%; padding: 9px 12px; border-radius: 16px; box-shadow: var(--shadow); font-size: 14px; line-height: 1.4; word-wrap: break-word; white-space: pre-wrap; }
+.msg.them { align-self: flex-start; background: var(--card); border-bottom-left-radius: 6px; }
+.msg.me { align-self: flex-end; background: var(--brand); color: #fff; border-bottom-right-radius: 6px; }
+.msg-n2 { font-size: 11px; font-weight: 800; opacity: .75; margin-bottom: 2px; }
+.msg-t { font-size: 10.5px; opacity: .7; margin-top: 4px; text-align: right; }
+.msg-doc { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font: inherit; font-size: 12px; font-weight: 800; border: 0; border-radius: 10px; padding: 4px 8px; background: rgba(0,0,0,.08); color: inherit; cursor: pointer; }
+.msg.me .msg-doc { background: rgba(255,255,255,.2); }
+.msg-doc svg { width: 14px; height: 14px; }
+.msg-comp { position: sticky; bottom: 0; padding-bottom: max(10px, env(safe-area-inset-bottom)); background: var(--bg); padding: 8px 0 4px; display: flex; flex-direction: column; gap: 6px; }
+.msg-in { margin: 0; resize: none; min-height: 56px; }
+.msg-row { display: flex; gap: 8px; align-items: stretch; }
+.msg-docin { margin: 0; flex: 1; }
+.msg-send { width: auto; margin: 0; padding: 0 18px; flex: none; }
+.np-card { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; font: inherit; color: inherit; cursor: pointer; border: 1px solid rgba(229,72,77,.35); background: rgba(229,72,77,.08); border-radius: 18px; padding: 12px 14px; margin-bottom: 12px; animation: npPulse 2.4s ease-in-out infinite; }
+.np-card .m { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.np-card b { font-size: 14.5px; color: var(--err, #c62828); }
+.np-card small { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.np-card > svg { width: 18px; height: 18px; flex: none; color: var(--muted); }
+.np-i { flex: none; width: 40px; height: 40px; border-radius: 12px; background: var(--err, #e5484d); color: #fff; display: flex; align-items: center; justify-content: center; }
+.np-i svg { width: 20px; height: 20px; }
+.np-ri { background: rgba(229,72,77,.12) !important; color: var(--err, #e5484d) !important; }
+.np-up { background: var(--brand) !important; color: #fff !important; }
+.np-list { max-height: 55vh; overflow: auto; margin-bottom: 8px; }
+@keyframes npPulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(229,72,77,0); } 50% { box-shadow: 0 0 0 6px rgba(229,72,77,.12); } }
+/* Home header has 3 round buttons now (messages, bell, theme): keep them on small phones */
+#scr-home .top.clean { gap: 6px; }
+#scr-home .top.clean .ib { width: 40px; height: 40px; flex: none; }
+@media (max-width: 420px) {
+  #scr-home .top.clean #net-pill { font-size: 0; padding: 0; width: 12px; height: 12px; min-width: 0; border-radius: 99px; flex: none; }
+  #scr-home .top.clean #net-pill.b-ok { background: #3ddc97 !important; }
+  #scr-home .top.clean #net-pill.b-err { background: #ff6b6b !important; }
+  #scr-home .top.clean .brand-s { display: none; }
+}
+.msg-note { align-self: center; display: flex; align-items: center; gap: 6px; font-size: 11.5px; color: var(--muted); text-align: center; padding: 2px 8px 4px; }
+.msg-note svg { width: 13px; height: 13px; flex: none; }
+
+/* v5.4 — checklist photo required */
+.ck-need { width: 100%; display: flex; align-items: center; gap: 12px; text-align: left; font: inherit; color: inherit; border: 1.5px dashed rgba(229,72,77,.55); background: rgba(229,72,77,.07); border-radius: 18px; padding: 12px 14px; margin: 10px 0; }
+button.ck-need { cursor: pointer; }
+.ck-need b { display: block; font-size: 14.5px; color: var(--err, #c62828); }
+.ck-need small { display: block; font-size: 12px; color: var(--muted); margin-top: 2px; }
+.ck-i { flex: none; width: 42px; height: 42px; border-radius: 12px; background: var(--err, #e5484d); color: #fff; display: flex; align-items: center; justify-content: center; }
+.ck-i svg { width: 22px; height: 22px; }
+.ck-row { margin: 10px 0; }
 </style>
 </head>
 <body data-theme="light" data-palette="emerald">
@@ -1408,6 +1463,7 @@ body[data-role="dispatch"] .hm-acts{margin-top:12px;}
     <section class="screen nonav" id="scr-recon"></section>
     <section class="screen" id="scr-boxsize"></section>
     <section class="screen" id="scr-dispatch"></section>
+    <section class="screen" id="scr-messages"></section>
     <section class="screen nonav" id="scr-products"></section>
   </main>
   <nav id="bnav"><i class="nav-blob"></i>
@@ -2247,7 +2303,19 @@ function scheduleLogDoc(doc, party, tries) {
     api('logDoc', doc, party || '').then(function (r) {
       // The log row is what marks the order COMPLETE in Overview — never drop it.
       if (!r.ok) { if (r.code !== 'AUTH' && tries < 10) { clearTimeout(logTimers[doc]); logTimers[doc] = setTimeout(function () { scheduleLogDoc(doc, party, tries + 1); }, 30000); } return; }
-      notify('✅ ' + doc + ' complete', (party ? party + ' · ' : '') + r.count + tr(' photo Drive me'), { kind: 'ok', tag: 'done-' + doc, toast: false, system: true });
+      if (r.checklist === false) {
+        // Photos are safe in Drive, but the DOC is not complete until its checklist photo is there.
+        markChecklist(doc, false);
+        if (S.screen === 'done' && typeof renderDone === 'function') renderDone();
+        // Give the packer 2 minutes to take it (they may still be on the last box), then remind.
+        setTimeout(function () {
+          if (docHasChecklist(doc)) return;
+          notify('📋 ' + doc + ' — checklist photo baaki!', r.count + ' photo Drive me hain. Checklist ki photo lo, tabhi DOC complete hoga.', { kind: 'err', tag: 'ck-' + doc, system: true, toastBody: true, go: 'capture' });
+        }, 120000);
+      } else {
+        if (r.checklist) markChecklist(doc, true);
+        notify('✅ ' + doc + ' complete', (party ? party + ' · ' : '') + r.count + tr(' photo Drive me'), { kind: 'ok', tag: 'done-' + doc, toast: false, system: true });
+      }
       if (S.screen === 'home') loadOverview(30, function (o) { if (o && $('home-ov')) overviewCard($('home-ov')); });
     });
     delete S.orderLive[doc];
@@ -2632,6 +2700,7 @@ function startSession(r, pin) {
 }
 function logout(silent, forget) {
   S.sess = null; ls.set('pp3_sess', null); S.ov = null;
+  S.msgs = { list: [], since: 0, seen: {} }; ls.set('pp5_msg_seen', null); ls.set('pp5_msg_nt', null); clearTimeout(MSG.timer); // next user on this phone must not see these chats
   if (forget) ls.set('pp3_last', null);
   $('bnav').className = '';
   go('login');
@@ -2872,13 +2941,15 @@ SCR.home = {
       h('div', { style: { flex: 1, display: 'flex', alignItems: 'center', gap: '10px' } }, markSVG('mini-mark sm'),
         h('div', null, h('div', { class: 'brand-t' }, 'PACKPROOF'), h('div', { class: 'brand-s' }, 'Dermatouch'))),
       h('span', { class: 'badge b-ok', id: 'net-pill' }, '● Online'),
+      msgBtn(),
       bellBtn(),
       h('button', { class: 'ib', id: 'theme-btn', onclick: function () { toggleTheme(); this.replaceChild(icon(document.body.getAttribute('data-theme') === 'dark' ? 'sun' : 'moon'), this.firstChild); } }, icon(document.body.getAttribute('data-theme') === 'dark' ? 'sun' : 'moon'))));
     el.appendChild(h('div', { id: 'home-body' }));
   },
   show: function () {
-    renderHome(); loadHomeStats(); updateBell();
-    syncPackIndex(false).then(function () { if (S.screen === 'home') drawHomeOverview(); });
+    renderHome(); loadHomeStats(); updateBell(); updateMsgBadge();
+    syncMessages(); msgLoop();
+    syncPackIndex(false).then(function () { if (S.screen === 'home') drawHomeOverview(); checkNoPhoto(); });
   },
   onJobs: function () { renderHomeSync(); }
 };
@@ -2919,6 +2990,7 @@ function renderHome() {
   b.appendChild(trainingCard(true));
   b.appendChild(h('div', { id: 'storage-banner' }));
   b.appendChild(h('div', { id: 'home-sync' }));
+  b.appendChild(h('div', { id: 'hm-np' }));
   b.appendChild(h('div', { id: 'hm-disp' }));
   b.appendChild(h('div', { id: 'hm-age' }));
   var srch = h('input', { class: 'inp hm-search', placeholder: 'Party / DOC dhoondho', autocomplete: 'off' });
@@ -2965,6 +3037,8 @@ function drawHomeOverview() {
     if (pc) countUp(pc, Math.round(frac * 100));
     if (body && body._ring) requestAnimationFrame(function () { setRing(body._ring, frac); });
   }
+  // Packed DOCs with no photo (everyone sees it)
+  var npw = $('hm-np'); if (npw) { clear(npw); var npc = noPhotoCard(); if (npc) npw.appendChild(npc); }
   // Courier-wise dispatch today (PI sheet: DISPATCH + DAY DISPATCH)
   var dw = $('hm-disp');
   if (dw) {
@@ -3383,9 +3457,9 @@ function wireCamera() {
   });
 }
 /* =====================================================================
- *  CAPTURE (Box / Bill-Checklist)
+ *  CAPTURE (Box / Checklist)
  * ===================================================================== */
-var CHECK_LABELS = ['Checklist', 'Bill', 'Invoice', 'Picklist'];
+var CHECK_LABELS = ['Checklist']; // only Checklist (Bill / Invoice / Picklist removed)
 SCR.capture = {
   build: function (el) {
     el.appendChild(topbar('Box Photo', null, 'home', h('button', { class: 'ib', onclick: function () { go('uploads'); } }, icon('cloud'))));
@@ -3397,11 +3471,11 @@ SCR.capture = {
     el.appendChild(h('div', { id: 'cap-draft' }));
     el.appendChild(h('div', { class: 'step' }, h('span', { class: 'sn' }, '2'), 'Kya photo le rahe ho?'));
     var seg = h('div', { class: 'seg big three', id: 'cap-seg' });
-    [['box', 'box', 'Box'], ['checklist', 'clip', 'Bill'], ['reship', 'refresh', 'Reship']].forEach(function (t) {
+    [['box', 'box', 'Box'], ['checklist', 'clip', 'Checklist'], ['reship', 'refresh', 'Reship']].forEach(function (t) {
       seg.appendChild(h('button', { 'data-t': t[0], onclick: function () {
         vib(6);
         if (t[0] === 'reship') { var r = rs(); if (!rsDrafts().length && S.ui.doc) { r.doc = S.ui.doc; saveUI(); } go('reship'); return; }
-        S.ui.type = t[0]; if (t[0] === 'checklist' && CHECK_LABELS.indexOf(S.ui.customLbl) < 0) S.ui.customLbl = 'Checklist'; saveUI(); refreshCapture();
+        S.ui.type = t[0]; if (t[0] === 'checklist') S.ui.customLbl = 'Checklist'; saveUI(); refreshCapture();
       } }, icon(t[1]), t[2]));
     });
     seg.appendChild(h('i', { class: 'seg-pill' }));
@@ -3446,11 +3520,8 @@ function refreshCapture(reloadOrder) {
       h('button', { onclick: function () { S.ui.boxNo++; S.ui._boxTouched = true; saveUI(); refreshCapture(); } }, '+')));
     sv.classList.add('tick');
   } else {
-    var chips = h('div', { class: 'chips' });
-    CHECK_LABELS.forEach(function (l) {
-      chips.appendChild(h('button', { class: 'chip' + (S.ui.customLbl === l ? ' on' : ''), onclick: function () { S.ui.customLbl = l; saveUI(); vib(6); refreshCapture(); } }, l));
-    });
-    o.appendChild(chips);
+    S.ui.customLbl = 'Checklist';
+    o.appendChild(h('div', { class: 'hint' }, '📋 Packing checklist ki photo. Har DOC me checklist zaroori hai — iske bina DOC complete nahi hota.'));
   }
   $('cap-btn-t').textContent = 'Photo lo — ' + curLabel();
   renderCapDraft();
@@ -3470,10 +3541,24 @@ function renderCapDraft() {
     h('img', { src: thumbURL(d), style: { width: '44px', height: '44px', objectFit: 'cover', borderRadius: '10px' } }),
     h('div', null, h('b', null, d.doc + ' · ' + d.label), h('div', null, 'Ye photo abhi upload nahi hui — tap karo'))));
 }
-function curLabel() { return S.ui.type === 'box' ? 'BOX ' + S.ui.boxNo : (S.ui.customLbl || 'Checklist'); }
+// Checklist photo is required for every DOC. True when this phone or the server knows one exists.
+S.ckDocs = ls.get('pp5_ckdocs', {});
+function markChecklist(doc, yes) {
+  if (!doc) return;
+  if (yes) S.ckDocs[doc] = Date.now(); else delete S.ckDocs[doc];
+  var ks = Object.keys(S.ckDocs); if (ks.length > 600) ks.sort(function (a, b) { return S.ckDocs[a] - S.ckDocs[b]; }).slice(0, ks.length - 600).forEach(function (k) { delete S.ckDocs[k]; });
+  ls.set('pp5_ckdocs', S.ckDocs);
+}
+function docHasChecklist(doc) {
+  if (!doc) return false;
+  if (S.ckDocs[doc]) return true;
+  return S.jobs.some(function (j) { return j.doc === doc && j.type === 'checklist' && j.status !== 'draft'; }) ||
+    S.hist.some(function (r) { return r.doc === doc && r.type === 'checklist'; });
+}
+function curLabel() { return S.ui.type === 'box' ? 'BOX ' + S.ui.boxNo : 'Checklist'; }
 function curFilename() {
   if (S.ui.type === 'box') return 'BOX-' + S.ui.boxNo;
-  return slug(S.ui.customLbl || 'Checklist') + '_' + slug(me().name) + '_' + hhmmss().slice(0, 4);
+  return 'Checklist_' + slug(me().name) + '_' + hhmmss().slice(0, 4);
 }
 function stampFor(doc, label, party) {
   var u = me() || {};
@@ -3638,15 +3723,21 @@ function renderDone() {
   b.appendChild(h('div', { class: 'card' }, h('dl', { class: 'kv', style: { margin: 0 } },
     h('dt', null, 'Doc'), h('dd', null, j.doc), j.party ? h('dt', null, 'Party') : null, j.party ? h('dd', null, j.party) : null,
     h('dt', null, 'Label'), h('dd', null, j.label))));
+  var needCk = j.type === 'box' && !docHasChecklist(j.doc);
+  if (needCk) {
+    b.appendChild(h('div', { class: 'ck-need pop' }, h('div', { class: 'ck-i' }, icon('clip')),
+      h('div', null, h('b', null, 'Checklist photo abhi baaki hai'), h('small', null, 'Saare box ke baad checklist ki photo zaroor lo — iske bina ' + j.doc + ' complete nahi hoga.'))));
+    b.appendChild(h('button', { class: 'btn btn-p glow', onclick: function () { setDoc(j.doc); S.ui.type = 'checklist'; S.ui.customLbl = 'Checklist'; saveUI(); go('capture'); startCapture('cam'); } }, icon('clip'), 'Checklist photo lo (zaroori)'));
+  }
   if (j.type === 'box') {
-    b.appendChild(h('button', { class: 'btn btn-p', onclick: function () {
+    b.appendChild(h('button', { class: 'btn ' + (needCk ? 'btn-g' : 'btn-p'), onclick: function () {
       setDoc(j.doc); S.ui.type = 'box'; S.ui.boxNo = Math.max(nextBox(j.doc), (j.boxNo || 0) + 1); saveUI(); go('capture'); startCapture('cam');
     } }, icon('camera'), 'Agla Box (BOX ' + Math.max(nextBox(j.doc), (j.boxNo || 0) + 1) + ')'));
   } else {
     b.appendChild(h('button', { class: 'btn btn-p', onclick: function () { setDoc(j.doc); S.ui.type = 'checklist'; saveUI(); go('capture'); startCapture('cam'); } }, icon('camera'), 'Ek aur photo (' + j.label + ')'));
   }
   b.appendChild(h('div', { class: 'row', style: { marginBottom: '10px' } },
-    h('button', { class: 'btn btn-g btn-sm', onclick: function () { setDoc(j.doc); S.ui.type = 'checklist'; S.ui.customLbl = 'Checklist'; saveUI(); go('capture'); startCapture('cam'); } }, icon('clip'), 'Bill/Checklist'),
+    h('button', { class: 'btn btn-g btn-sm', onclick: function () { setDoc(j.doc); S.ui.type = 'checklist'; S.ui.customLbl = 'Checklist'; saveUI(); go('capture'); startCapture('cam'); } }, icon('clip'), 'Checklist'),
     h('button', { class: 'btn btn-g btn-sm', onclick: function () { qrSticker(j.doc); } }, icon('qr'), 'QR Sticker')));
   b.appendChild(h('div', { class: 'row', style: { marginBottom: '10px' } },
     h('button', { class: 'btn btn-g btn-sm', id: 'dn-share', onclick: function () {
@@ -4211,7 +4302,7 @@ function qrSticker(doc) {
   var acts = h('div', { class: 'hidden' });
   openSheet(function (sh) { sh.appendChild(h('h2', null, 'QR Sticker · ' + doc)); sh.appendChild(st); sh.appendChild(cv); sh.appendChild(acts); });
   cv.style.display = 'none';
-  Promise.all([loadScript('https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.js'), api('getDocFolderUrl', doc), loadMasks()]).then(function (res) {
+  Promise.all([loadScript('assets/vendor/qrcode-generator-1.4.4.js'), api('getDocFolderUrl', doc), loadMasks()]).then(function (res) {
     var r = res[1];
     if (!r.ok) { st.textContent = '⚠️ ' + r.error; return; }
     drawQr(cv, r.doc || doc, r.url, r.count, partyOf(doc));
@@ -5351,7 +5442,7 @@ function doLookup(doc) {
 }
 function makePdf(doc, btn) {
   btn.disabled = true; var old = btn.innerHTML; btn.textContent = 'PDF ban raha hai…';
-  Promise.all([loadScript('https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js'), api('getOrderImagesForPdf', doc)]).then(function (a) {
+  Promise.all([loadScript('assets/vendor/jspdf-2.5.1.umd.min.js'), api('getOrderImagesForPdf', doc)]).then(function (a) {
     var r = a[1];
     if (!r.ok) throw new Error(r.error);
     var pdf = new window.jspdf.jsPDF({ unit: 'pt', format: 'a4', compress: true });
@@ -5651,9 +5742,17 @@ function syncPackIndex(force) {
   if (!force && Date.now() - PIDX.last < 20000) return Promise.resolve(S.pidx);
   PIDX.busy = api('getPackIndex', S.pidx && !force ? S.pidx.ver : '').then(function (r) {
     PIDX.busy = null; PIDX.last = Date.now();
-    if (!r.ok) { if (!r.net) toast(r.error, true); return S.pidx; }
+    if (!r.ok) {
+      // Sheet problem must never block photos: say it once in a while, keep everything else working.
+      if (!r.net && r.code !== 'AUTH' && Date.now() - (PIDX.warnedAt || 0) > 10 * 60e3) {
+        PIDX.warnedAt = Date.now();
+        toast('Order sheet se list nahi aayi — photo upload chalta rahega. (' + r.error + ')', true);
+      } else if (r.code === 'AUTH') toast(r.error, true);
+      return S.pidx;
+    }
     if (r.same && S.pidx) { S.pidx.stats = r.stats; S.pidx.at = r.at; S.pidx.syncedAt = Date.now(); }
     else S.pidx = { ver: r.ver, at: r.at, docs: r.docs || {}, stats: r.stats || {}, today: r.today || [], syncedAt: Date.now() };
+    if (r.nophoto) S.pidx.nophoto = r.nophoto;   // packed DOCs with no photo (v5.4)
     // The server now knows these as packed: forget the local marks.
     Object.keys(S.packDone).forEach(function (d) { if (!S.pidx.docs[d] || Date.now() - S.packDone[d].at > 864e5) delete S.packDone[d]; });
     ls.set('pp4_packdone', S.packDone);
@@ -5997,7 +6096,7 @@ function packScan(handler) {
       };
       tick();
     } else {
-      loadScript('https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js').then(function () {
+      loadScript('assets/vendor/zxing-library-0.21.3.min.js').then(function () {
         if (!SCAN.stream || !window.ZXing) return;
         var r = SCAN.zx = new window.ZXing.BrowserMultiFormatReader();
         r.decodeFromStream(SCAN.stream, v, function (res) { if (res) gotScan(res.getText()); });
@@ -6041,7 +6140,9 @@ function packPhotos(p) {
 // Box step: how many boxes (type any number or −/+), then every box is
 // either photographed OR, for a sealed full-case carton, swiped as
 // "Full box — photo nahi" (optional). Checklist must be ticked.
-function boxPhoto(p, n) { var l = packPhotos(p).filter(function (x) { return x.boxNo === n; }); return l[l.length - 1] || null; }
+function boxPhoto(p, n) { var l = packPhotos(p).filter(function (x) { return x.boxNo === n && x.type !== 'checklist'; }); return l[l.length - 1] || null; }
+// Checklist photo (required before "Packing Complete").
+function packChecklistPhoto(p) { var l = packPhotos(p).filter(function (x) { return x.type === 'checklist'; }); return l[l.length - 1] || null; }
 function boxDone(p, n) { return !!(boxPhoto(p, n) || (p.full && p.full[n])); }
 function nextPendingBox(p) { var need = p.boxes || 1; for (var i = 1; i <= need; i++) if (!boxDone(p, i)) return i; return need + 1; }
 function setBoxes(p, n) {
@@ -6097,9 +6198,20 @@ function renderPackBox() {
     });
     w.appendChild(cl);
   }
-  var ready = !pending.length && !left;
+  // Checklist photo — required. Packers used to forget it, so Complete stays locked until it is taken.
+  var ckj = packChecklistPhoto(p);
+  if (ckj) {
+    w.appendChild(h('div', { class: 'bxr ph ck-row' }, h('img', { class: 'bxr-th', src: thumbURL(ckj), alt: '' }),
+      h('div', { class: 'bxr-m' }, h('b', null, 'CHECKLIST'), h('small', null, ckj.status === 'done' ? '☁ Checklist upload ho gayi' : '📷 Checklist · upload ho rahi hai')),
+      h('button', { class: 'bxr-undo', 'aria-label': 'Dobara lo', onclick: function () { packChecklistShoot(); } }, icon('camera'))));
+  } else {
+    w.appendChild(h('button', { class: 'ck-need ck-btn' + (!pending.length ? ' pop' : ''), onclick: function () { packChecklistShoot(); } },
+      h('div', { class: 'ck-i' }, icon('clip')),
+      h('div', null, h('b', null, 'Checklist ki photo lo (zaroori)'), h('small', null, 'Iske bina ' + p.doc + ' complete nahi hoga'))));
+  }
+  var ready = !pending.length && !left && !!ckj;
   w.appendChild(h('button', { class: 'btn ' + (ready ? 'btn-p glow' : 'btn-g'), disabled: !ready, onclick: finishPack }, icon('check'),
-    ready ? p.doc + ' — Packing Complete' : pending.length ? pending.length + ' box baaki (photo ya swipe)' : left + ' checklist point baaki'));
+    ready ? p.doc + ' — Packing Complete' : pending.length ? pending.length + ' box baaki (photo ya swipe)' : !ckj ? 'Checklist photo baaki' : left + ' checklist point baaki'));
   w.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: function () { p.step = 'verify'; saveUI(); renderPack(); } }, icon('back'), 'SKU list par wapas'));
 }
 // Slide-to-confirm bar (drag the knob to the right end).
@@ -6139,8 +6251,23 @@ function packShoot() {
     fallback: function () { camHelp(packShoot); } });
   if (!opened) camHelp(packShoot);
 }
+function packChecklistShoot() {
+  var p = pk(), o = pendingOrder(p.doc), party = o ? o.order.p : '';
+  var opened = openCamera({ mode: 'multi', title: p.doc, sub: 'CHECKLIST' + (party ? ' · ' + party : ''),
+    onShot: function (blob) {
+      return handleFile(blob, { mode: 'packbox', doc: p.doc, type: 'checklist', label: 'CHECKLIST', boxNo: 0, filename: 'CHECKLIST', party: party })
+        .then(function (job) {
+          if (job) { patchJob(job.id, { status: 'queued' }).then(refreshJobs).then(function () { Outbox.kick(); }); markChecklist(p.doc, true); }
+          return { tag: 'CHECKLIST', sub: 'Checklist ho gayi — Done dabao (dusra page ho to ek aur lo)' };
+        });
+    },
+    onDone: function () { renderPack(); },
+    fallback: function () { camHelp(packChecklistShoot); } });
+  if (!opened) camHelp(packChecklistShoot);
+}
 function finishPack() {
   var p = pk(), o = pendingOrder(p.doc);
+  if (!packChecklistPhoto(p)) { toast('Pehle checklist ki photo lo — iske bina DOC complete nahi hoga', true); renderPack(); return; }
   if (!o) { toast('Order list me nahi mila — refresh karo', true); return; }
   if (!packProgress(p, o.order).all) { p.step = 'verify'; saveUI(); renderPack(); return; }
   var need = p.boxes || 1, ph = 0, fullN = 0, boxList = [];
@@ -6494,7 +6621,7 @@ function applyRoleUI() {
   }
   nav.style.setProperty('--nn', n);
 }
-var DISPATCH_OK = { home: 1, dispatch: 1, profile: 1, boxsize: 1 };
+var DISPATCH_OK = { home: 1, dispatch: 1, profile: 1, boxsize: 1, messages: 1 };
 function roleAllows(name) { return myRole() !== 'dispatch' || !!DISPATCH_OK[name] || !S.sess; }
 
 /* ---------- Box size search ---------- */
@@ -7098,6 +7225,229 @@ function renderDispatchHome(b, u) {
     hmAct('box', 'Box size', 'Dimension / weight', 'c3', function () { go('boxsize'); }),
     hmAct('qr', 'DOC scan', 'Floor par check', 'c1', function () { go('dispatch'); setTimeout(function () { packScan(onDispatchCode); }, 350); })));
   if (dispStale(60000)) loadDispatch();
+}
+/* =====================================================================
+ *  MESSAGES (packer <-> admin) + PHOTO MISSING alerts      — v5.4
+ *  - A packer / dispatch user has one chat with "Admin" (all admins see it).
+ *  - Admin sees one chat per packer and can reply in it.
+ *  - Messages are NOT saved: the server keeps them only in its temporary
+ *    cache (gone after 6 h) and the phone keeps them only in memory.
+ *    The phone stores just "last read" times (no message text).
+ *  - The phone asks for new messages every 60 s while the app is open
+ *    (every 12 s while the chat is on screen) and shows a notification.
+ *  - "Photo upload nahi hui": packed DOCs with no photo (from the pack
+ *    index) are shown on Home for everyone, with a notification once a day.
+ * ===================================================================== */
+ls.set('pp5_msgs', null);   // never keep message text on the phone
+S.msgs = { list: [], since: 0, seen: ls.get('pp5_msg_seen', {}) };
+var MSG = { busy: null, timer: null, open: '' };
+// Only the "last read" times are kept (no text). Message list stays in memory.
+function msgSave() {
+  if (S.msgs.list.length > 400) S.msgs.list = S.msgs.list.slice(-400);
+  var cut = Date.now() - 7 * 864e5; Object.keys(S.msgs.seen).forEach(function (k) { if (S.msgs.seen[k] < cut) delete S.msgs.seen[k]; });
+  ls.set('pp5_msg_seen', S.msgs.seen);
+}
+function myThread() { var u = me(); return u ? u.id : ''; }
+function msgThreads() {
+  var m = {};
+  S.msgs.list.forEach(function (x) {
+    var t = m[x.t] || (m[x.t] = { id: x.t, name: x.tn, last: null, unread: 0 });
+    t.last = x; t.name = x.tn || t.name;
+  });
+  Object.keys(m).forEach(function (k) { m[k].unread = msgUnreadIn(k); });
+  return Object.keys(m).map(function (k) { return m[k]; }).sort(function (a, b) { return b.last.ts - a.last.ts; });
+}
+// Unread = messages in that chat from the other side, newer than what I last opened.
+function msgUnreadIn(t) {
+  var seen = S.msgs.seen[t] || 0, mine = isAdmin() ? function (x) { return x.r === 'admin'; } : function (x) { return x.r !== 'admin'; };
+  return S.msgs.list.filter(function (x) { return x.t === t && x.ts > seen && !mine(x); }).length;
+}
+function msgUnread() {
+  if (!S.sess) return 0;
+  if (!isAdmin()) return msgUnreadIn(myThread());
+  return msgThreads().reduce(function (a, t) { return a + t.unread; }, 0);
+}
+function updateMsgBadge() {
+  var n = msgUnread();
+  Array.prototype.forEach.call(document.querySelectorAll('.msg-n'), function (x) { x.textContent = n > 9 ? '9+' : n; x.classList.toggle('hidden', !n); });
+}
+function msgBtn() { return h('button', { class: 'ib bell msg-b', 'aria-label': 'Messages', onclick: function () { go('messages'); } }, icon('msg'), h('b', { class: 'msg-n bell-n hidden' })); }
+function syncMessages(quiet) {
+  if (!online() || !hasGAS() || !S.sess) return Promise.resolve();
+  if (MSG.busy) return MSG.busy;
+  var lastNotified = ls.get('pp5_msg_nt', 0);
+  return MSG.busy = api('getMessages', S.msgs.since || 0).then(function (r) {
+    if (!r || !r.ok) return;
+    var have = {}; S.msgs.list.forEach(function (x) { have[x.i] = 1; });
+    var fresh = (r.msgs || []).filter(function (x) { return !have[x.i]; });
+    if (!fresh.length) return;
+    S.msgs.list = S.msgs.list.concat(fresh).sort(function (a, b) { return a.ts - b.ts; });
+    S.msgs.since = Math.max(S.msgs.since || 0, fresh[fresh.length - 1].ts);
+    msgSave();
+    // Notify only for messages from the other side that were never notified on this phone.
+    var incoming = fresh.filter(function (x) { return (isAdmin() ? x.r !== 'admin' : x.r === 'admin') && x.ts > lastNotified && x.ts > (S.msgs.seen[x.t] || 0); });
+    if (incoming.length) {
+      var x = incoming[incoming.length - 1];
+      if (!(S.screen === 'messages' && MSG.open === x.t && !document.hidden))
+        notify('💬 ' + (isAdmin() ? x.n : 'Admin (' + x.n + ')'), x.x.slice(0, 120), { go: 'messages', tag: 'msg-' + x.t, kind: 'info', toastBody: true });
+      ls.set('pp5_msg_nt', x.ts);
+    }
+    if (S.screen === 'messages') drawMessages();
+  }).then(function () { MSG.busy = null; updateMsgBadge(); }, function () { MSG.busy = null; });
+}
+function msgLoop() {
+  clearTimeout(MSG.timer);
+  // Chat open: 12 s. App open: 60 s. App in background: 2 min (so a phone notification can still come).
+  var every = document.hidden ? 120000 : S.screen === 'messages' ? 12000 : 60000;
+  MSG.timer = setTimeout(function () { if (S.sess) { syncMessages(); if (!document.hidden) checkNoPhoto(); } msgLoop(); }, every);
+}
+document.addEventListener('visibilitychange', function () { if (!document.hidden && S.sess) { syncMessages(); msgLoop(); } });
+
+SCR.messages = {
+  build: function (el) {
+    el.appendChild(topbar('Messages', isAdmin() ? 'Packers se baat' : 'Admin se baat', function () { if (isAdmin() && MSG.open) { MSG.open = ''; drawMessages(); } else go('home', null, true); }));
+    el.appendChild(h('div', { id: 'msg-body', class: 'v5p' }));
+  },
+  show: function (el, params) {
+    MSG.open = isAdmin() ? (params && params.thread) || '' : myThread();
+    drawMessages(); syncMessages(); msgLoop();
+  }
+};
+function drawMessages() {
+  var b = $('msg-body'); if (!b) return; clear(b);
+  if (isAdmin() && !MSG.open) { drawMsgThreads(b); return; }
+  drawMsgChat(b, MSG.open);
+}
+function drawMsgThreads(b) {
+  var ts = msgThreads();
+  b.appendChild(h('button', { class: 'btn btn-p', onclick: msgNewThreadSheet }, icon('plus'), 'Packer ko message bhejo'));
+  if (!ts.length) { b.appendChild(h('div', { class: 'empty' }, h('div', { class: 'big' }, '💬'), 'Abhi koi message nahi. Packer app me Messages se aapko likh sakte hain.')); return; }
+  var l = h('div', { class: 'stagger' });
+  ts.forEach(function (t) {
+    l.appendChild(h('button', { class: 'list-row msg-th' + (t.unread ? ' un' : ''), onclick: function () { MSG.open = t.id; drawMessages(); } },
+      h('div', { class: 'ri' }, icon('user')),
+      h('div', { class: 'm' }, h('div', { class: 't' }, t.name || 'Packer'),
+        h('div', { class: 's' }, (t.last.r === 'admin' ? 'Aap: ' : '') + t.last.x)),
+      h('div', { class: 'msg-meta' }, h('small', null, msgTime(t.last.ts)), t.unread ? h('b', { class: 'msg-cnt' }, t.unread) : null)));
+  });
+  b.appendChild(l);
+}
+function msgTime(ts) {
+  var d = new Date(ts), now = new Date();
+  var hm = pad2(d.getHours()) + ':' + pad2(d.getMinutes());
+  return d.toDateString() === now.toDateString() ? hm : pad2(d.getDate()) + '/' + pad2(d.getMonth() + 1) + ' ' + hm;
+}
+function drawMsgChat(b, t) {
+  var list = S.msgs.list.filter(function (x) { return x.t === t; });
+  var name = isAdmin() ? ((list[0] && list[0].tn) || (findUserName(t)) || 'Packer') : 'Admin';
+  b.appendChild(h('div', { class: 'msg-hd' }, icon(isAdmin() ? 'user' : 'users'), h('b', null, name)));
+  var box = h('div', { class: 'msg-list' });
+  box.appendChild(h('div', { class: 'msg-note' }, icon('lock'), 'Messages kahin save nahi hote — 6 ghante baad apne aap mit jaate hain.'));
+  if (!list.length) box.appendChild(h('div', { class: 'empty' }, isAdmin() ? 'Pehla message likho' : 'Koi dikkat, sawaal ya DOC ki baat? Admin ko yahan likho.'));
+  var lastDay = '';
+  list.forEach(function (x) {
+    var day = new Date(x.ts).toDateString();
+    if (day !== lastDay) { box.appendChild(h('div', { class: 'msg-day' }, day === new Date().toDateString() ? 'Aaj' : msgTime(x.ts).split(' ')[0])); lastDay = day; }
+    var mine = isAdmin() ? x.r === 'admin' : x.r !== 'admin';
+    box.appendChild(h('div', { class: 'msg ' + (mine ? 'me' : 'them') },
+      !mine || isAdmin() ? h('div', { class: 'msg-n2' }, x.n) : null,
+      h('div', { class: 'msg-x' }, x.x),
+      x.d ? h('button', { class: 'msg-doc', onclick: function () { go('pack', { doc: x.d }); } }, icon('box'), x.d) : null,
+      h('div', { class: 'msg-t' }, msgTime(x.ts) + (x.pending ? ' · bhej rahe…' : x.err ? ' · ❌ nahi gaya' : ''))));
+  });
+  b.appendChild(box);
+  // composer
+  var ta = h('textarea', { class: 'inp msg-in', rows: '2', maxlength: '500', placeholder: 'Message likho…' });
+  var dc = h('input', { class: 'inp msg-docin', inputmode: 'numeric', placeholder: 'DOC (optional)', maxlength: '20' });
+  if (MSG.draftDoc) { dc.value = MSG.draftDoc; MSG.draftDoc = ''; }
+  var send = h('button', { class: 'btn btn-p msg-send', onclick: function () { msgSend(t, ta.value, dc.value); } }, icon('check'), 'Bhejo');
+  ta.addEventListener('keydown', function (e) { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send.click(); } });
+  b.appendChild(h('div', { class: 'msg-comp' }, ta, h('div', { class: 'msg-row' }, dc, send)));
+  S.msgs.seen[t] = Date.now(); msgSave(); updateMsgBadge();
+  setTimeout(function () { box.scrollTop = box.scrollHeight; window.scrollTo(0, document.body.scrollHeight); }, 30);
+}
+function findUserName(id) { var u = (S.usersCache || []).filter(function (x) { return x.id === id; })[0]; return u ? u.name : ''; }
+function msgSend(t, text, docRaw) {
+  text = String(text || '').trim();
+  if (!text) { toast('Message khaali hai', true); return; }
+  if (!online()) { toast('Internet nahi hai — message baad me bhejo', true); return; }
+  var doc = String(docRaw || '').trim();
+  if (doc) doc = canonDoc(/^\d+$/.test(doc) ? S.settings.docPrefix + doc : doc) || '';
+  var u = me() || {}, tmp = { i: 'tmp' + Date.now(), t: t, tn: isAdmin() ? findUserName(t) : u.name, n: u.name, r: u.role, x: text.slice(0, 500), d: doc, ts: Date.now(), pending: 1 };
+  S.msgs.list.push(tmp); drawMessages();
+  api('sendMessage', text, isAdmin() ? t : null, doc).then(function (r) {
+    var k = S.msgs.list.indexOf(tmp);
+    if (!r.ok) { tmp.pending = 0; tmp.err = 1; toast(r.error, true); if (S.screen === 'messages') drawMessages(); return; }
+    if (k >= 0) S.msgs.list.splice(k, 1);
+    if (!S.msgs.list.some(function (x) { return x.i === r.msg.i; })) S.msgs.list.push(r.msg);
+    S.msgs.seen[t] = Date.now(); msgSave(); vib(15);
+    if (S.screen === 'messages') drawMessages();
+  });
+}
+function msgNewThreadSheet() {
+  busy('Packers aa rahe hain…');
+  api('adminListUsers').then(function (r) {
+    unbusy();
+    if (!r.ok) { toast(r.error, true); return; }
+    S.usersCache = r.users;
+    var others = r.users.filter(function (x) { return x.role !== 'admin' && x.active !== false; });
+    openSheet(function (sh) {
+      sh.appendChild(h('h2', null, 'Kisko message bhejna hai?'));
+      if (!others.length) sh.appendChild(h('div', { class: 'sh-sub' }, 'Abhi koi packer nahi hai.'));
+      others.forEach(function (x) {
+        sh.appendChild(h('button', { class: 'list-row', onclick: function () { closeSheet(); MSG.open = x.id; drawMessages(); } },
+          h('div', { class: 'ri' }, icon('user')), h('div', { class: 'm' }, h('div', { class: 't' }, x.name), h('div', { class: 's' }, roleLabel(x.role))), icon('chev')));
+      });
+      sh.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: closeSheet }, 'Cancel'));
+    });
+  });
+}
+// Ask about a DOC from anywhere (e.g. photo missing list): open the chat with the DOC filled in.
+function msgAboutDoc(doc) { MSG.draftDoc = doc; go('messages'); }
+
+/* ---------- Photo upload nahi hui ---------- */
+function noPhotoList() {
+  var np = (S.pidx && S.pidx.nophoto) || {};
+  var localDone = {};
+  // DOCs whose photos are still in this phone's upload queue are not "missing".
+  (S.jobs || []).forEach(function (j) { if (j.doc && j.status !== 'done') localDone[j.doc] = 1; });
+  return Object.keys(np).filter(function (d) { return !localDone[d] && !(np[d].ck && S.ckDocs && S.ckDocs[d]); })
+    .map(function (d) { return { doc: d, pd: np[d].pd, age: np[d].a || 0, party: np[d].p || '', ck: !!np[d].ck }; })
+    .sort(function (a, b) { return (b.age - a.age) || a.doc.localeCompare(b.doc, undefined, { numeric: true }); });
+}
+// Notify once per DOC (only for DOCs packed yesterday or before: today's photos may still be uploading).
+function checkNoPhoto() {
+  if (!S.sess) return;   // every user, dispatch too
+  var seen = ls.get('pp5_np_seen', {}), now = Date.now(), fresh = [];
+  noPhotoList().forEach(function (x) { if (x.age >= 1 && !seen[x.doc]) { fresh.push(x); seen[x.doc] = now; } });
+  Object.keys(seen).forEach(function (d) { if (now - seen[d] > 8 * 864e5) delete seen[d]; });
+  ls.set('pp5_np_seen', seen);
+  if (!fresh.length) return;
+  notify('📷 DOC complete nahi: ' + fresh.length + ' (photo / checklist baaki)', fresh.slice(0, 4).map(function (x) { return x.doc; }).join(', ') + (fresh.length > 4 ? ' …' : '') + ' — photo upload karo', { kind: 'err', go: 'home', tag: 'nophoto', toastBody: true });
+}
+function noPhotoCard() {
+  var l = noPhotoList(); if (!l.length) return null;
+  return h('button', { class: 'np-card', onclick: noPhotoSheet },
+    h('div', { class: 'np-i' }, icon('camera')),
+    h('div', { class: 'm' }, h('b', null, l.length + ' DOC complete nahi (photo / checklist baaki)'), h('small', null, l.slice(0, 3).map(function (x) { return x.doc; }).join(', ') + (l.length > 3 ? ' …' : '') + ' · tap karke dekho')),
+    icon('chev'));
+}
+function noPhotoSheet() {
+  var l = noPhotoList();
+  openSheet(function (sh) {
+    sh.appendChild(h('h2', null, 'DOC complete nahi'));
+    sh.appendChild(h('div', { class: 'sh-sub' }, 'Ye DOC pack ho gaye (pichhle 7 din) par inki photo ya checklist photo nahi mili. Camera dabao aur upload karo.'));
+    var w = h('div', { class: 'np-list' });
+    l.slice(0, 150).forEach(function (x) {
+      w.appendChild(h('div', { class: 'list-row' },
+        h('div', { class: 'ri np-ri' }, icon('camera')),
+        h('div', { class: 'm' }, h('div', { class: 't' }, x.doc), h('div', { class: 's' }, (x.ck ? '📋 Sirf checklist baaki · ' : '📷 Photo nahi · ') + (x.party ? x.party + ' · ' : '') + 'Pack: ' + x.pd + (x.age ? ' · ' + x.age + ' din' : ' · aaj'))),
+        h('button', { class: 'ib', 'aria-label': 'Message', onclick: function () { closeSheet(); msgAboutDoc(x.doc); } }, icon('msg')),
+        h('button', { class: 'ib np-up', 'aria-label': 'Photo lo', onclick: function () { closeSheet(); setDoc(x.doc); if (x.ck) { S.ui.type = 'checklist'; S.ui.customLbl = 'Checklist'; saveUI(); } go('capture'); } }, icon('camera'))));
+    });
+    sh.appendChild(w);
+    sh.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: closeSheet }, 'Band karo'));
+  });
 }
 /* =====================================================================
  *  BOOT

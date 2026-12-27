@@ -13,9 +13,17 @@ function syncPackIndex(force) {
   if (!force && Date.now() - PIDX.last < 20000) return Promise.resolve(S.pidx);
   PIDX.busy = api('getPackIndex', S.pidx && !force ? S.pidx.ver : '').then(function (r) {
     PIDX.busy = null; PIDX.last = Date.now();
-    if (!r.ok) { if (!r.net) toast(r.error, true); return S.pidx; }
+    if (!r.ok) {
+      // Sheet problem must never block photos: say it once in a while, keep everything else working.
+      if (!r.net && r.code !== 'AUTH' && Date.now() - (PIDX.warnedAt || 0) > 10 * 60e3) {
+        PIDX.warnedAt = Date.now();
+        toast('Order sheet se list nahi aayi — photo upload chalta rahega. (' + r.error + ')', true);
+      } else if (r.code === 'AUTH') toast(r.error, true);
+      return S.pidx;
+    }
     if (r.same && S.pidx) { S.pidx.stats = r.stats; S.pidx.at = r.at; S.pidx.syncedAt = Date.now(); }
     else S.pidx = { ver: r.ver, at: r.at, docs: r.docs || {}, stats: r.stats || {}, today: r.today || [], syncedAt: Date.now() };
+    if (r.nophoto) S.pidx.nophoto = r.nophoto;   // packed DOCs with no photo (v5.4)
     // The server now knows these as packed: forget the local marks.
     Object.keys(S.packDone).forEach(function (d) { if (!S.pidx.docs[d] || Date.now() - S.packDone[d].at > 864e5) delete S.packDone[d]; });
     ls.set('pp4_packdone', S.packDone);

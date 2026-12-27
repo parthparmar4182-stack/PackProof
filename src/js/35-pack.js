@@ -295,7 +295,7 @@ function packScan(handler) {
       };
       tick();
     } else {
-      loadScript('https://cdn.jsdelivr.net/npm/@zxing/library@0.21.3/umd/index.min.js').then(function () {
+      loadScript('assets/vendor/zxing-library-0.21.3.min.js').then(function () {
         if (!SCAN.stream || !window.ZXing) return;
         var r = SCAN.zx = new window.ZXing.BrowserMultiFormatReader();
         r.decodeFromStream(SCAN.stream, v, function (res) { if (res) gotScan(res.getText()); });
@@ -339,7 +339,9 @@ function packPhotos(p) {
 // Box step: how many boxes (type any number or −/+), then every box is
 // either photographed OR, for a sealed full-case carton, swiped as
 // "Full box — photo nahi" (optional). Checklist must be ticked.
-function boxPhoto(p, n) { var l = packPhotos(p).filter(function (x) { return x.boxNo === n; }); return l[l.length - 1] || null; }
+function boxPhoto(p, n) { var l = packPhotos(p).filter(function (x) { return x.boxNo === n && x.type !== 'checklist'; }); return l[l.length - 1] || null; }
+// Checklist photo (required before "Packing Complete").
+function packChecklistPhoto(p) { var l = packPhotos(p).filter(function (x) { return x.type === 'checklist'; }); return l[l.length - 1] || null; }
 function boxDone(p, n) { return !!(boxPhoto(p, n) || (p.full && p.full[n])); }
 function nextPendingBox(p) { var need = p.boxes || 1; for (var i = 1; i <= need; i++) if (!boxDone(p, i)) return i; return need + 1; }
 function setBoxes(p, n) {
@@ -395,9 +397,20 @@ function renderPackBox() {
     });
     w.appendChild(cl);
   }
-  var ready = !pending.length && !left;
+  // Checklist photo — required. Packers used to forget it, so Complete stays locked until it is taken.
+  var ckj = packChecklistPhoto(p);
+  if (ckj) {
+    w.appendChild(h('div', { class: 'bxr ph ck-row' }, h('img', { class: 'bxr-th', src: thumbURL(ckj), alt: '' }),
+      h('div', { class: 'bxr-m' }, h('b', null, 'CHECKLIST'), h('small', null, ckj.status === 'done' ? '☁ Checklist upload ho gayi' : '📷 Checklist · upload ho rahi hai')),
+      h('button', { class: 'bxr-undo', 'aria-label': 'Dobara lo', onclick: function () { packChecklistShoot(); } }, icon('camera'))));
+  } else {
+    w.appendChild(h('button', { class: 'ck-need ck-btn' + (!pending.length ? ' pop' : ''), onclick: function () { packChecklistShoot(); } },
+      h('div', { class: 'ck-i' }, icon('clip')),
+      h('div', null, h('b', null, 'Checklist ki photo lo (zaroori)'), h('small', null, 'Iske bina ' + p.doc + ' complete nahi hoga'))));
+  }
+  var ready = !pending.length && !left && !!ckj;
   w.appendChild(h('button', { class: 'btn ' + (ready ? 'btn-p glow' : 'btn-g'), disabled: !ready, onclick: finishPack }, icon('check'),
-    ready ? p.doc + ' — Packing Complete' : pending.length ? pending.length + ' box baaki (photo ya swipe)' : left + ' checklist point baaki'));
+    ready ? p.doc + ' — Packing Complete' : pending.length ? pending.length + ' box baaki (photo ya swipe)' : !ckj ? 'Checklist photo baaki' : left + ' checklist point baaki'));
   w.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: function () { p.step = 'verify'; saveUI(); renderPack(); } }, icon('back'), 'SKU list par wapas'));
 }
 // Slide-to-confirm bar (drag the knob to the right end).
@@ -437,8 +450,23 @@ function packShoot() {
     fallback: function () { camHelp(packShoot); } });
   if (!opened) camHelp(packShoot);
 }
+function packChecklistShoot() {
+  var p = pk(), o = pendingOrder(p.doc), party = o ? o.order.p : '';
+  var opened = openCamera({ mode: 'multi', title: p.doc, sub: 'CHECKLIST' + (party ? ' · ' + party : ''),
+    onShot: function (blob) {
+      return handleFile(blob, { mode: 'packbox', doc: p.doc, type: 'checklist', label: 'CHECKLIST', boxNo: 0, filename: 'CHECKLIST', party: party })
+        .then(function (job) {
+          if (job) { patchJob(job.id, { status: 'queued' }).then(refreshJobs).then(function () { Outbox.kick(); }); markChecklist(p.doc, true); }
+          return { tag: 'CHECKLIST', sub: 'Checklist ho gayi — Done dabao (dusra page ho to ek aur lo)' };
+        });
+    },
+    onDone: function () { renderPack(); },
+    fallback: function () { camHelp(packChecklistShoot); } });
+  if (!opened) camHelp(packChecklistShoot);
+}
 function finishPack() {
   var p = pk(), o = pendingOrder(p.doc);
+  if (!packChecklistPhoto(p)) { toast('Pehle checklist ki photo lo — iske bina DOC complete nahi hoga', true); renderPack(); return; }
   if (!o) { toast('Order list me nahi mila — refresh karo', true); return; }
   if (!packProgress(p, o.order).all) { p.step = 'verify'; saveUI(); renderPack(); return; }
   var need = p.boxes || 1, ph = 0, fullN = 0, boxList = [];
