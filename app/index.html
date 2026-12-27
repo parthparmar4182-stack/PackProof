@@ -1352,6 +1352,19 @@ body[data-role="dispatch"] .hm-acts{margin-top:12px;}
 .fb-t:active{transform:scale(.97);border-color:var(--brand);}
 .fb-t b{font-size:16px;} .fb-t small{font-size:11.5px;color:var(--muted);line-height:1.25;}
 .us-del{color:var(--err);margin-left:4px;}
+
+/* v5.3 — dispatch status for every packer */
+.ds-chip { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 11px; }
+.ds-chip svg { width: 13px; height: 13px; }
+.ds-none { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--card); color: var(--muted); font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+.ds-none svg { width: 18px; height: 18px; }
+.ds-home { width: 100%; text-align: left; margin-bottom: 14px; display: flex; align-items: center; gap: 12px; padding: 12px 14px; font: inherit; color: inherit; cursor: pointer; }
+.ds-home .ri { flex: none; width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: var(--brandSoft); color: var(--brand); }
+.ds-home .ri svg { width: 20px; height: 20px; }
+.ds-home .m { flex: 1; min-width: 0; }
+.ds-home > svg { flex: none; width: 18px; height: 18px; color: var(--muted); }
+.ds-cm { display: flex; align-items: center; }
+.ds-cm img, .ds-cm svg { max-width: 44px; max-height: 32px; }
 </style>
 </head>
 <body data-theme="light" data-palette="emerald">
@@ -2957,13 +2970,24 @@ function drawHomeOverview() {
   if (dw) {
     clear(dw);
     var dt = (S.pidx && S.pidx.stats && S.pidx.stats.dispatchToday) || {}, ks = Object.keys(dt).sort(function (a, b2) { return dt[b2] - dt[a]; });
+    var totD = ks.reduce(function (a, c) { return a + dt[c]; }, 0);
+    // Always visible for every packer: today's dispatch + packed-but-not-dispatched count.
+    dw.appendChild(h('div', { class: 'sec' }, h('span', null, 'Aaj ka dispatch'), h('span', { class: 'sec-n' }, totD + ' DOC')));
     if (ks.length) {
-      var totD = ks.reduce(function (a, c) { return a + dt[c]; }, 0);
-      dw.appendChild(h('div', { class: 'sec' }, h('span', null, 'Aaj ka dispatch'), h('span', { class: 'sec-n' }, totD + ' DOC')));
       dw.appendChild(h('div', { class: 'disp stagger' }, ks.map(function (c) {
         return h('div', { class: 'dc' }, courierMark(c), h('b', null, dt[c]), h('small', null, prettyCourier(c)));
       })));
+    } else if (S.pidx) {
+      dw.appendChild(h('div', { class: 'ds-none' }, icon('truck'), h('span', null, 'Aaj abhi tak koi dispatch nahi hua')));
     }
+    var nWait = S.disp ? dispList().length : ((S.pidx && S.pidx.stats && S.pidx.stats.waitDispatch) || 0);
+    var nSent = S.disp ? sentList().length : 0;
+    dw.appendChild(h('button', { class: 'list-row ds-home', onclick: function () { go('dispatch'); } },
+      h('div', { class: 'ri' }, icon('truck')),
+      h('div', { class: 'm' }, h('div', { class: 't' }, 'Dispatch status'),
+        h('div', { class: 's' }, nWait + ' baaki' + (S.disp ? ' · ' + nSent + ' ho gaye (30 din)' : ''))),
+      icon('chev')));
+    if (online() && S.sess && dispStale()) loadDispatch();
   }
   var ag = clear($('hm-age'));
   if (list.length) {
@@ -4099,7 +4123,7 @@ SCR.history = {
     function draw() { tab === 'local' ? drawLocalHistory(body, q.value) : drawServerHistory(body, q.value); }
     el._draw = draw;
   },
-  show: function (el) { el._draw(); }
+  show: function (el) { el._draw(); if (online() && S.sess && dispStale()) loadDispatch(); }
 };
 function drawLocalHistory(body, q) {
   clear(body);
@@ -4116,7 +4140,8 @@ function drawLocalHistory(body, q) {
   groups.slice(0, 120).forEach(function (g) {
     var head = h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' } },
       h('div', { style: { flex: 1, minWidth: 0 } }, h('div', { style: { fontWeight: 800 } }, g.kind === 'manifest' ? '📋 ' + g.courier + ' Manifest' : g.kind === 'reship' ? '🔁 Reship · ' + g.doc : g.doc),
-        h('div', { style: { fontSize: '12px', color: 'var(--muted)' } }, (g.party ? g.party + ' · ' : '') + g.items.length + ' photo')));
+        h('div', { style: { fontSize: '12px', color: 'var(--muted)' } }, (g.party ? g.party + ' · ' : '') + g.items.length + ' photo'),
+        g.kind === 'doc' ? dispChip(g.doc) : null));
     if (g.kind === 'doc') {
       head.appendChild(h('button', { class: 'ib', onclick: function () { qrSticker(g.doc); } }, icon('qr')));
       head.appendChild(h('button', { class: 'ib', onclick: function () { waShare(g.doc, g.party, g.items.map(function (x) { return { label: x.label, url: x.url }; })); } }, icon('msg')));
@@ -4869,7 +4894,7 @@ function openSheetUrl(fn) {
   if (w) try { w.document.write('<p style="font-family:sans-serif;padding:20px;color:#666">Sheet khul rahi hai…</p>'); } catch (e) {}
   api(fn).then(function (r) {
     if (r.ok) { if (w) w.location.href = r.url; else openUrl(r.url); }
-    else { toast(r.error, true); if (w) try { w.document.body.innerHTML = '<p style="font-family:sans-serif;padding:20px;color:#c00">' + r.error + '</p>'; } catch (e) {} }
+    else { toast(r.error, true); if (w) try { var pe = w.document.createElement('p'); pe.style.cssText = 'font-family:sans-serif;padding:20px;color:#c00'; pe.textContent = r.error; w.document.body.appendChild(pe); } catch (e) {} }
   });
 }
 function repairFolders() {
@@ -6917,10 +6942,25 @@ function BigIntSafe(v) { var n = Number(v); return isFinite(n) ? n.toLocaleStrin
  *  "Not Found"). The dispatch person walks the floor, finds each box and
  *  marks ✓ Mila / ✗ Nahi mila. Every check is logged in the log book.
  * ===================================================================== */
-S.disp = ls.get('pp5_disp', null); // {wait:{DOC:{pd,a,p,q,n,nf}}, checks:{DOC:{f,by,t,n}}, at, syncedAt}
+S.disp = ls.get('pp5_disp', null); // {wait:{DOC:{pd,a,p,q,n,nf}}, sent:{DOC:[courier, date]}, checks:{DOC:{f,by,t,n}}, canCheck, at, syncedAt}
+// Everyone (packers too) can see dispatch status; only Dispatch / Admin can mark Mila / Nahi mila.
+function canDispCheck() { return myRole() === 'dispatch' || isAdmin(); }
+// Status of one DOC for History / Home / Pack: {k:'sent', c, dd} | {k:'wait', age, chk, nf} | null (unknown)
+function dispStatus(doc) {
+  var d = S.disp; if (!d || !doc) return null;
+  var s = d.sent && d.sent[doc]; if (s) return { k: 'sent', c: s[0], dd: s[1] };
+  var w = d.wait && d.wait[doc]; if (w) return { k: 'wait', age: w.a || 0, chk: (d.checks || {})[doc] || null, nf: !!w.nf };
+  return null;
+}
+function dispChip(doc) {
+  var st = dispStatus(doc); if (!st) return null;
+  if (st.k === 'sent') return h('span', { class: 'badge b-ok ds-chip' }, icon('truck'), ' Dispatch: ' + prettyCourier(st.c) + (st.dd ? ' · ' + st.dd : ''));
+  return h('span', { class: 'badge ' + (st.age >= 2 ? 'b-err' : 'b-warn') + ' ds-chip' }, icon('truck'), ' Dispatch baaki' + (st.age ? ' · ' + st.age + ' din' : ''));
+}
+function dispStale(ms) { return !S.disp || Date.now() - (S.disp.syncedAt || 0) > (ms || 120000); }
 SCR.dispatch = {
   build: function (el) {
-    el.appendChild(topbar('Dispatch check', 'Packed hai · dispatch baaki', function () { go('home', null, true); },
+    el.appendChild(topbar(canDispCheck() ? 'Dispatch check' : 'Dispatch status', 'Packed hai · dispatch baaki / ho gaya', function () { go('home', null, true); },
       h('button', { class: 'ib', 'aria-label': 'Scan', onclick: function () { packScan(onDispatchCode); } }, icon('qr'))));
     var q = h('input', { class: 'inp', id: 'ds-q', placeholder: 'DOC number / party', autocomplete: 'off', enterkeyhint: 'search' });
     q.addEventListener('input', drawDispatch);
@@ -6932,25 +6972,32 @@ SCR.dispatch = {
       h('div', { id: 'ds-list' })));
   },
   show: function () {
-    if (myRole() !== 'dispatch' && !isAdmin()) { go('home'); toast('Dispatch access admin deta hai', true); return; }
     drawDispatch(); loadDispatch();
   }
 };
+var dispLoading = null;
 function loadDispatch() {
-  if (!online()) { toast('Offline — purani list dikha rahe hain', true); return Promise.resolve(); }
+  if (!online()) { if (S.screen === 'dispatch') toast('Offline — purani list dikha rahe hain', true); return Promise.resolve(); }
+  if (dispLoading) return dispLoading;   // one request at a time (home / history / dispatch all ask)
   var r0 = $('ds-sync'); if (r0) r0.classList.add('spinning');
-  return api('getDispatchList').then(function (r) {
-    if (!r.ok) { toast(r.error, true); return; }
-    S.disp = { wait: r.wait || {}, checks: r.checks || {}, at: r.at, syncedAt: Date.now() };
+  return dispLoading = api('getDispatchList').then(function (r) {
+    if (!r.ok) { if (S.screen === 'dispatch') toast(r.error, true); return; }
+    S.disp = { wait: r.wait || {}, sent: r.sent || {}, checks: r.checks || {}, canCheck: !!r.canCheck, at: r.at, syncedAt: Date.now() };
     ls.set('pp5_disp', S.disp);
     if (S.screen === 'dispatch') drawDispatch();
     if (S.screen === 'home') renderHome();
-  });
+    if (S.screen === 'history' && $('scr-history') && $('scr-history')._draw) $('scr-history')._draw();
+  }, function () {}).then(function () { dispLoading = null; var r1 = $('ds-sync'); if (r1) r1.classList.remove('spinning'); });
+}
+function sentList() {
+  var d = S.disp || {}, s = d.sent || {};
+  return Object.keys(s).map(function (doc) { return { doc: doc, c: s[doc][0], dd: s[doc][1] }; })
+    .sort(function (a, b) { return b.doc.localeCompare(a.doc, undefined, { numeric: true }); });
 }
 function dispList() {
-  var d = S.disp || { wait: {}, checks: {} };
-  return Object.keys(d.wait).map(function (doc) {
-    var w = d.wait[doc]; return { doc: doc, party: w.p, pd: w.pd, age: w.a || 0, qty: w.q, lines: w.n, nf: !!w.nf, chk: d.checks[doc] || null };
+  var d = S.disp || {}, wt = d.wait || {}, ck = d.checks || {};
+  return Object.keys(wt).map(function (doc) {
+    var w = wt[doc]; return { doc: doc, party: w.p, pd: w.pd, age: w.a || 0, qty: w.q, lines: w.n, nf: !!w.nf, chk: ck[doc] || null };
   }).sort(function (a, b) { return (b.age - a.age) || a.doc.localeCompare(b.doc, undefined, { numeric: true }); });
 }
 function drawDispatch() {
@@ -6962,14 +7009,27 @@ function drawDispatch() {
     h('div', { class: 'err' }, h('b', null, miss), h('small', null, 'nahi mila')),
     h('button', { class: 'hx-sync', id: 'ds-sync', onclick: function () { loadDispatch(); } }, icon('refresh'), h('span', null, S.disp && S.disp.at ? S.disp.at : ''))));
   var f = S.dsFilter || 'todo';
-  [['todo', 'Check baaki', all.filter(function (x) { return !x.chk; }).length], ['miss', 'Nahi mila', miss], ['old', '2+ din', all.filter(function (x) { return x.age >= 2; }).length], ['all', 'Sab', all.length]]
+  var sl = sentList();
+  [['todo', 'Check baaki', all.filter(function (x) { return !x.chk; }).length], ['miss', 'Nahi mila', miss], ['old', '2+ din', all.filter(function (x) { return x.age >= 2; }).length], ['all', 'Sab baaki', all.length], ['sent', 'Dispatch ho gaya', sl.length]]
     .forEach(function (x) { fw.appendChild(h('button', { class: 'chip' + (f === x[0] ? ' on' : ''), onclick: function () { S.dsFilter = x[0]; drawDispatch(); } }, x[1] + ' ' + x[2])); });
   var q = String(($('ds-q') || {}).value || '').trim().toUpperCase();
+  if (!S.disp) { w.appendChild(h('div', { class: 'pk-load' }, h('div', { class: 'spin' }), h('div', null, 'List aa rahi hai…'))); return; }
+  if (f === 'sent') {
+    var sl2 = sl.filter(function (x) { return !q || x.doc.indexOf(q) >= 0 || x.doc.replace(/\D/g, '').indexOf(q.replace(/\D/g, '') || '§') >= 0 || String(x.c).toUpperCase().indexOf(q) >= 0; });
+    if (!sl2.length) { w.appendChild(h('div', { class: 'empty' }, h('div', { class: 'big' }, '🚚'), 'Pichhle 30 din me koi dispatch nahi mila')); return; }
+    var l2 = h('div', { class: 'stagger' });
+    sl2.slice(0, 300).forEach(function (x) {
+      l2.appendChild(h('div', { class: 'ds-row ok', 'data-doc': x.doc },
+        h('div', { class: 'ds-m' }, h('div', { class: 'ds-t' }, h('b', null, x.doc), h('span', { class: 'badge b-ok' }, 'Dispatch ho gaya')),
+          h('div', { class: 'ds-s' }, prettyCourier(x.c) + (x.dd ? ' · ' + x.dd : ''))),
+        h('div', { class: 'ds-cm' }, courierMark(x.c))));
+    });
+    w.appendChild(l2); return;
+  }
   var list = all.filter(function (x) {
     if (q) return x.doc.indexOf(q) >= 0 || String(x.party).toUpperCase().indexOf(q) >= 0 || x.doc.replace(/\D/g, '').indexOf(q.replace(/\D/g, '') || '§') >= 0;
     return f === 'all' ? true : f === 'todo' ? !x.chk : f === 'miss' ? x.chk && !x.chk.f : x.age >= 2;
   });
-  if (!S.disp) { w.appendChild(h('div', { class: 'pk-load' }, h('div', { class: 'spin' }), h('div', null, 'List aa rahi hai…'))); return; }
   if (!list.length) { w.appendChild(h('div', { class: 'empty' }, h('div', { class: 'big float' }, all.length ? '🔍' : '🎉'), all.length ? 'Is filter me kuch nahi' : 'Sab dispatch ho gaya — kuch baaki nahi')); return; }
   var l = h('div', { class: 'stagger' });
   list.slice(0, 300).forEach(function (x) { l.appendChild(dispRow(x)); });
@@ -6983,7 +7043,7 @@ function dispRow(x) {
       h('div', { class: 'ds-p' }, x.party || '—'),
       h('div', { class: 'ds-s' }, 'Pack: ' + x.pd + ' · ' + x.lines + ' SKU · ' + fmtQty(x.qty) + ' pcs' + (x.nf ? ' · PI: Not Found' : '')),
       x.chk ? h('div', { class: 'ds-c' }, (x.chk.f ? '✓ Mila' : '✗ Nahi mila') + ' · ' + x.chk.by + ' ' + x.chk.t + (x.chk.n ? ' · ' + x.chk.n : '')) : null),
-    h('div', { class: 'ds-b' },
+    !canDispCheck() ? null : h('div', { class: 'ds-b' },
       h('button', { class: 'ds-yes' + (x.chk && x.chk.f ? ' on' : ''), 'aria-label': 'Mila', onclick: function () { dispMark(x.doc, true); } }, icon('check')),
       h('button', { class: 'ds-no' + (x.chk && !x.chk.f ? ' on' : ''), 'aria-label': 'Nahi mila', onclick: function () { dispMissSheet(x.doc); } }, icon('x'))));
 }
@@ -7000,7 +7060,8 @@ function dispMissSheet(doc) {
 }
 function dispMark(doc, found, note) {
   var u = me() || {}, now = new Date();
-  if (!S.disp) return;
+  if (!S.disp || !canDispCheck()) return;
+  S.disp.checks = S.disp.checks || {};
   S.disp.checks[doc] = { f: found ? 1 : 0, by: u.name, t: pad2(now.getHours()) + ':' + pad2(now.getMinutes()), n: note || '' };
   ls.set('pp5_disp', S.disp); vib(found ? 15 : [40, 30, 40]); beep(found ? 'ok' : 'err');
   drawDispatch();
@@ -7013,7 +7074,9 @@ function onDispatchCode(code) {
   var doc = canonDoc(/^\d+$/.test(String(code).trim()) ? S.settings.docPrefix + String(code).trim() : code);
   if (!doc) return;
   var q = $('ds-q'); if (q) q.value = '';
-  if (!S.disp || !S.disp.wait[doc]) { packErr(doc + ' list me nahi hai', 'Ye DOC ya to dispatch ho chuka hai, ya abhi pack nahi hua.'); return; }
+  var st = dispStatus(doc);
+  if (st && st.k === 'sent') { packErr(doc + ' dispatch ho chuka hai', prettyCourier(st.c) + (st.dd ? ' · ' + st.dd : '')); return; }
+  if (!st) { packErr(doc + ' list me nahi hai', 'Ye DOC ya to abhi pack nahi hua, ya 30 din se purana hai.'); return; }
   S.dsFilter = 'all'; drawDispatch();
   var el = document.querySelector('.ds-row[data-doc="' + doc + '"]');
   if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
@@ -7034,7 +7097,7 @@ function renderDispatchHome(b, u) {
   b.appendChild(h('div', { class: 'hm-acts stagger' },
     hmAct('box', 'Box size', 'Dimension / weight', 'c3', function () { go('boxsize'); }),
     hmAct('qr', 'DOC scan', 'Floor par check', 'c1', function () { go('dispatch'); setTimeout(function () { packScan(onDispatchCode); }, 350); })));
-  if (!S.disp || Date.now() - (S.disp.syncedAt || 0) > 60000) loadDispatch();
+  if (dispStale(60000)) loadDispatch();
 }
 /* =====================================================================
  *  BOOT

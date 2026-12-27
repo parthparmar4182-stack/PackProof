@@ -1763,7 +1763,9 @@ function buildPackIndex_() {
         if (d && /^done$/i.test(String(r[pc.packing]).trim())) done[d] = 1;
         if (d) {
           var crr = pc.dispatch >= 0 ? String(r[pc.dispatch] || '').trim() : '';
-          piInfo[d] = { c: crr, dt: pc.date >= 0 ? parseSheetDate_(r[pc.date]) : null };
+          var ddv = pc.dispatchDate >= 0 ? r[pc.dispatchDate] : '';
+          piInfo[d] = { c: crr, dt: pc.date >= 0 ? parseSheetDate_(r[pc.date]) : null,
+            dd: ddv instanceof Date ? fmt_(ddv, 'dd-MM-yyyy') : String(ddv || '').trim().slice(0, 16) };
         }
         // Courier-wise dispatch for today (PI: DISPATCH + DAY DISPATCH, filled by your script).
         if (pc.dispatch >= 0 && pc.dispatchDate >= 0) {
@@ -1799,6 +1801,14 @@ function buildPackIndex_() {
     if (!pd || pd < waitFrom) return;
     wait[d] = { pd: fmt_(pd, 'dd-MM-yyyy'), a: Math.round((todayD - pd) / 864e5), p: '', q: 0, n: 0, nf: c === 'NOT FOUND' ? 1 : 0 };
   });
+  // Already dispatched (courier filled in PI), last WAIT_DAYS_ days: doc -> [courier, dispatch date].
+  // Lets every packer see what happened to the DOCs they packed.
+  var sent = {}, nSent = 0;
+  Object.keys(piInfo).forEach(function (d) {
+    var pi = piInfo[d], c = String(pi.c || '').trim(); if (!c || /^not found$/i.test(c) || nSent >= SENT_MAX_) return;
+    var dt = packDay[d] || pi.dt; if (!dt || dt < waitFrom) return;
+    sent[d] = [c.slice(0, 24), pi.dd || '']; nSent++;
+  });
   vals.forEach(function (r) {
     var d = canonDoc_(r[dc.doc]); if (!d) return;
     var q = parseFloat(r[dc.qty]) || 0, sku = cellStr_(r[dc.sku]).toUpperCase();
@@ -1828,7 +1838,8 @@ function buildPackIndex_() {
   var wk = Object.keys(wait).sort(function (a, b) { return wait[b].a - wait[a].a; }).slice(0, WAIT_MAX_), w2 = {};
   wk.forEach(function (d) { if (wait[d].n) w2[d] = wait[d]; });
   st.waitDispatch = Object.keys(w2).length;
-  return { ver: String(Date.now()), ts: Date.now(), at: fmt_(new Date(), 'HH:mm'), docs: pending, stats: st, today: Object.keys(packedAt), wait: w2 };
+  st.sentDocs = nSent;
+  return { ver: String(Date.now()), ts: Date.now(), at: fmt_(new Date(), 'HH:mm'), docs: pending, stats: st, today: Object.keys(packedAt), wait: w2, sent: sent };
 }
 function packIndexGet_() {
   var c = C_(), n = parseInt(c.get('pidx:n') || '0', 10);
@@ -2176,14 +2187,16 @@ function setCourierLogo(token, name, logo) {
  *  Role 'dispatch' (or admin). Result goes to the log book, tab "Dispatch Check".
  * ========================================================================= */
 var DCHK_HEAD_ = ['Date', 'Time', 'Checked By', 'Doc Number', 'Party', 'Packed On', 'Result', 'Note'];
+var SENT_MAX_ = 1500;
 function needDispatch_(u) { if (u.role !== 'admin' && u.role !== 'dispatch') throw AuthErr_('Sirf Dispatch / Admin ye dekh sakta hai'); }
 function dchkKey_() { return 'dchk:' + fmt_(new Date(), 'yyyyMMdd'); }
 function getDispatchList(token) {
   return api_(token, false, function (u) {
-    needDispatch_(u);
+    // Read-only list: every logged-in user (packers too) can see dispatch status.
+    // Marking Mila / Nahi mila (dispatchCheck) stays Dispatch / Admin only.
     var idx = packIndex_();
     var checks = {}; try { checks = JSON.parse(C_().get(dchkKey_()) || '{}'); } catch (e) {}
-    return ok_({ wait: idx.wait || {}, checks: checks, at: idx.at, ts: idx.ts });
+    return ok_({ wait: idx.wait || {}, sent: idx.sent || {}, checks: checks, at: idx.at, ts: idx.ts, canCheck: u.role === 'admin' || u.role === 'dispatch' });
   });
 }
 function dispatchCheck(token, docRaw, found, note) {

@@ -103,7 +103,15 @@ t('pending dispatch list: packed + not dispatched, recent only', () => {
   assert.strictEqual(w.p, 'Packed Waiting'); assert.strictEqual(w.q, 15); assert.strictEqual(w.n, 2); assert.strictEqual(w.a, 2);
   assert.strictEqual(r.wait['DOC-PI-7102'].nf, 1);
 });
-t('packer cannot see dispatch list', () => { assert.strictEqual(G.getDispatchList(packer).code, 'AUTH'); });
+t('packer sees dispatch status (read-only): baaki + ho gaya with courier', () => {
+  const r = G.getDispatchList(packer);
+  assert.ok(r.ok, r.error); assert.strictEqual(r.canCheck, false);
+  assert.ok(r.wait['DOC-PI-7100']);
+  assert.strictEqual(JSON.stringify(r.sent['DOC-PI-7101']), '["AMAZON","01/01/2026"]');
+  assert.ok(!r.sent['DOC-PI-7102'], 'Not Found is not dispatched');
+  assert.strictEqual(G.getDispatchList(disp).canCheck, true);
+});
+t('packer cannot mark dispatch check', () => { assert.strictEqual(G.dispatchCheck(packer, '7100', true, '').code, 'AUTH'); });
 t('dispatch check logged + remembered for the day', () => {
   const r = G.dispatchCheck(disp, '7100', false, 'floor pe nahi mila');
   assert.ok(r.ok, r.error); assert.strictEqual(r.check.f, 0);

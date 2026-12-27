@@ -105,13 +105,24 @@ function drawHomeOverview() {
   if (dw) {
     clear(dw);
     var dt = (S.pidx && S.pidx.stats && S.pidx.stats.dispatchToday) || {}, ks = Object.keys(dt).sort(function (a, b2) { return dt[b2] - dt[a]; });
+    var totD = ks.reduce(function (a, c) { return a + dt[c]; }, 0);
+    // Always visible for every packer: today's dispatch + packed-but-not-dispatched count.
+    dw.appendChild(h('div', { class: 'sec' }, h('span', null, 'Aaj ka dispatch'), h('span', { class: 'sec-n' }, totD + ' DOC')));
     if (ks.length) {
-      var totD = ks.reduce(function (a, c) { return a + dt[c]; }, 0);
-      dw.appendChild(h('div', { class: 'sec' }, h('span', null, 'Aaj ka dispatch'), h('span', { class: 'sec-n' }, totD + ' DOC')));
       dw.appendChild(h('div', { class: 'disp stagger' }, ks.map(function (c) {
         return h('div', { class: 'dc' }, courierMark(c), h('b', null, dt[c]), h('small', null, prettyCourier(c)));
       })));
+    } else if (S.pidx) {
+      dw.appendChild(h('div', { class: 'ds-none' }, icon('truck'), h('span', null, 'Aaj abhi tak koi dispatch nahi hua')));
     }
+    var nWait = S.disp ? dispList().length : ((S.pidx && S.pidx.stats && S.pidx.stats.waitDispatch) || 0);
+    var nSent = S.disp ? sentList().length : 0;
+    dw.appendChild(h('button', { class: 'list-row ds-home', onclick: function () { go('dispatch'); } },
+      h('div', { class: 'ri' }, icon('truck')),
+      h('div', { class: 'm' }, h('div', { class: 't' }, 'Dispatch status'),
+        h('div', { class: 's' }, nWait + ' baaki' + (S.disp ? ' · ' + nSent + ' ho gaye (30 din)' : ''))),
+      icon('chev')));
+    if (online() && S.sess && dispStale()) loadDispatch();
   }
   var ag = clear($('hm-age'));
   if (list.length) {
