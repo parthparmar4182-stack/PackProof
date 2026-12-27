@@ -226,6 +226,22 @@ t('log book rotates before Google Sheets 10M cell limit; old one kept', () => {
   assert.ok(G.prevLogBook_(), 'previous book still read for 10 days');
   assert.strictEqual(G.getLogSheet_().getId(), after, 'checked once a day only');
 });
+t('photos upload even when the order sheet is NOT connected / not shared', () => {
+  const P = G.PropertiesService.getScriptProperties();
+  const keep = P.getProperty('PP_SETTINGS');
+  const st = JSON.parse(keep || '{}'); st.orderSheetId = 'NOT_SHARED_SHEET_ID_123'; P.setProperty('PP_SETTINGS', JSON.stringify(st));
+  Object.keys(G._cache).filter(k => k.startsWith('pidx')).forEach(k => delete G._cache[k]);
+  try {
+    const b64 = PNG.split(',')[1];
+    const up = G.uploadPhoto(packer, { b64, mime: 'image/png', doc: '8123', type: 'doc', filename: 'DOC-1', jobId: 'nosheet1' });
+    assert.ok(up.ok, up.error); assert.strictEqual(up.doc, 'DOC-PI-8123');
+    const box = G.uploadPhoto(packer, { b64, mime: 'image/png', doc: '8123', type: 'box', filename: 'BOX-1', jobId: 'nosheet2' });
+    assert.ok(box.ok, box.error);
+    const lg = G.logDoc(packer, '8123', ''); assert.ok(lg.ok, lg.error); assert.strictEqual(lg.count, 2);
+    const ix = G.getPackIndex(packer); assert.ok(!ix.ok, 'pack list says sheet problem'); // but uploads above still worked
+    assert.ok(G.getMessages(packer, 0).ok, 'messages work without sheet');
+  } finally { P.setProperty('PP_SETTINGS', keep); Object.keys(G._cache).filter(k => k.startsWith('pidx')).forEach(k => delete G._cache[k]); }
+});
 t('router exposes v5 functions', () => {
   ['getCatalog', 'adminSaveProducts', 'addNewSku', 'setCourierLogo', 'getDispatchList', 'dispatchCheck', 'sendMessage', 'getMessages', 'getNoPhotoList'].forEach(fn => {
     const out = JSON.parse(G.doPost({ postData: { contents: JSON.stringify({ fn, args: [] }) } }).getContent());
