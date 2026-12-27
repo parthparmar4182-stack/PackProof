@@ -111,6 +111,28 @@ t('photo missing: packed DOC with no photo shows for everyone, logged DOC does n
   assert.ok(!r.nophoto['DOC-PI-1000'], 'too old');
   const ix = G.getPackIndex(packer); assert.ok(ix.nophoto['DOC-PI-7100']);
 });
+t('checklist required: DOC with box photos but no checklist stays in the list until checklist comes', () => {
+  const clear = () => Object.keys(G._cache).filter(k => /^(pidx|cnt|logged)/.test(k)).forEach(k => delete G._cache[k]);
+  const b64 = PNG.split(',')[1];
+  const box = G.uploadPhoto(packer, { b64, mime: 'image/png', doc: '7100', type: 'box', filename: 'BOX-1', jobId: 'ck1' });
+  assert.ok(box.ok, box.error);
+  clear();
+  let lg = G.logDoc(packer, '7100', ''); assert.ok(lg.ok, lg.error);
+  assert.strictEqual(lg.count, 1); assert.strictEqual(lg.checklist, false, 'no checklist yet');
+  clear();
+  let r = G.getNoPhotoList(packer); assert.ok(r.nophoto['DOC-PI-7100'], 'still not complete');
+  assert.strictEqual(r.nophoto['DOC-PI-7100'].ck, 1, 'reason: checklist missing');
+  const ck = G.uploadPhoto(packer, { b64, mime: 'image/png', doc: '7100', type: 'checklist', filename: 'CHECKLIST', jobId: 'ck2' });
+  assert.ok(ck.ok, ck.error);
+  clear();
+  lg = G.logDoc(packer, '7100', ''); assert.strictEqual(lg.count, 2); assert.strictEqual(lg.checklist, true);
+  clear();
+  r = G.getNoPhotoList(packer); assert.ok(!r.nophoto['DOC-PI-7100'], 'complete now');
+  const sh = G.getLogSheet_().getSheetByName('Uploads');
+  const rows = sh.getDataRange().getValues();
+  assert.strictEqual(rows[0][7], 'Checklist');
+  const mine = rows.filter(x => x[2] === 'DOC-PI-7100'); assert.strictEqual(mine[mine.length - 1][7], 'Yes', 'same row updated to Yes');
+});
 t('packer sees dispatch status (read-only): baaki + ho gaya with courier', () => {
   const r = G.getDispatchList(packer);
   assert.ok(r.ok, r.error); assert.strictEqual(r.canCheck, false);

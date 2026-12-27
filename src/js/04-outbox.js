@@ -115,7 +115,19 @@ function scheduleLogDoc(doc, party, tries) {
     api('logDoc', doc, party || '').then(function (r) {
       // The log row is what marks the order COMPLETE in Overview — never drop it.
       if (!r.ok) { if (r.code !== 'AUTH' && tries < 10) { clearTimeout(logTimers[doc]); logTimers[doc] = setTimeout(function () { scheduleLogDoc(doc, party, tries + 1); }, 30000); } return; }
-      notify('✅ ' + doc + ' complete', (party ? party + ' · ' : '') + r.count + tr(' photo Drive me'), { kind: 'ok', tag: 'done-' + doc, toast: false, system: true });
+      if (r.checklist === false) {
+        // Photos are safe in Drive, but the DOC is not complete until its checklist photo is there.
+        markChecklist(doc, false);
+        if (S.screen === 'done' && typeof renderDone === 'function') renderDone();
+        // Give the packer 2 minutes to take it (they may still be on the last box), then remind.
+        setTimeout(function () {
+          if (docHasChecklist(doc)) return;
+          notify('📋 ' + doc + ' — checklist photo baaki!', r.count + ' photo Drive me hain. Checklist ki photo lo, tabhi DOC complete hoga.', { kind: 'err', tag: 'ck-' + doc, system: true, toastBody: true, go: 'capture' });
+        }, 120000);
+      } else {
+        if (r.checklist) markChecklist(doc, true);
+        notify('✅ ' + doc + ' complete', (party ? party + ' · ' : '') + r.count + tr(' photo Drive me'), { kind: 'ok', tag: 'done-' + doc, toast: false, system: true });
+      }
       if (S.screen === 'home') loadOverview(30, function (o) { if (o && $('home-ov')) overviewCard($('home-ov')); });
     });
     delete S.orderLive[doc];

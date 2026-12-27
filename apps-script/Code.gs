@@ -592,6 +592,8 @@ function T_usage_(t) {
   return { used: t.sharedDrive ? 0 : mq.used, limit: t.sharedDrive ? 0 : mq.limit, email: t.sharedDrive ? 'Shared Drive' : myEmail_(), shared: !!t.sharedDrive };
 }
 function docSpec_(doc) { return { base: 'root', parts: [doc] }; }
+// Checklist photo: "CHECKLIST" (pack flow) or "Checklist_<name>_<time>" (Photo tab).
+function isChecklistFile_(f) { return f && /^checklist/i.test(String(f.name || '')); }
 function isProofFile_(f) {
   return f && /^image\//.test(f.mime || 'image/') && !/-ITEMS$/.test(f.name) && !/-ITEMS-SUMMARY$/.test(f.name);
 }
@@ -883,15 +885,16 @@ function countDocPhotos_(doc) {
   var hit = cache.get(key);
   if (hit) return JSON.parse(hit);
   var all = listDocAll_(doc);
-  var boxes = [], n = 0;
+  var boxes = [], n = 0, ck = 0;
   all.files.forEach(function (f) {
     if (!isProofFile_(f)) return;
     n++;
     var m = f.name.match(/^BOX-(\d+)$/i);
     if (m) boxes.push(parseInt(m[1], 10));
+    if (isChecklistFile_(f)) ck++;
   });
   boxes.sort(function (a, b) { return a - b; });
-  var res = { count: n, boxes: boxes, folderUrl: all.folderUrl };
+  var res = { count: n, boxes: boxes, folderUrl: all.folderUrl, checklist: ck };
   cache.put(key, JSON.stringify(res), 45);
   return res;
 }
@@ -901,7 +904,7 @@ function countDocPhotos_(doc) {
  *  Columns kept compatible with the old sheet: A Date&Time, B Packer,
  *  C Doc Number, D Photos, E Folder Link, F Party Name, G Storage
  * ========================================================================= */
-var LOG_HEAD_ = ['Date & Time', 'Packer', 'Doc Number', 'Photos', 'Drive Folder Link', 'Party Name', 'Storage'];
+var LOG_HEAD_ = ['Date & Time', 'Packer', 'Doc Number', 'Photos', 'Drive Folder Link', 'Party Name', 'Storage', 'Checklist'];
 // Google Sheets allows 10 million cells per file. After years of packing the log book
 // would fill up and every write would fail, so once a day we check its size and start a
 // new log book before it gets close (old one stays in Drive, listed in PP_LOG_OLD).
@@ -971,7 +974,7 @@ function logDoc(token, docRaw, party) {
     var at = activeTarget_();
     var sh = getLogSheet_().getSheetByName('Uploads');
     withLock_(20000, function () {
-      var row = [new Date(), u.name, doc, cnt.count, cnt.folderUrl || '', party || '', at ? at.label : ''];
+      var row = [new Date(), u.name, doc, cnt.count, cnt.folderUrl || '', party || '', at ? at.label : '', cnt.checklist ? 'Yes' : 'No'];
       var last = sh.getLastRow(), rowIdx = -1;
       if (last > 1) {
         var f = sh.getRange(2, 3, last - 1, 1).createTextFinder(doc).matchEntireCell(true).findNext();
@@ -980,8 +983,9 @@ function logDoc(token, docRaw, party) {
       if (rowIdx > 0) sh.getRange(rowIdx, 1, 1, row.length).setValues([row]);
       else sh.appendRow(row);
     });
-    if (cnt.count > 0) clearNoPhoto_(doc);
-    return ok_({ count: cnt.count });
+    if (cnt.count > 0 && cnt.checklist) clearNoPhoto_(doc);
+    // A DOC is complete only with its checklist photo; photos are saved either way.
+    return ok_({ count: cnt.count, checklist: !!cnt.checklist });
   });
 }
 function getLogSheetUrl(token) {
@@ -1891,10 +1895,11 @@ function buildPackIndex_() {
   // Packed in the last NOPHOTO_DAYS_ days but no photo anywhere (PI "Uploads" not Yes and no row in the upload log).
   var logged = loggedDocs_(), nophoto = {}, nNo = 0, npFrom = new Date(todayD.getTime() - NOPHOTO_DAYS_ * 864e5);
   Object.keys(done).forEach(function (d) {
-    if (nNo >= NOPHOTO_MAX_ || logged[d]) return;
-    var pi = piInfo[d]; if (pi && pi.up) return;
+    if (nNo >= NOPHOTO_MAX_ || logged[d] === 1) return;
+    var pi = piInfo[d]; if (pi && pi.up && logged[d] !== 'ck') return;
     var pd = packDay[d] || (pi && pi.dt) || null; if (!pd || pd < npFrom) return;
     nophoto[d] = { pd: fmt_(pd, 'dd-MM-yyyy'), a: Math.max(0, Math.round((todayD - pd) / 864e5)), p: pi ? pi.p : '' };
+    if (logged[d] === 'ck') nophoto[d].ck = 1;   // photos are there, only the checklist is missing
     nNo++;
   });
   st.noPhoto = nNo;
@@ -2296,8 +2301,11 @@ function loggedDocs_() {
       var sh = ss.getSheetByName('Uploads'); if (!sh) return;
       var last = sh.getLastRow(); if (last < 2) return;
       var from = Math.max(2, last - 4999);
-      sh.getRange(from, 3, last - from + 1, 2).getValues().forEach(function (r) {
-        var d = canonDoc_(r[0]); if (d && (parseInt(r[1], 10) || 0) > 0) m[d] = 1;
+      var wide = sh.getLastColumn() >= 8;
+      sh.getRange(from, 3, last - from + 1, wide ? 6 : 2).getValues().forEach(function (r) {
+        var d = canonDoc_(r[0]); if (!d || (parseInt(r[1], 10) || 0) <= 0) return;
+        var noCk = wide && /^no$/i.test(String(r[5]).trim());
+        if (!noCk) m[d] = 1; else if (m[d] !== 1) m[d] = 'ck';
       });
     } catch (e) {}
   });

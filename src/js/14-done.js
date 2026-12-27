@@ -17,15 +17,21 @@ function renderDone() {
   b.appendChild(h('div', { class: 'card' }, h('dl', { class: 'kv', style: { margin: 0 } },
     h('dt', null, 'Doc'), h('dd', null, j.doc), j.party ? h('dt', null, 'Party') : null, j.party ? h('dd', null, j.party) : null,
     h('dt', null, 'Label'), h('dd', null, j.label))));
+  var needCk = j.type === 'box' && !docHasChecklist(j.doc);
+  if (needCk) {
+    b.appendChild(h('div', { class: 'ck-need pop' }, h('div', { class: 'ck-i' }, icon('clip')),
+      h('div', null, h('b', null, 'Checklist photo abhi baaki hai'), h('small', null, 'Saare box ke baad checklist ki photo zaroor lo — iske bina ' + j.doc + ' complete nahi hoga.'))));
+    b.appendChild(h('button', { class: 'btn btn-p glow', onclick: function () { setDoc(j.doc); S.ui.type = 'checklist'; S.ui.customLbl = 'Checklist'; saveUI(); go('capture'); startCapture('cam'); } }, icon('clip'), 'Checklist photo lo (zaroori)'));
+  }
   if (j.type === 'box') {
-    b.appendChild(h('button', { class: 'btn btn-p', onclick: function () {
+    b.appendChild(h('button', { class: 'btn ' + (needCk ? 'btn-g' : 'btn-p'), onclick: function () {
       setDoc(j.doc); S.ui.type = 'box'; S.ui.boxNo = Math.max(nextBox(j.doc), (j.boxNo || 0) + 1); saveUI(); go('capture'); startCapture('cam');
     } }, icon('camera'), 'Agla Box (BOX ' + Math.max(nextBox(j.doc), (j.boxNo || 0) + 1) + ')'));
   } else {
     b.appendChild(h('button', { class: 'btn btn-p', onclick: function () { setDoc(j.doc); S.ui.type = 'checklist'; saveUI(); go('capture'); startCapture('cam'); } }, icon('camera'), 'Ek aur photo (' + j.label + ')'));
   }
   b.appendChild(h('div', { class: 'row', style: { marginBottom: '10px' } },
-    h('button', { class: 'btn btn-g btn-sm', onclick: function () { setDoc(j.doc); S.ui.type = 'checklist'; S.ui.customLbl = 'Checklist'; saveUI(); go('capture'); startCapture('cam'); } }, icon('clip'), 'Bill/Checklist'),
+    h('button', { class: 'btn btn-g btn-sm', onclick: function () { setDoc(j.doc); S.ui.type = 'checklist'; S.ui.customLbl = 'Checklist'; saveUI(); go('capture'); startCapture('cam'); } }, icon('clip'), 'Checklist'),
     h('button', { class: 'btn btn-g btn-sm', onclick: function () { qrSticker(j.doc); } }, icon('qr'), 'QR Sticker')));
   b.appendChild(h('div', { class: 'row', style: { marginBottom: '10px' } },
     h('button', { class: 'btn btn-g btn-sm', id: 'dn-share', onclick: function () {

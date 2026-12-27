@@ -183,38 +183,39 @@ function noPhotoList() {
   var localDone = {};
   // DOCs whose photos are still in this phone's upload queue are not "missing".
   (S.jobs || []).forEach(function (j) { if (j.doc && j.status !== 'done') localDone[j.doc] = 1; });
-  return Object.keys(np).filter(function (d) { return !localDone[d]; }).map(function (d) { return { doc: d, pd: np[d].pd, age: np[d].a || 0, party: np[d].p || '' }; })
+  return Object.keys(np).filter(function (d) { return !localDone[d] && !(np[d].ck && S.ckDocs && S.ckDocs[d]); })
+    .map(function (d) { return { doc: d, pd: np[d].pd, age: np[d].a || 0, party: np[d].p || '', ck: !!np[d].ck }; })
     .sort(function (a, b) { return (b.age - a.age) || a.doc.localeCompare(b.doc, undefined, { numeric: true }); });
 }
 // Notify once per DOC (only for DOCs packed yesterday or before: today's photos may still be uploading).
 function checkNoPhoto() {
-  if (!S.sess || myRole() === 'dispatch') return;
+  if (!S.sess) return;   // every user, dispatch too
   var seen = ls.get('pp5_np_seen', {}), now = Date.now(), fresh = [];
   noPhotoList().forEach(function (x) { if (x.age >= 1 && !seen[x.doc]) { fresh.push(x); seen[x.doc] = now; } });
   Object.keys(seen).forEach(function (d) { if (now - seen[d] > 8 * 864e5) delete seen[d]; });
   ls.set('pp5_np_seen', seen);
   if (!fresh.length) return;
-  notify('📷 Photo upload nahi hui: ' + fresh.length + ' DOC', fresh.slice(0, 4).map(function (x) { return x.doc; }).join(', ') + (fresh.length > 4 ? ' …' : '') + ' — photo upload karo', { kind: 'err', go: 'home', tag: 'nophoto', toastBody: true });
+  notify('📷 DOC complete nahi: ' + fresh.length + ' (photo / checklist baaki)', fresh.slice(0, 4).map(function (x) { return x.doc; }).join(', ') + (fresh.length > 4 ? ' …' : '') + ' — photo upload karo', { kind: 'err', go: 'home', tag: 'nophoto', toastBody: true });
 }
 function noPhotoCard() {
   var l = noPhotoList(); if (!l.length) return null;
   return h('button', { class: 'np-card', onclick: noPhotoSheet },
     h('div', { class: 'np-i' }, icon('camera')),
-    h('div', { class: 'm' }, h('b', null, l.length + ' DOC ki photo upload nahi hui'), h('small', null, l.slice(0, 3).map(function (x) { return x.doc; }).join(', ') + (l.length > 3 ? ' …' : '') + ' · tap karke dekho')),
+    h('div', { class: 'm' }, h('b', null, l.length + ' DOC complete nahi (photo / checklist baaki)'), h('small', null, l.slice(0, 3).map(function (x) { return x.doc; }).join(', ') + (l.length > 3 ? ' …' : '') + ' · tap karke dekho')),
     icon('chev'));
 }
 function noPhotoSheet() {
   var l = noPhotoList();
   openSheet(function (sh) {
-    sh.appendChild(h('h2', null, 'Photo upload nahi hui'));
-    sh.appendChild(h('div', { class: 'sh-sub' }, 'Ye DOC pack ho gaye (pichhle 7 din) par inki photo kahin nahi mili. DOC par tap karke photo upload karo.'));
+    sh.appendChild(h('h2', null, 'DOC complete nahi'));
+    sh.appendChild(h('div', { class: 'sh-sub' }, 'Ye DOC pack ho gaye (pichhle 7 din) par inki photo ya checklist photo nahi mili. Camera dabao aur upload karo.'));
     var w = h('div', { class: 'np-list' });
     l.slice(0, 150).forEach(function (x) {
       w.appendChild(h('div', { class: 'list-row' },
         h('div', { class: 'ri np-ri' }, icon('camera')),
-        h('div', { class: 'm' }, h('div', { class: 't' }, x.doc), h('div', { class: 's' }, (x.party ? x.party + ' · ' : '') + 'Pack: ' + x.pd + (x.age ? ' · ' + x.age + ' din' : ' · aaj'))),
+        h('div', { class: 'm' }, h('div', { class: 't' }, x.doc), h('div', { class: 's' }, (x.ck ? '📋 Sirf checklist baaki · ' : '📷 Photo nahi · ') + (x.party ? x.party + ' · ' : '') + 'Pack: ' + x.pd + (x.age ? ' · ' + x.age + ' din' : ' · aaj'))),
         h('button', { class: 'ib', 'aria-label': 'Message', onclick: function () { closeSheet(); msgAboutDoc(x.doc); } }, icon('msg')),
-        h('button', { class: 'ib np-up', 'aria-label': 'Photo lo', onclick: function () { closeSheet(); setDoc(x.doc); go('capture'); } }, icon('camera'))));
+        h('button', { class: 'ib np-up', 'aria-label': 'Photo lo', onclick: function () { closeSheet(); setDoc(x.doc); if (x.ck) { S.ui.type = 'checklist'; S.ui.customLbl = 'Checklist'; saveUI(); } go('capture'); } }, icon('camera'))));
     });
     sh.appendChild(w);
     sh.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: closeSheet }, 'Band karo'));

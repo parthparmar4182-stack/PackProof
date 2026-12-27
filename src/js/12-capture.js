@@ -1,7 +1,7 @@
 /* =====================================================================
- *  CAPTURE (Box / Bill-Checklist)
+ *  CAPTURE (Box / Checklist)
  * ===================================================================== */
-var CHECK_LABELS = ['Checklist', 'Bill', 'Invoice', 'Picklist'];
+var CHECK_LABELS = ['Checklist']; // only Checklist (Bill / Invoice / Picklist removed)
 SCR.capture = {
   build: function (el) {
     el.appendChild(topbar('Box Photo', null, 'home', h('button', { class: 'ib', onclick: function () { go('uploads'); } }, icon('cloud'))));
@@ -13,11 +13,11 @@ SCR.capture = {
     el.appendChild(h('div', { id: 'cap-draft' }));
     el.appendChild(h('div', { class: 'step' }, h('span', { class: 'sn' }, '2'), 'Kya photo le rahe ho?'));
     var seg = h('div', { class: 'seg big three', id: 'cap-seg' });
-    [['box', 'box', 'Box'], ['checklist', 'clip', 'Bill'], ['reship', 'refresh', 'Reship']].forEach(function (t) {
+    [['box', 'box', 'Box'], ['checklist', 'clip', 'Checklist'], ['reship', 'refresh', 'Reship']].forEach(function (t) {
       seg.appendChild(h('button', { 'data-t': t[0], onclick: function () {
         vib(6);
         if (t[0] === 'reship') { var r = rs(); if (!rsDrafts().length && S.ui.doc) { r.doc = S.ui.doc; saveUI(); } go('reship'); return; }
-        S.ui.type = t[0]; if (t[0] === 'checklist' && CHECK_LABELS.indexOf(S.ui.customLbl) < 0) S.ui.customLbl = 'Checklist'; saveUI(); refreshCapture();
+        S.ui.type = t[0]; if (t[0] === 'checklist') S.ui.customLbl = 'Checklist'; saveUI(); refreshCapture();
       } }, icon(t[1]), t[2]));
     });
     seg.appendChild(h('i', { class: 'seg-pill' }));
@@ -62,11 +62,8 @@ function refreshCapture(reloadOrder) {
       h('button', { onclick: function () { S.ui.boxNo++; S.ui._boxTouched = true; saveUI(); refreshCapture(); } }, '+')));
     sv.classList.add('tick');
   } else {
-    var chips = h('div', { class: 'chips' });
-    CHECK_LABELS.forEach(function (l) {
-      chips.appendChild(h('button', { class: 'chip' + (S.ui.customLbl === l ? ' on' : ''), onclick: function () { S.ui.customLbl = l; saveUI(); vib(6); refreshCapture(); } }, l));
-    });
-    o.appendChild(chips);
+    S.ui.customLbl = 'Checklist';
+    o.appendChild(h('div', { class: 'hint' }, '📋 Packing checklist ki photo. Har DOC me checklist zaroori hai — iske bina DOC complete nahi hota.'));
   }
   $('cap-btn-t').textContent = 'Photo lo — ' + curLabel();
   renderCapDraft();
@@ -86,10 +83,24 @@ function renderCapDraft() {
     h('img', { src: thumbURL(d), style: { width: '44px', height: '44px', objectFit: 'cover', borderRadius: '10px' } }),
     h('div', null, h('b', null, d.doc + ' · ' + d.label), h('div', null, 'Ye photo abhi upload nahi hui — tap karo'))));
 }
-function curLabel() { return S.ui.type === 'box' ? 'BOX ' + S.ui.boxNo : (S.ui.customLbl || 'Checklist'); }
+// Checklist photo is required for every DOC. True when this phone or the server knows one exists.
+S.ckDocs = ls.get('pp5_ckdocs', {});
+function markChecklist(doc, yes) {
+  if (!doc) return;
+  if (yes) S.ckDocs[doc] = Date.now(); else delete S.ckDocs[doc];
+  var ks = Object.keys(S.ckDocs); if (ks.length > 600) ks.sort(function (a, b) { return S.ckDocs[a] - S.ckDocs[b]; }).slice(0, ks.length - 600).forEach(function (k) { delete S.ckDocs[k]; });
+  ls.set('pp5_ckdocs', S.ckDocs);
+}
+function docHasChecklist(doc) {
+  if (!doc) return false;
+  if (S.ckDocs[doc]) return true;
+  return S.jobs.some(function (j) { return j.doc === doc && j.type === 'checklist' && j.status !== 'draft'; }) ||
+    S.hist.some(function (r) { return r.doc === doc && r.type === 'checklist'; });
+}
+function curLabel() { return S.ui.type === 'box' ? 'BOX ' + S.ui.boxNo : 'Checklist'; }
 function curFilename() {
   if (S.ui.type === 'box') return 'BOX-' + S.ui.boxNo;
-  return slug(S.ui.customLbl || 'Checklist') + '_' + slug(me().name) + '_' + hhmmss().slice(0, 4);
+  return 'Checklist_' + slug(me().name) + '_' + hhmmss().slice(0, 4);
 }
 function stampFor(doc, label, party) {
   var u = me() || {};
