@@ -14,7 +14,7 @@
  *           Execute as: Me      Who has access: Anyone
  ****************************************************************************/
 
-var APP_VERSION = '4.1.0';
+var APP_VERSION = '5.0.0';
 // All PackProof photos go into this Drive folder (manifests in its "Courier Manifests" subfolder).
 var DEFAULT_FOLDER_ID = '1G_JU-uXmXW0j4--Y4lpvQj0QuE2a7S3H';
 var OLD_FOLDER_ID = '1BYUgAle1KvALY7P1Puw_oaW1u1yjhS-Y';
@@ -45,7 +45,9 @@ function apiMap_() {
     adminRemoveTarget: adminRemoveTarget, adminRepairDocFolders: adminRepairDocFolders, adminNewRelayKey: adminNewRelayKey,
     adminInvite: adminInvite, redeemInvite: redeemInvite, getOverview: getOverview,
     logReship: logReship, listReships: listReships, getReshipLogSheetUrl: getReshipLogSheetUrl,
-    getPackIndex: getPackIndex, getPackDoc: getPackDoc, submitPack: submitPack };
+    getPackIndex: getPackIndex, getPackDoc: getPackDoc, submitPack: submitPack,
+    getCatalog: getCatalog, adminSaveProducts: adminSaveProducts, addNewSku: addNewSku, setCourierLogo: setCourierLogo,
+    getDispatchList: getDispatchList, dispatchCheck: dispatchCheck };
 }
 function doPost(e) {
   var out;
@@ -106,7 +108,8 @@ function settings_() {
 function publicSettings_() {
   var s = settings_();
   return { docPrefix: s.docPrefix, hasOrderSheet: !!s.orderSheetId, version: APP_VERSION, allowGallery: !!s.allowGallery,
-    requireScan: !!s.requireScan, eans: s.eans || {} };
+    requireScan: !!s.requireScan, eans: s.eans || {}, trainingUrl: s.trainingUrl == null ? DEFAULT_TRAINING_URL_ : s.trainingUrl,
+    checklist: Array.isArray(s.checklist) ? s.checklist : DEFAULT_CHECKLIST_.slice(), catVer: P_().getProperty('PP_CAT_VER') || '0' };
 }
 
 /* =========================================================================
@@ -143,8 +146,30 @@ function docRegex_(doc) {
  * ========================================================================= */
 var AVATAR_COLORS_ = ['#1FA38A', '#E07A5F', '#3D5A80', '#8E6CCF', '#D4A017', '#C2185B', '#00838F', '#6D4C41', '#2E7D32', '#5C6BC0'];
 
-function users_() { return getJSON_('PP_USERS', []) || []; }
-function saveUsers_(list) { setJSON_('PP_USERS', list); }
+// Users live in Script Properties. One property holds max ~9 KB (~25 users),
+// so the list is split over PP_USERS_0..N when it grows (50+ users fine).
+function users_() {
+  var P = P_(), n = parseInt(P.getProperty('PP_USERS_N') || '0', 10);
+  if (!n) return getJSON_('PP_USERS', []) || [];
+  var parts = [];
+  for (var i = 0; i < n; i++) parts.push(P.getProperty('PP_USERS_' + i) || '');
+  try { return JSON.parse(parts.join('')) || []; } catch (e) { return getJSON_('PP_USERS', []) || []; }
+}
+function saveUsers_(list) {
+  var P = P_(), str = JSON.stringify(list), CH = 8000;
+  if (str.length <= CH) {
+    P.setProperty('PP_USERS', str);
+    var old = parseInt(P.getProperty('PP_USERS_N') || '0', 10);
+    for (var j = 0; j < old; j++) P.deleteProperty('PP_USERS_' + j);
+    P.deleteProperty('PP_USERS_N');
+    return;
+  }
+  var n = Math.ceil(str.length / CH), oldN = parseInt(P.getProperty('PP_USERS_N') || '0', 10);
+  for (var i = 0; i < n; i++) P.setProperty('PP_USERS_' + i, str.slice(i * CH, (i + 1) * CH));
+  P.setProperty('PP_USERS_N', String(n));
+  for (var k = n; k < oldN; k++) P.deleteProperty('PP_USERS_' + k);
+  P.setProperty('PP_USERS', '[]'); // old single key no longer used
+}
 function publicUser_(u) {
   return { id: u.id, name: u.name, gender: u.gender || 'm', role: u.role || 'packer', color: u.color, active: u.active !== false,
     photo: P_().getProperty('PP_AV_' + u.id) || '' };
@@ -317,7 +342,7 @@ function adminSaveUser(token, data) {
           color: AVATAR_COLORS_[list.length % AVATAR_COLORS_.length] };
         list.push(u);
       }
-      var newRole = data.role === 'admin' ? 'admin' : 'packer';
+      var newRole = data.role === 'admin' ? 'admin' : data.role === 'dispatch' ? 'dispatch' : 'packer';
       var newActive = data.active !== false;
       if (u.id === me.id && (newRole !== 'admin' || !newActive)) return fail_('Aap khud ko admin se hata/disable nahi kar sakte');
       u.name = name;
@@ -640,13 +665,13 @@ function uploadPhoto(token, d) {
       var doc = canonDoc_(d.doc);
       if (!doc) return fail_('Doc number galat hai');
       var fname = String(d.filename || 'PHOTO').replace(/[\\\/]/g, '-').slice(0, 100);
-      var replace = d.type === 'box';
+      var replace = d.type === 'box' || d.type === 'summary'; // newest summary replaces the old one
       var desc = JSON.stringify({ by: u.name, at: fmt_(new Date(), 'dd-MM-yyyy HH:mm'), type: d.type || '', party: d.party || '' });
       res = saveWithFailover_(function () { return docSpec_(doc); }, fname, mime, d.b64, replace, desc);
       if (res.ok) {
         res.doc = doc;
         cache.remove('cnt:' + doc);
-        try { if (!res.replaced) bumpStats_(d.type, doc, u.id); } catch (e) {}
+        try { if (!res.replaced && d.type !== 'summary') bumpStats_(d.type, doc, u.id); } catch (e) {}
       }
     }
     if (res.ok) {
@@ -1062,17 +1087,21 @@ function getMyManifests(token, dateIso) {
     return ok_({ list: out });
   });
 }
-function addCourier(token, name) {
-  return api_(token, false, function () {
+function addCourier(token, name, logo) {
+  return api_(token, false, function (u) {
     name = cleanName_(name);
     if (!name) return fail_('Courier naam likho');
-    return withLock_(10000, function () {
+    if (logo && !validLogo_(logo)) return fail_('Logo PNG/JPG/WEBP chhota hona chahiye (max 40 KB)');
+    var out = withLock_(10000, function () {
       var list = getJSON_('PP_COURIERS', null) || DEFAULT_COURIERS_.slice();
       var ex = list.filter(function (c) { return c.toLowerCase() === name.toLowerCase(); })[0];
       if (!ex) list.push(name);
       setJSON_('PP_COURIERS', list);
-      return ok_({ couriers: list, name: ex || name });
+      return { couriers: list, name: ex || name, existed: !!ex };
     });
+    // A packer may give a logo to a NEW courier; changing an existing logo is admin only.
+    if (logo && (!out.existed || u.role === 'admin')) catalogEdit_(function (c) { c.logos[out.name.toUpperCase()] = logo; });
+    return ok_(out);
   });
 }
 
@@ -1447,6 +1476,7 @@ function adminGetSettings(token) {
 function adminSaveSettings(token, data) {
   return api_(token, true, function () {
     var s = settings_();
+    var oldPack = [s.orderSheetId, s.dataTab, s.piTab, s.packingTab].join('|');
     if (data.docPrefix != null) {
       var px = String(data.docPrefix).toUpperCase().replace(/\s+/g, '');
       if (px && !/-$/.test(px)) px += '-';
@@ -1460,6 +1490,14 @@ function adminSaveSettings(token, data) {
       s.orderSheetId = id;
     }
     if (data.orderTab != null) s.orderTab = String(data.orderTab).trim();
+    // Packing tabs (DATA / PI / PACKING) — lets the admin connect a different Google Sheet.
+    ['dataTab', 'piTab', 'packingTab'].forEach(function (k) { if (data[k] != null) s[k] = String(data[k]).replace(/\s+/g, ' ').trim().slice(0, 60); });
+    if (s.orderSheetId && (data.dataTab != null || data.orderSheet != null)) {
+      try {
+        var pss = SpreadsheetApp.openById(s.orderSheetId);
+        if (!tabByName_(pss, s.dataTab || 'DATA')) return fail_('Sheet me "' + (s.dataTab || 'DATA') + '" tab nahi mila. Tabs: ' + pss.getSheets().map(function (x) { return x.getName().trim(); }).join(', '));
+      } catch (e) { if (/tab nahi mila/.test(e.message)) throw e; }
+    }
     if (data.allowGallery != null) s.allowGallery = !!data.allowGallery;
     if (data.requireScan != null) s.requireScan = !!data.requireScan;
     if (data.writePI != null) s.writePI = !!data.writePI;
@@ -1486,7 +1524,21 @@ function adminSaveSettings(token, data) {
       P_().deleteProperty('PP_RESHIP_LOG_SHEET_ID');
     }
     if (data.statusTab != null) s.statusTab = String(data.statusTab).trim();
+    if (data.trainingUrl != null) {
+      var tu = String(data.trainingUrl).trim();
+      if (tu && !/^https:\/\/[^\s]{6,400}$/.test(tu)) return fail_('Video link https:// se shuru hona chahiye');
+      s.trainingUrl = tu;
+    }
+    if (data.checklist != null) {
+      var cl = (Array.isArray(data.checklist) ? data.checklist : []).map(function (x) { return String(x || '').replace(/\s+/g, ' ').trim().slice(0, 80); }).filter(String).slice(0, 10);
+      s.checklist = cl;
+    }
     setJSON_('PP_SETTINGS', s);
+    if ([s.orderSheetId, s.dataTab, s.piTab, s.packingTab].join('|') !== oldPack) {
+      // New sheet / tabs: throw away the old pending list so every phone reloads from the new sheet.
+      C_().remove('pidx:n');
+      try { packIndexPut_(buildPackIndex_()); } catch (e) {}
+    }
     return ok_({ settings: s });
   });
 }
@@ -1500,7 +1552,13 @@ function adminTestOrderSheet(token, sampleDoc) {
     var meta = orderMeta_(ss);
     var sample = null;
     if (sampleDoc) { C_().remove('ord3:' + canonDoc_(sampleDoc)); sample = orderInfo_(sampleDoc); }
-    return ok_({ name: ss.getName(), meta: meta, sample: sample, tabs: ss.getSheets().map(function (x) { return x.getName(); }) });
+    var pt = packTabs_(ss), pack = { data: pt.data ? pt.data.getName().trim() : '', pi: pt.pi ? pt.pi.getName().trim() : '', packing: pt.packing ? pt.packing.getName().trim() : '' };
+    if (pt.data) {
+      var dc = dataCols_(headIdx_(pt.data));
+      pack.missing = ['doc', 'sku', 'qty'].filter(function (k) { return dc[k] < 0; }).map(function (k) { return { doc: 'DOC No.', sku: 'SKU', qty: 'Qty' }[k]; });
+      try { var ix = buildPackIndex_(); pack.pendingDocs = ix.stats.pendingDocs; pack.pendingQty = ix.stats.pendingQty; pack.wait = ix.stats.waitDispatch || 0; } catch (e) { pack.error = e.message; }
+    }
+    return ok_({ name: ss.getName(), meta: meta, sample: sample, pack: pack, tabs: ss.getSheets().map(function (x) { return x.getName(); }) });
   });
 }
 
@@ -1695,13 +1753,18 @@ function buildPackIndex_() {
   var tabs = packTabs_(ss);
   if (!tabs.data) throw new Error('Order sheet me "DATA" tab nahi mila');
   var done = {}, packedAt = {}, dispatchToday = {}, todaySlash = fmt_(new Date(), 'dd/MM/yyyy');
+  var piInfo = {}, packDay = {}; // doc -> {c: courier}, doc -> pack date (for "packed, not dispatched")
   if (tabs.pi && tabs.pi.getLastRow() > 1) {
     var pc = piCols_(headIdx_(tabs.pi));
     if (pc.doc >= 0 && pc.packing >= 0) {
-      var w = Math.max(pc.doc, pc.packing, pc.dispatch, pc.dispatchDate) + 1;
+      var w = Math.max(pc.doc, pc.packing, pc.dispatch, pc.dispatchDate, pc.date) + 1;
       tabs.pi.getRange(2, 1, tabs.pi.getLastRow() - 1, w).getValues().forEach(function (r) {
         var d = canonDoc_(r[pc.doc]);
         if (d && /^done$/i.test(String(r[pc.packing]).trim())) done[d] = 1;
+        if (d) {
+          var crr = pc.dispatch >= 0 ? String(r[pc.dispatch] || '').trim() : '';
+          piInfo[d] = { c: crr, dt: pc.date >= 0 ? parseSheetDate_(r[pc.date]) : null };
+        }
         // Courier-wise dispatch for today (PI: DISPATCH + DAY DISPATCH, filled by your script).
         if (pc.dispatch >= 0 && pc.dispatchDate >= 0) {
           var dd = r[pc.dispatchDate], ds = dd instanceof Date ? fmt_(dd, 'dd/MM/yyyy') : String(dd).trim();
@@ -1716,6 +1779,7 @@ function buildPackIndex_() {
     tabs.packing.getRange(2, 1, tabs.packing.getLastRow() - 1, 2).getValues().forEach(function (r) {
       var d = canonDoc_(r[1]); if (!d) return;
       done[d] = 1;
+      var pdt = parseSheetDate_(r[0]); if (pdt) packDay[d] = pdt;
       var ds = r[0] instanceof Date ? packDateStr_(r[0]) : String(r[0]).trim();
       if (ds === today || ds === todayAlt) packedAt[d] = 1;
     });
@@ -1726,9 +1790,20 @@ function buildPackIndex_() {
   var vals = last > 1 ? tabs.data.getRange(2, 1, last - 1, Math.max(dc.doc, dc.sku, dc.qty, dc.party, dc.date, dc.time, dc.product) + 1).getValues() : [];
   var pending = {}, packedToday = { docs: 0, qty: 0 }, seenToday = {}, todayD = new Date();
   todayD = new Date(todayD.getFullYear(), todayD.getMonth(), todayD.getDate());
+  // Packed but not dispatched yet (PI DISPATCH empty / "Not Found"), last WAIT_DAYS_ days.
+  var wait = {}, waitFrom = new Date(todayD.getTime() - WAIT_DAYS_ * 864e5);
+  Object.keys(done).forEach(function (d) {
+    var pi = piInfo[d], c = pi ? String(pi.c).toUpperCase() : '';
+    if (c && c !== 'NOT FOUND') return;
+    var pd = packDay[d] || (pi && pi.dt) || null;
+    if (!pd || pd < waitFrom) return;
+    wait[d] = { pd: fmt_(pd, 'dd-MM-yyyy'), a: Math.round((todayD - pd) / 864e5), p: '', q: 0, n: 0, nf: c === 'NOT FOUND' ? 1 : 0 };
+  });
   vals.forEach(function (r) {
     var d = canonDoc_(r[dc.doc]); if (!d) return;
     var q = parseFloat(r[dc.qty]) || 0, sku = cellStr_(r[dc.sku]).toUpperCase();
+    var wt = wait[d];
+    if (wt) { wt.q += q; wt.n++; if (!wt.p && dc.party >= 0) wt.p = cellStr_(r[dc.party]).slice(0, 60); }
     if (done[d]) {
       if (packedAt[d]) { packedToday.qty += q; if (!seenToday[d]) { seenToday[d] = 1; packedToday.docs++; } }
       return;
@@ -1750,7 +1825,10 @@ function buildPackIndex_() {
     st.pendingDocs++; st.pendingLines += pending[d].l.length;
     pending[d].l.forEach(function (x) { st.pendingQty += x[1]; });
   });
-  return { ver: String(Date.now()), ts: Date.now(), at: fmt_(new Date(), 'HH:mm'), docs: pending, stats: st, today: Object.keys(packedAt) };
+  var wk = Object.keys(wait).sort(function (a, b) { return wait[b].a - wait[a].a; }).slice(0, WAIT_MAX_), w2 = {};
+  wk.forEach(function (d) { if (wait[d].n) w2[d] = wait[d]; });
+  st.waitDispatch = Object.keys(w2).length;
+  return { ver: String(Date.now()), ts: Date.now(), at: fmt_(new Date(), 'HH:mm'), docs: pending, stats: st, today: Object.keys(packedAt), wait: w2 };
 }
 function packIndexGet_() {
   var c = C_(), n = parseInt(c.get('pidx:n') || '0', 10);
@@ -1777,8 +1855,16 @@ function packIndex_(force) {
 }
 // Time trigger (every minute): rebuilds the index in the background so a
 // phone's request never waits for the sheet to be read.
+// Apps Script gives triggers ~90 min/day on a free Gmail account. So the
+// minute trigger only rebuilds when a phone asked for the list in the last
+// 15 minutes (nobody working = no sheet reads, no quota used).
 function warmPackIndex() {
   if (!settings_().orderSheetId) return;
+  var hit = parseInt(C_().get('pidx:hit') || '0', 10);
+  if (!hit || Date.now() - hit > 15 * 60000) return;   // no phone asked in 15 min: skip (saves trigger quota)
+  var c = C_();
+  if (c.get('pidx:warm')) return;                       // rebuilt < 3 min ago: skip (90 min/day trigger limit)
+  c.put('pidx:warm', '1', 180);
   packIndexPut_(buildPackIndex_());
 }
 function ensurePackTrigger_() {
@@ -1795,9 +1881,11 @@ function ensurePackTrigger_() {
 function getPackIndex(token, ver) {
   return api_(token, false, function () {
     ensurePackTrigger_();
+    try { C_().put('pidx:hit', String(Date.now()), 3600); } catch (e) {}
     var idx = packIndex_(false);
     if (ver && ver === idx.ver) return ok_({ same: true, ver: idx.ver, stats: idx.stats, at: idx.at });
-    return ok_(idx);
+    // The "packed, not dispatched" list is only for the Dispatch screen (getDispatchList).
+    return ok_({ ver: idx.ver, ts: idx.ts, at: idx.at, docs: idx.docs, stats: idx.stats, today: idx.today });
   });
 }
 // One DOC, straight from the index (fallback when the phone copy is old).
@@ -1902,6 +1990,7 @@ function submitPack(token, p) {
         idx.stats.pendingDocs--; idx.stats.pendingQty -= q; idx.stats.pendingLines -= o.l.length;
         idx.stats.packedTodayDocs++; idx.stats.packedTodayQty += q;
         if (idx.today.indexOf(doc) < 0) idx.today.push(doc);
+        if (idx.wait && !idx.wait[doc]) { idx.wait[doc] = { pd: fmt_(new Date(), 'dd-MM-yyyy'), a: 0, p: o.p || party, q: q, n: o.l.length, nf: 0 }; idx.stats.waitDispatch = (idx.stats.waitDispatch || 0) + 1; }
         idx.ver = String(Date.now());
         packIndexPut_(idx);
       }
@@ -1913,13 +2002,209 @@ function submitPack(token, p) {
   });
 }
 // Audit trail (who packed what, scanned or typed) in PackProof's own log book.
-var PACKLOG_HEAD_ = ['Date', 'Time', 'Packer', 'Doc Number', 'Party', 'SKU', 'Qty', 'Scans', 'Manual', 'Boxes'];
+var PACKLOG_HEAD_ = ['Date', 'Time', 'Packer', 'Doc Number', 'Party', 'SKU', 'Qty', 'Scans', 'Manual', 'Boxes', 'Mode', 'Checklist', 'Time Taken (min)', 'Box Photos', 'Full Box (no photo)'];
 function logPackAudit_(u, doc, party, p, boxes) {
   var ss = getLogSheet_(), sh = ss.getSheetByName('Pack Log');
-  if (!sh) { sh = ss.insertSheet('Pack Log'); sh.getRange(1, 1, 1, PACKLOG_HEAD_.length).setValues([PACKLOG_HEAD_]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  if (!sh) { sh = ss.insertSheet('Pack Log'); sh.setFrozenRows(1); }
+  if (sh.getLastRow() === 0 || sh.getLastColumn() < PACKLOG_HEAD_.length) sh.getRange(1, 1, 1, PACKLOG_HEAD_.length).setValues([PACKLOG_HEAD_]).setFontWeight('bold');
   var now = new Date(), d = fmt_(now, 'dd-MM-yyyy'), t = fmt_(now, 'HH:mm');
+  var mode = p.mode === 'swipe' ? 'Swipe' : 'Normal';
+  var ck = (Array.isArray(p.checklist) ? p.checklist : []).map(function (x) { return '✓ ' + String(x).slice(0, 80); }).join(' | ');
+  var mins = p.secs ? Math.round(parseFloat(p.secs) / 6) / 10 : '';
   var rows = (p.lines || []).map(function (l) {
-    return [d, t, u.name, doc, party, String(l.sku || '').toUpperCase(), parseFloat(l.qty) || 0, parseInt(l.scans, 10) || 0, l.manual ? 'Yes' : 'No', boxes];
+    return [d, t, u.name, doc, party, String(l.sku || '').toUpperCase(), parseFloat(l.qty) || 0, parseInt(l.scans, 10) || 0, l.manual ? 'Yes' : 'No', boxes, mode, ck, mins, parseInt(p.photos, 10) || 0, parseInt(p.fullBoxes, 10) || 0];
   });
-  if (rows.length) sh.getRange(sh.getLastRow() + 1, 1, rows.length, PACKLOG_HEAD_.length).setValues(rows);
+  // Lock: two packers finishing at the same second must not write the same rows.
+  if (rows.length) withLock_(20000, function () { sh.getRange(sh.getLastRow() + 1, 1, rows.length, PACKLOG_HEAD_.length).setValues(rows); });
+}
+
+/* =========================================================================
+ *  v5 — PRODUCT CATALOG (admin edits on top of the built-in products.json)
+ *  Stored as one JSON file in Drive; its version lives in Script Properties
+ *  so phones only download it when something changed.
+ *    products: { SKU: {name, ean, cases:[..], boxes:[{l,b,h,kg,case}], img, del, isNew, by, at} }
+ *    logos:    { COURIER: 'data:image/...' }
+ * ========================================================================= */
+var DEFAULT_TRAINING_URL_ = 'https://drive.google.com/file/d/1y7Rkf2tyX1VkUO9c3fL6pfJk-leVhr_i/view?usp=sharing';
+var DEFAULT_CHECKLIST_ = []; // box checklist is OFF unless the admin adds points
+var WAIT_DAYS_ = 30, WAIT_MAX_ = 400;
+var CAT_IMG_MAX_ = 60000; // chars of a data URL (~44 KB image)
+function validLogo_(s) { return typeof s === 'string' && /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+\/=]+$/.test(s) && s.length <= CAT_IMG_MAX_; }
+function chunkPut_(key, str, ttl) {
+  var c = C_(), n = Math.ceil(str.length / PACK_CHUNK_) || 1, m = {};
+  for (var i = 0; i < n; i++) m[key + ':' + i] = str.slice(i * PACK_CHUNK_, (i + 1) * PACK_CHUNK_);
+  m[key + ':n'] = String(n);
+  try { c.putAll ? c.putAll(m, ttl) : Object.keys(m).forEach(function (k) { c.put(k, m[k], ttl); }); } catch (e) {}
+}
+function chunkGet_(key) {
+  var c = C_(), n = parseInt(c.get(key + ':n') || '0', 10);
+  if (!n) return null;
+  var parts = [];
+  for (var i = 0; i < n; i++) { var p = c.get(key + ':' + i); if (p == null) return null; parts.push(p); }
+  return parts.join('');
+}
+function catalogFolder_() {
+  try { return DriveApp.getFolderById(DEFAULT_FOLDER_ID); } catch (e) { return DriveApp.getRootFolder(); }
+}
+function catalogRead_() {
+  var ver = P_().getProperty('PP_CAT_VER') || '0';
+  var hit = chunkGet_('cat:' + ver);
+  if (hit) { try { return JSON.parse(hit); } catch (e) {} }
+  var id = P_().getProperty('PP_CAT_FILE'), c = null;
+  if (id) { try { c = JSON.parse(DriveApp.getFileById(id).getBlob().getDataAsString()); } catch (e) { c = null; } }
+  c = c || {};
+  c.ver = c.ver || ver; c.products = c.products || {}; c.logos = c.logos || {};
+  chunkPut_('cat:' + c.ver, JSON.stringify(c), 21600);
+  return c;
+}
+function catalogEdit_(fn) {
+  return withLock_(20000, function () {
+    var c = catalogRead_();
+    var r = fn(c);
+    c.ver = String(Date.now());
+    var str = JSON.stringify(c), props = P_(), id = props.getProperty('PP_CAT_FILE'), f = null;
+    if (id) { try { f = DriveApp.getFileById(id); if (f.isTrashed && f.isTrashed()) f = null; } catch (e) { f = null; } }
+    if (f && f.setContent) f.setContent(str);
+    else {
+      if (f) { try { f.setTrashed(true); } catch (e) {} }
+      f = catalogFolder_().createFile('PackProof Catalog.json', str);
+      props.setProperty('PP_CAT_FILE', f.getId());
+    }
+    props.setProperty('PP_CAT_VER', c.ver);
+    chunkPut_('cat:' + c.ver, str, 21600);
+    return r === undefined ? c : r;
+  });
+}
+function cleanSku_(s) { return String(s || '').trim().toUpperCase().replace(/\s+/g, '_').replace(/[^A-Z0-9_\-.]/g, '').slice(0, 40); }
+function cleanNum_(v, max) { var n = parseFloat(v); return isFinite(n) && n > 0 && n <= max ? Math.round(n * 100) / 100 : 0; }
+// Normalises one product row coming from the app (manual form or Excel import).
+function cleanProduct_(p) {
+  var o = {};
+  if (p.name != null) o.name = String(p.name).replace(/\s+/g, ' ').trim().slice(0, 120);
+  if (p.ean != null) { var e = String(p.ean).replace(/\D/g, ''); o.ean = /^\d{8,14}$/.test(e) ? e : ''; }
+  if (p.cases != null) {
+    var cs = (Array.isArray(p.cases) ? p.cases : String(p.cases).split(/[^\d]+/)).map(function (x) { return parseInt(x, 10) || 0; })
+      .filter(function (x) { return x > 0 && x <= 100000; });
+    o.cases = cs.filter(function (x, i) { return cs.indexOf(x) === i; }).slice(0, 6);
+  }
+  if (p.boxes != null) {
+    o.boxes = (Array.isArray(p.boxes) ? p.boxes : []).slice(0, 8).map(function (b) {
+      var x = { l: cleanNum_(b.l, 1000), b: cleanNum_(b.b, 1000), h: cleanNum_(b.h, 1000), kg: cleanNum_(b.kg, 1000) };
+      var cc = parseInt(b.case, 10); if (cc > 0 && cc <= 100000) x.case = cc;
+      return x;
+    }).filter(function (b) { return b.l || b.b || b.h || b.kg; });
+  }
+  if (p.img != null) { if (p.img === '' || validLogo_(p.img)) o.img = p.img; else throw new Error('Photo bahut badi hai / format galat'); }
+  return o;
+}
+function getCatalog(token, have) {
+  return api_(token, false, function () {
+    var ver = P_().getProperty('PP_CAT_VER') || '0';
+    if (have && String(have) === ver) return ok_({ same: true, ver: ver });
+    var c = catalogRead_();
+    return ok_({ ver: c.ver, products: c.products, logos: c.logos });
+  });
+}
+// data = {upsert:[{sku,...}], remove:[sku]}
+function adminSaveProducts(token, data) {
+  return api_(token, true, function (u) {
+    data = data || {};
+    var up = Array.isArray(data.upsert) ? data.upsert : [], rm = Array.isArray(data.remove) ? data.remove : [];
+    if (up.length > 600) return fail_('Ek baar me max 600 rows');
+    var clean = [];
+    for (var i = 0; i < up.length; i++) {
+      var sku = cleanSku_(up[i].sku);
+      if (!/^[A-Z0-9][A-Z0-9_\-.]{2,39}$/.test(sku)) return fail_('SKU galat: ' + String(up[i].sku || '(khali)').slice(0, 40));
+      try { clean.push([sku, cleanProduct_(up[i])]); } catch (e) { return fail_(sku + ': ' + e.message); }
+    }
+    var r = catalogEdit_(function (c) {
+      var n = 0;
+      clean.forEach(function (x) {
+        var cur = c.products[x[0]] || {};
+        Object.keys(x[1]).forEach(function (k) { cur[k] = x[1][k]; });
+        delete cur.del; delete cur.isNew;
+        cur.by = u.name; cur.at = fmt_(new Date(), 'dd-MM-yyyy HH:mm');
+        c.products[x[0]] = cur; n++;
+      });
+      rm.forEach(function (s) { var k = cleanSku_(s); if (k) { c.products[k] = { del: 1, by: u.name, at: fmt_(new Date(), 'dd-MM-yyyy HH:mm') }; n++; } });
+      return { n: n, ver: c.ver };
+    });
+    var c2 = catalogRead_();
+    return ok_({ saved: r.n, ver: c2.ver, products: c2.products, logos: c2.logos });
+  });
+}
+// Any packer: a SKU the master does not know yet (photo + EAN + name). Admin reviews it later.
+function addNewSku(token, p) {
+  return api_(token, false, function (u) {
+    p = p || {};
+    var sku = cleanSku_(p.sku);
+    if (!/^[A-Z0-9][A-Z0-9_\-.]{2,39}$/.test(sku)) return fail_('SKU sahi likho (jaise DT_SUN_VITC_30G)');
+    var o;
+    try { o = cleanProduct_({ name: p.name, ean: p.ean, img: p.img, cases: p.cases }); } catch (e) { return fail_(e.message); }
+    if (p.ean && !o.ean) return fail_('EAN 8–14 digit ka hona chahiye');
+    if (!o.img && !o.ean) return fail_('Photo ya EAN me se kuch to do');
+    var res = catalogEdit_(function (c) {
+      var cur = c.products[sku];
+      if (cur && !cur.del && !cur.isNew && u.role !== 'admin') {
+        // Existing (admin-made) entry: a packer may only fill what is missing.
+        ['ean', 'img', 'name'].forEach(function (k) { if (o[k] && !cur[k]) cur[k] = o[k]; });
+        if (o.cases && o.cases.length && !(cur.cases && cur.cases.length)) cur.cases = o.cases;
+      } else {
+        cur = cur && !cur.del ? cur : {};
+        Object.keys(o).forEach(function (k) { if (o[k] !== '' && !(Array.isArray(o[k]) && !o[k].length)) cur[k] = o[k]; });
+        if (u.role !== 'admin') cur.isNew = 1;
+      }
+      cur.by = u.name; cur.at = fmt_(new Date(), 'dd-MM-yyyy HH:mm');
+      c.products[sku] = cur;
+      return { ver: c.ver, p: cur };
+    });
+    return ok_({ sku: sku, ver: res.ver, product: res.p });
+  });
+}
+function setCourierLogo(token, name, logo) {
+  return api_(token, true, function () {
+    name = cleanName_(name);
+    if (!name) return fail_('Courier naam likho');
+    if (logo && !validLogo_(logo)) return fail_('Logo PNG/JPG/WEBP chhota hona chahiye (max 40 KB)');
+    var ver = catalogEdit_(function (c) { if (logo) c.logos[name.toUpperCase()] = logo; else delete c.logos[name.toUpperCase()]; return c.ver; });
+    return ok_({ ver: ver });
+  });
+}
+
+/* =========================================================================
+ *  v5 — DISPATCH CHECK (packed DOCs that have not left the floor yet)
+ *  Role 'dispatch' (or admin). Result goes to the log book, tab "Dispatch Check".
+ * ========================================================================= */
+var DCHK_HEAD_ = ['Date', 'Time', 'Checked By', 'Doc Number', 'Party', 'Packed On', 'Result', 'Note'];
+function needDispatch_(u) { if (u.role !== 'admin' && u.role !== 'dispatch') throw AuthErr_('Sirf Dispatch / Admin ye dekh sakta hai'); }
+function dchkKey_() { return 'dchk:' + fmt_(new Date(), 'yyyyMMdd'); }
+function getDispatchList(token) {
+  return api_(token, false, function (u) {
+    needDispatch_(u);
+    var idx = packIndex_();
+    var checks = {}; try { checks = JSON.parse(C_().get(dchkKey_()) || '{}'); } catch (e) {}
+    return ok_({ wait: idx.wait || {}, checks: checks, at: idx.at, ts: idx.ts });
+  });
+}
+function dispatchCheck(token, docRaw, found, note) {
+  return api_(token, false, function (u) {
+    needDispatch_(u);
+    var doc = canonDoc_(docRaw);
+    if (!doc) return fail_('Doc number galat hai');
+    note = String(note || '').replace(/\s+/g, ' ').trim().slice(0, 120);
+    var idx = packIndexGet_(), w = idx && idx.wait ? idx.wait[doc] : null;
+    var now = new Date();
+    var checks = withLock_(10000, function () {
+      var m = {}; try { m = JSON.parse(C_().get(dchkKey_()) || '{}'); } catch (e) {}
+      m[doc] = { f: found ? 1 : 0, by: u.name, t: fmt_(now, 'HH:mm'), n: note };
+      C_().put(dchkKey_(), JSON.stringify(m), 21600 * 4);
+      return m;
+    });
+    try {
+      var ss = getLogSheet_(), sh = ss.getSheetByName('Dispatch Check');
+      if (!sh) { sh = ss.insertSheet('Dispatch Check'); sh.getRange(1, 1, 1, DCHK_HEAD_.length).setValues([DCHK_HEAD_]).setFontWeight('bold'); sh.setFrozenRows(1); }
+      sh.appendRow([fmt_(now, 'dd-MM-yyyy'), fmt_(now, 'HH:mm'), u.name, doc, w ? w.p : '', w ? w.pd : '', found ? 'Mila' : 'Nahi mila', note]);
+    } catch (e) {}
+    return ok_({ doc: doc, check: checks[doc] });
+  });
 }

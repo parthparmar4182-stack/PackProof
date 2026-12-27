@@ -21,7 +21,8 @@ function toBlob(canvas, type, q) {
     else { try { var d = canvas.toDataURL(type, q); fetch(d).then(function (r) { return r.blob(); }).then(res, rej); } catch (e) { rej(e); } }
   });
 }
-var MAX_SIDE = 1600, JPEG_Q = 0.82;
+// 1280 px is plenty to read a label / AWB and is ~40% smaller than 1600 px = faster upload.
+var MAX_SIDE = 1280, JPEG_Q = 0.78;
 // stamp = {l1:left-top, r1:right-top, l2:left-bottom, r2:right-bottom}
 function processImage(file, stamp) {
   return decode(file).then(function (bmp) {

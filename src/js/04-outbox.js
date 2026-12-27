@@ -3,8 +3,10 @@
  *  status: draft → queued → uploading → done
  *                         ↘ retry (auto, with backoff) / blocked (storage full) / error
  * ===================================================================== */
+// max 2 uploads at a time per phone: Apps Script allows ~30 requests at once in total,
+// so 10–15 packers uploading together still stay under the limit.
 var Outbox = {
-  max: 3, inflight: {}, paused: false, timer: null,
+  max: 2, inflight: {}, paused: false, timer: null,
   kick: function (delay) {
     clearTimeout(Outbox.timer);
     Outbox.timer = setTimeout(Outbox.pump, delay || 30);
@@ -32,7 +34,7 @@ var Outbox = {
         // Pack result: no photo, just the verified SKU counts for the sheet.
         var ptok = (!j.tokenBad && j.token) || (S.sess && S.sess.token);
         if (!ptok) throw new Error('Login chahiye');
-        return gs('submitPack', [ptok, { jobId: j.id, doc: j.doc, lines: j.lines, boxes: j.boxes, photos: j.photos }], 90000)
+        return gs('submitPack', [ptok, { jobId: j.id, doc: j.doc, lines: j.lines, boxes: j.boxes, photos: j.photos, mode: j.mode, checklist: j.checklist, secs: j.secs, fullBoxes: j.fullBoxes || 0 }], 90000)
           .then(function (r) { return { j: j, r: r || { ok: false, error: 'Khali jawab' } }; }, function (e) { return { j: j, r: { ok: false, error: e.message, net: true } }; });
       }
       if (!j || !j.blob) throw new Error('Photo data missing');
@@ -91,6 +93,7 @@ var Outbox = {
       filename: r.name || j.filename, url: r.url, fileId: r.id, folderUrl: r.folderUrl || '', targetId: r.targetId, storage: r.target || '',
       courier: j.courier || '', by: j.userName || (me() && me().name), uid: j.userId || (me() && me().id), at: Date.now() });
     if (j.kind === 'doc') { delete S.orderLive[r.doc || j.doc]; scheduleLogDoc(r.doc || j.doc, j.party); }
+    if (j.kind === 'doc' && j.type !== 'summary' && j.group !== 'pack' && j.group !== 'packsum') scheduleDocSummary(r.doc || j.doc, j.party);
     if (j.kind === 'reship' && j.reshipId) scheduleReshipLog(j.reshipId);
     if (j.kind === 'manifest') setTimeout(function () { if (S.screen === 'manifest' && typeof loadMyManifests === 'function') loadMyManifests(); syncCouriers(); }, 800);
     return patchJob(j.id, { status: 'done', blob: null, error: null, doneAt: Date.now(),

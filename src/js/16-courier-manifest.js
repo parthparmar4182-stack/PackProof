@@ -65,18 +65,19 @@ function renderManifest() {
     h('button', { class: cur !== todayISO() && cur !== yIso ? 'on' : '', onclick: function () { try { di.showPicker(); } catch (e) { di.classList.remove('hidden'); di.focus(); di.click(); } } },
       icon('clock'), cur !== todayISO() && cur !== yIso ? prettyDate(cur) : 'Date chuno'), di));
   b.appendChild(h('div', { class: 'sec' }, 'Courier chuno → photo',
-    isAdmin() ? h('button', { onclick: function () { S.mEdit = !S.mEdit; vib(10); renderManifest(); } }, S.mEdit ? '✓ Ho gaya' : '✎ Edit') : null));
+    isAdmin() ? h('button', { onclick: function () { S.mEdit = !S.mEdit; vib(10); renderManifest(); } }, S.mEdit ? '✓ Ho gaya' : '✎ Edit / Logo') : null));
+  if (S.mEdit) b.appendChild(h('div', { class: 'hint' }, 'Courier par tap = logo badlo · × = hatao'));
   var grid = h('div', { class: 'cgrid stagger' + (S.mEdit ? ' editing' : '') });
   S.couriers.forEach(function (c) {
     var cnt = (S.courierToday[c] || 0);
-    var tile = h('button', { class: 'ctile', onclick: function () { if (S.mEdit) return; manifestCamera(c); } },
+    var tile = h('button', { class: 'ctile', onclick: function () { if (S.mEdit) { addCourierSheet(c); return; } manifestCamera(c); } },
       courierMark(c),
       h('span', { class: 'cn' }, c),
       cnt && cur === todayISO() ? h('span', { class: 'cc2' }, cnt) : null,
       S.mEdit ? h('span', { class: 'cx', onclick: function (e) { e.stopPropagation(); removeCourier(c); } }, '×') : null);
     grid.appendChild(tile);
   });
-  grid.appendChild(h('button', { class: 'ctile add', onclick: addCourierSheet }, h('span', { class: 'cbadge' }, icon('plus')), h('span', { class: 'cn' }, 'Naya Courier')));
+  grid.appendChild(h('button', { class: 'ctile add', onclick: function () { addCourierSheet(); } }, h('span', { class: 'cbadge' }, icon('plus')), h('span', { class: 'cn' }, 'Naya Courier')));
   b.appendChild(grid);
   if (!S.couriers.length) b.appendChild(h('div', { class: 'empty' }, 'Koi courier nahi — "Naya Courier" se add karo'));
   b.appendChild(h('div', { class: 'sec' }, (cur === todayISO() ? 'Aaj' : prettyDate(cur)) + ' ke mere manifest', h('button', { onclick: loadMyManifests }, '↻')));
@@ -117,21 +118,41 @@ function drawMyManifests() {
   });
   w.appendChild(l);
 }
-function addCourierSheet() {
+// Naya courier: naam + logo (PNG / JPG / WEBP). Admin can also change the
+// logo of an existing courier (TRV, Porter, Manual…) from here.
+function addCourierSheet(existing) {
+  var logo = '';
   openSheet(function (sh) {
-    var inp = h('input', { class: 'inp', placeholder: 'jaise Ekart, India Post' });
+    var inp = h('input', { class: 'inp', placeholder: 'jaise Ekart, India Post', value: existing || '' });
+    if (existing) inp.readOnly = true;
+    var pv = h('button', { class: 'ns-ph logo', onclick: function () { fi.click(); } }, existing ? courierMark(existing) : icon('image'), h('span', null, 'Logo (PNG) chuno'));
+    var fi = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', style: { display: 'none' } });
+    fi.addEventListener('change', function () {
+      var f = fi.files && fi.files[0]; if (!f) return;
+      smallImage(f, 200, 0.9, 'image/png').then(function (d) { logo = d; clear(pv); pv.appendChild(h('img', { src: d })); pv.classList.add('has'); }, function (e) { toast(e.message, true); });
+    });
     sh.appendChild(h('div', { class: 'sheet-ic' }, icon('truck')));
-    sh.appendChild(h('h2', null, 'Naya Courier'));
-    sh.appendChild(h('div', { class: 'sh-sub' }, 'Ye courier sab phones par dikhega.'));
-    sh.appendChild(inp);
+    sh.appendChild(h('h2', null, existing ? existing + ' ka logo' : 'Naya Courier'));
+    sh.appendChild(h('div', { class: 'sh-sub' }, existing ? 'Naya logo sab phones par dikhega.' : 'Naam likho aur logo lagao — sab phones par dikhega.'));
+    add(sh, [inp, pv, fi]);
     sh.appendChild(h('button', { class: 'btn btn-p', onclick: function () {
       var n = inp.value.trim(); if (!n) { toast('Naam likho', true); return; }
+      if (existing) {
+        if (!logo) { toast('Logo chuno', true); return; }
+        closeSheet(); busy('Logo save ho raha hai…');
+        api('setCourierLogo', n, logo).then(function (r) { unbusy(); if (!r.ok) { toast(r.error, true); return; } toast('✅ Logo lag gaya'); S.settings.catVer = r.ver; syncCatalog(true).then(renderManifest); });
+        return;
+      }
       if (S.couriers.some(function (c) { return c.toLowerCase() === n.toLowerCase(); })) { toast('Ye courier pehle se hai', true); return; }
       S.couriers.push(n); ls.set('pp3_couriers', S.couriers);
+      if (logo) { CAT.logos[n.toUpperCase()] = logo; ls.set('pp5_cat', CAT); }
       closeSheet(); renderManifest(); toast('✅ ' + n + ' add ho gaya');
-      api('addCourier', n).then(function (r) { if (r.ok) { S.couriers = r.couriers; ls.set('pp3_couriers', S.couriers); renderManifest(); } else toast(r.error, true); });
-    } }, icon('plus'), 'Add karo'));
-    setTimeout(function () { inp.focus(); }, 350);
+      api('addCourier', n, logo).then(function (r) { if (r.ok) { S.couriers = r.couriers; ls.set('pp3_couriers', S.couriers); renderManifest(); syncCatalog(true); } else toast(r.error, true); });
+    } }, icon('plus'), existing ? 'Logo save karo' : 'Add karo'));
+    if (existing && courierLogoCustom(existing)) sh.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: function () {
+      closeSheet(); api('setCourierLogo', existing, '').then(function (r) { if (!r.ok) { toast(r.error, true); return; } S.settings.catVer = r.ver; syncCatalog(true).then(renderManifest); });
+    } }, icon('trash'), 'Logo hatao'));
+    if (!existing) setTimeout(function () { inp.focus(); }, 350);
   });
 }
 function removeCourier(c) {

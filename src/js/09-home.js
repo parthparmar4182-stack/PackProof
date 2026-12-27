@@ -24,6 +24,8 @@ var DAILY_GOAL = 40;
 function renderHome() {
   var u = me(); if (!u) return;
   var b = clear($('home-body'));
+  applyRoleUI();
+  if (u.role === 'dispatch') { renderDispatchHome(b, u); return; }
   // ---- Hero: live packing overview from the order sheet ----
   var ring = progressRing();
   b.appendChild(h('div', { class: 'hx' },
@@ -49,6 +51,7 @@ function renderHome() {
   b.appendChild(h('div', { class: 'hm-go pop' },
     h('div', { class: 'quick' }, h('span', { class: 'pfx' }, S.settings.docPrefix), q, h('button', { class: 'qbtn', 'aria-label': 'Kholo', onclick: qgo }, icon('chev'))),
     h('button', { class: 'hm-scan', onclick: function () { go('pack'); setTimeout(packScan, 350); } }, icon('qr'), h('span', null, 'Scan'))));
+  b.appendChild(trainingCard(true));
   b.appendChild(h('div', { id: 'storage-banner' }));
   b.appendChild(h('div', { id: 'home-sync' }));
   b.appendChild(h('div', { id: 'hm-disp' }));
@@ -63,7 +66,11 @@ function renderHome() {
     hmAct('truck', 'Courier Manifest', 'Pickup proof', 'c1', function () { go('manifest'); }),
     hmAct('refresh', 'Reship', 'Dobara bhejo', 'c2', function () { go('reship'); }),
     hmAct('chart', 'Overview', 'Pending / complete', 'c3', function () { go('overview'); }),
-    hmAct('cloud', 'Uploads', 'Photo status', 'c4', function () { go('uploads'); })));
+    hmAct('cloud', 'Uploads', 'Photo status', 'c4', function () { go('uploads'); }),
+    hmAct('box', 'Box size', 'Case / dimension', 'c5', function () { go('boxsize'); }),
+    isAdmin() ? hmAct('truck', 'Dispatch check', 'Packed, gaya nahi', 'c6', function () { go('dispatch'); }) : hmAct('plus', 'Naya product', 'SKU + EAN + photo', 'c6', function () { newSkuSheet(); }),
+    isAdmin() ? hmAct('plus', 'Naya SKU / Products', 'Photo · naam · case qty', 'c1', function () { go('products'); }) : null,
+    isAdmin() ? hmAct('users', 'Packers', 'Add / hatao', 'c2', function () { go('users'); }) : null));
   drawHomeOverview();
   renderHomeSync(); renderStorageBanner(); updateNet();
 }

@@ -83,3 +83,18 @@ Admin → Storage → add another folder / relay → auto-failover. Note: Drive 
 - Self-hosted fonts: Montserrat (headings) + DM Sans (text), no Google Fonts dependency.
 - Animations: screen-to-screen View Transitions, cards/menus/chips spring in, button shine, nav bounce, scroll shadow; lists don't flicker every 5 s.
 - Bug fixes: storage target IDs could clash in the same millisecond (failover hit the wrong folder); screen-transition loop fix.
+
+## v5 (test environment — not deployed)
+- Packing: no number pad. Scan once or tap a card → one-tap "✓ N pcs pack kiye". Case reminder (FULL CASE, which case size to use when a SKU has two).
+- Swipe mode (Profile → Swipe mode): right = in the box, left = later. Scanning = swipe right.
+- Box checklist (Admin → Box checklist & Training video) must be ticked before "Packing Complete".
+- Pack summary image saved in the DOC's Drive folder; Pack Log sheet gets Mode / Checklist / Time taken.
+- Products (Admin): SKU, name, case sizes, box dimension + weight, EAN, photo. Excel (.xlsx) / CSV import with preview. Packers can add a new SKU (photo + EAN).
+- Box size search for everyone (cases, dimension, weight, empty cartons).
+- Courier add with logo; admin can change any courier's logo (Manifest → Edit / Logo).
+- New role "Dispatch": Home + Dispatch check (packed, not dispatched DOCs; ✓ Mila / ✗ Nahi mila → "Dispatch Check" tab in the log book).
+- 4 colour themes, new logo animation (tap to skip), photos 1280 px + 4 parallel uploads.
+- Box step: type the box count; every box is a photo OR a swiped "Full box" (no photo). Pack summary lists each box.
+- Photo tab uploads also get a DOC-SUMMARY picture in the DOC folder (newest replaces old).
+- Admin → Order Sheet: connect another Google Sheet (link + DATA / PI / PACKING tab names + Test).
+- Server: new functions getCatalog, adminSaveProducts, addNewSku, setCourierLogo, getDispatchList, dispatchCheck. Tests: `node tests/v5.test.js`.

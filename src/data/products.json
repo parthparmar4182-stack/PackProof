@@ -1,302 +1,1175 @@
-[
- {
-  "sku": "DTBB_CRM_PIG_19G",
-  "name": "DERMATOUCH Bye Bye Pigmentation Cream 19g",
-  "case": 144,
-  "ean": ""
- },
- {
-  "sku": "DTBB_CRM_PIG_20G",
-  "name": "DERMATOUCH Bye Bye Pigmentation Cream 20g",
-  "case": 132,
-  "ean": ""
- },
- {
-  "sku": "DTBB_FCW_PIG_150G",
-  "name": "DERMATOUCH Bye Bye Pigmentation Face Wash 150g",
-  "case": 36,
-  "ean": ""
- },
- {
-  "sku": "DTBB_FCW_PIG_30G",
-  "name": "DERMATOUCH Bye Bye Pigmentation Face Wash 30g",
-  "case": 50,
-  "ean": ""
- },
- {
-  "sku": "DTBB_FCW_PIG_70G",
-  "name": "DERMATOUCH Bye Bye Pigmentation Face Wash 70g",
-  "case": 72,
-  "ean": ""
- },
- {
-  "sku": "DTDG_FCW_BEST_150G",
-  "name": "DERMATOUCH Bright & Even Skin Tone Face Wash 150g",
-  "case": 36,
-  "ean": ""
- },
- {
-  "sku": "DTDG_FCW_BEST_30G",
-  "name": "DERMATOUCH Bright & Even Skin Tone Face Wash 30g",
-  "case": 50,
-  "ean": ""
- },
- {
-  "sku": "DTDG_FCW_BEST_70G",
-  "name": "DERMATOUCH Bright & Even Skin Tone Face Wash 70g",
-  "case": 72,
-  "ean": ""
- },
- {
-  "sku": "DTFW_CRM_KJC_15G",
-  "name": "DERMATOUCH Kojic Acid 2% Cream 15g",
-  "case": 108,
-  "ean": ""
- },
- {
-  "sku": "DTFW_CRM_KJC_30G",
-  "name": "DERMATOUCH Kojic Acid 2% Cream 30g",
-  "case": 108,
-  "ean": ""
- },
- {
-  "sku": "DTFW_GEL_SNIC_30G",
-  "name": "DERMATOUCH Salicylic Acid 2% Niacinamide 6% Gel 30g",
-  "case": 128,
-  "ean": ""
- },
- {
-  "sku": "DTFW_GEL_SNIC_70G",
-  "name": "DERMATOUCH Salicylic Acid 2% Niacinamide 6% Gel 70g",
-  "case": 72,
-  "ean": ""
- },
- {
-  "sku": "DT_BDL_AHBH_100ML",
-  "name": "DERMATOUCH AHA 10% BHA 1% Body Lotion 100ml",
-  "case": 48,
-  "ean": ""
- },
- {
-  "sku": "DT_BDL_AHBH_200ML",
-  "name": "DERMATOUCH AHA 10% BHA 1% Body Lotion 200ml",
-  "case": 24,
-  "ean": ""
- },
- {
-  "sku": "DT_BDL_NCTS_200ML",
-  "name": "DERMATOUCH Niacinamide 4% SPA 50 PA++++ Sunscreen Body Lotion",
-  "case": 35,
-  "ean": ""
- },
- {
-  "sku": "DT_CLS_BEST_100ML",
-  "name": "DERMATOUCH Bright & Even Skin Tone Cleanser 100ml",
-  "case": 48,
-  "ean": ""
- },
- {
-  "sku": "DT_CLS_BEST_250ML",
-  "name": "DERMATOUCH Bright & Even Skin Tone Gentle Cleanser - 250ml",
-  "case": 35,
-  "ean": ""
- },
- {
-  "sku": "DT_CLS_BEST_50ML",
-  "name": "DERMATOUCH Bright & Even Skin Tone Cleanser 50ml",
-  "case": 96,
-  "ean": ""
- },
- {
-  "sku": "DT_FCW_SLC_100ML",
-  "name": "DERMATOUCH Salicylic Acid 2% Face Wash - 100ml",
-  "case": 54,
-  "ean": ""
- },
- {
-  "sku": "DT_FCW_SLC_250ML",
-  "name": "DERMATOUCH Salicylic Acid 2% Facewash 250ml",
-  "case": 36,
-  "ean": ""
- },
- {
-  "sku": "DT_FCW_SLC_50ML",
-  "name": "DERMATOUCH Salicylic Acid 2% Facewash - 50ml",
-  "case": 96,
-  "ean": ""
- },
- {
-  "sku": "DT_GTFW_OS_100G",
-  "name": "Dermatouch Oily Skin Gentle Face Wash - 100g",
-  "case": 48,
-  "ean": ""
- },
- {
-  "sku": "DT_GTFW_OS_50G",
-  "name": "Dermatouch Oily Skin Gentle Face Wash - 50g",
-  "case": 96,
-  "ean": ""
- },
- {
-  "sku": "DT_LBM_KJCR_DRK_5G",
-  "name": "DERMATOUCH Kojic Acid Ceramide SPF 50 PA+++ Tinted Lip Balm (Dark) 5g",
-  "case": 96,
-  "ean": ""
- },
- {
-  "sku": "DT_LBM_KJCR_LGT_5G",
-  "name": "DERMATOUCH Kojic Acid Ceramide SPF 50 PA+++ Tinted Lip Balm (Light) 5g",
-  "case": 96,
-  "ean": ""
- },
- {
-  "sku": "DT_LBM_KJCR_NAT_5G",
-  "name": "DERMATOUCH Kojic Acid Ceramide SPF 50 PA+++ Natural Lip Balm 5g",
-  "case": 96,
-  "ean": ""
- },
- {
-  "sku": "DT_MST_CRBR_100G",
-  "name": "DERMATOUCH Ceramide Barrier Repair Moisturizer 100g",
-  "case": 54,
-  "ean": ""
- },
- {
-  "sku": "DT_MST_CRBR_15G",
-  "name": "DERMATOUCH Ceramide Barrier Repair Moisturizer 15g",
-  "case": 300,
-  "ean": ""
- },
- {
-  "sku": "DT_MST_CRBR_30G",
-  "name": "DERMATOUCH Ceramide Barrier Repair Moisturizer 30g",
-  "case": 96,
-  "ean": ""
- },
- {
-  "sku": "DT_MST_CRBR_50G",
-  "name": "DERMATOUCH Ceramide Barrier Repair Moisturizer 50g",
-  "case": 72,
-  "ean": ""
- },
- {
-  "sku": "DT_MST_OLFR_15G",
-  "name": "DERMATOUCH Oil-Free Moisturizer - 15 gm",
-  "case": 300,
-  "ean": ""
- },
- {
-  "sku": "DT_MST_OLFR_30G",
-  "name": "DERMATOUCH Oil-Free Moisturizer 30g",
-  "case": 96,
-  "ean": ""
- },
- {
-  "sku": "DT_MST_OLFR_50G",
-  "name": "DERMATOUCH Oil-Free Moisturizer - 50 gm",
-  "case": 112,
-  "ean": ""
- },
- {
-  "sku": "DT_PMPT_SLC",
-  "name": "Dermatouch Salicylic Acid 0.5% Pimple Patch",
-  "case": 200,
-  "ean": ""
- },
- {
-  "sku": "DT_SOAP_KJC_75G",
-  "name": "DERMATOUCH Kojic Acid Soap 75g",
-  "case": 120,
-  "ean": ""
- },
- {
-  "sku": "DT_SRM_KJC_10ML",
-  "name": "DERMATOUCH Kojic Acid 2% Serum 10ml",
-  "case": 48,
-  "ean": ""
- },
- {
-  "sku": "DT_SRM_KJC_20ML",
-  "name": "DERMATOUCH Kojic Acid 2% Serum 20ml",
-  "case": 0,
-  "ean": ""
- },
- {
-  "sku": "DT_SRM_KJC_30ML",
-  "name": "DERMATOUCH Kojic Acid 2% Serum 30ml",
-  "case": 72,
-  "ean": ""
- },
- {
-  "sku": "DT_SUN_BEST_25G",
-  "name": "DERMATOUCH Bright & Even Skin Tone SPF 50 PA++++ Sunscreen 25g",
-  "case": 120,
-  "ean": ""
- },
- {
-  "sku": "DT_SUN_BEST_50G",
-  "name": "DERMATOUCH Bright & Even Skin Tone SPF 50 PA++++ Sunscreen 50g",
-  "case": 72,
-  "ean": ""
- },
- {
-  "sku": "DT_SUN_CDFS_30ML",
-  "name": "DERMATOUCH C - Defense UV Glow Fluid Sunscreen 30ml",
-  "case": 54,
-  "ean": ""
- },
- {
-  "sku": "DT_SUN_CDFS_50ML",
-  "name": "DERMATOUCH C - Defense UV Glow Fluid Sunscreen 50ml",
-  "case": 54,
-  "ean": ""
- },
- {
-  "sku": "DT_SUN_CDFS_80ML",
-  "name": "DERMATOUCH C-Defence UV Glow SPF 50 PA++++ Fluid Sunscreen - 80ml",
-  "case": 54,
-  "ean": ""
- },
- {
-  "sku": "DT_SUN_MTV_30GM",
-  "name": "DERMATOUCH Multivitamin SPF 50 PA++++ Sunscreen Gel 30g",
-  "case": 64,
-  "ean": ""
- },
- {
-  "sku": "DT_SUN_MTV_50GM",
-  "name": "DERMATOUCH Multivitamin SPF 50 PA++++ Sunscreen Gel 50g",
-  "case": 60,
-  "ean": ""
- },
- {
-  "sku": "DT_SUN_VITC_50G",
-  "name": "DERMATOUCH Niacinamide 2% Vitamin C SPF 50 PA++++ Sunscreen Gel 50g",
-  "case": 72,
-  "ean": ""
- },
- {
-  "sku": "DT_TON_BEST_60ML",
-  "name": "DERMATOUCH Bright & Even Skin Tone Alcohol-Free Toner - 60 ml",
-  "case": 48,
-  "ean": ""
- },
- {
-  "sku": "DT_WTR_RMY_100ML",
-  "name": "DERMATOUCH Actives 2% Rosemary Water Hair Spray 100ml",
-  "case": 48,
-  "ean": ""
- },
- {
-  "sku": "DT_WTR_RMY_200ML",
-  "name": "DERMATOUCH Actives 2% Rosemary Water Hair Spray 200ml",
-  "case": 48,
-  "ean": ""
- },
- {
-  "sku": "DT_WTR_RMY_50ML",
-  "name": "DERMATOUCH Actives 2% Rosemary Water Hair Spray 50ml",
-  "case": 96,
-  "ean": ""
- }
-]
+{
+ "products": [
+  {
+   "sku": "DTBB_CRM_PIG_19G",
+   "name": "DERMATOUCH Bye Bye Pigmentation Cream 19g",
+   "case": 144,
+   "cases": [
+    144
+   ],
+   "boxes": [
+    {
+     "l": 43.0,
+     "b": 24.0,
+     "h": 25.0,
+     "kg": 6.25
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DTBB_CRM_PIG_20G",
+   "name": "DERMATOUCH Bye Bye Pigmentation Cream 20g",
+   "case": 132,
+   "cases": [
+    132
+   ],
+   "boxes": [
+    {
+     "l": 40.0,
+     "b": 40.0,
+     "h": 32.0,
+     "kg": 5.95
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DTBB_CRM_PIG_30G",
+   "name": "DTBB CRM PIG 30G",
+   "boxes": [
+    {
+     "l": 32.0,
+     "b": 31.0,
+     "h": 30.0,
+     "kg": 6.35
+    }
+   ],
+   "draft": true
+  },
+  {
+   "sku": "DTBB_FCW_PIG_150G",
+   "name": "DERMATOUCH Bye Bye Pigmentation Face Wash 150g",
+   "case": 36,
+   "cases": [
+    36
+   ],
+   "boxes": [
+    {
+     "l": 39.0,
+     "b": 39.0,
+     "h": 20.0,
+     "kg": 8.2
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DTBB_FCW_PIG_30G",
+   "name": "DERMATOUCH Bye Bye Pigmentation Face Wash 30g",
+   "case": 50,
+   "cases": [
+    50
+   ],
+   "boxes": [
+    {
+     "l": 31.0,
+     "b": 24.0,
+     "h": 24.0,
+     "kg": 3.34
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DTBB_FCW_PIG_70G",
+   "name": "DERMATOUCH Bye Bye Pigmentation Face Wash 70g",
+   "case": 72,
+   "cases": [
+    72
+   ],
+   "boxes": [
+    {
+     "l": 34.0,
+     "b": 32.0,
+     "h": 32.0,
+     "kg": 8.32
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DTBB_GEL_ASP_20G",
+   "name": "DTBB GEL ASP 20G",
+   "boxes": [
+    {
+     "l": 43.0,
+     "b": 27.0,
+     "h": 25.0,
+     "kg": 5.85
+    }
+   ],
+   "draft": true
+  },
+  {
+   "sku": "DTBB_SRM_PIG_30ML",
+   "name": "DTBB SRM PIG 30ML",
+   "boxes": [
+    {
+     "l": 46.0,
+     "b": 36.0,
+     "h": 12.0,
+     "kg": 5.44
+    }
+   ],
+   "draft": true
+  },
+  {
+   "sku": "DTDG_FCW_BEST_150G",
+   "name": "DERMATOUCH Bright & Even Skin Tone Face Wash 150g",
+   "case": 36,
+   "cases": [
+    36
+   ],
+   "boxes": [
+    {
+     "l": 39.0,
+     "b": 40.0,
+     "h": 21.0,
+     "kg": 8.15
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DTDG_FCW_BEST_30G",
+   "name": "DERMATOUCH Bright & Even Skin Tone Face Wash 30g",
+   "case": 50,
+   "cases": [
+    50
+   ],
+   "boxes": [
+    {
+     "l": 32.0,
+     "b": 25.0,
+     "h": 23.0,
+     "kg": 3.32
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DTDG_FCW_BEST_70G",
+   "name": "DERMATOUCH Bright & Even Skin Tone Face Wash 70g",
+   "case": 72,
+   "cases": [
+    72
+   ],
+   "boxes": [
+    {
+     "l": 34.0,
+     "b": 32.0,
+     "h": 32.0,
+     "kg": 8.05
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DTFW_CRM_KJC_15G",
+   "name": "DERMATOUCH Kojic Acid 2% Cream 15g",
+   "case": 108,
+   "cases": [
+    108
+   ],
+   "boxes": [
+    {
+     "l": 43.0,
+     "b": 27.0,
+     "h": 22.0,
+     "kg": 4.86
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DTFW_CRM_KJC_30G",
+   "name": "DERMATOUCH Kojic Acid 2% Cream 30g",
+   "case": 108,
+   "cases": [
+    108
+   ],
+   "boxes": [
+    {
+     "l": 43.0,
+     "b": 27.0,
+     "h": 31.0,
+     "kg": 7.45
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DTFW_GEL_SNIC_30G",
+   "name": "DERMATOUCH Salicylic Acid 2% Niacinamide 6% Gel 30g",
+   "case": 128,
+   "cases": [
+    128
+   ],
+   "boxes": [
+    {
+     "l": 43.0,
+     "b": 27.0,
+     "h": 30.0,
+     "kg": 7.45
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DTFW_GEL_SNIC_70G",
+   "name": "DERMATOUCH Salicylic Acid 2% Niacinamide 6% Gel 70g",
+   "case": 72,
+   "cases": [
+    72
+   ],
+   "boxes": [
+    {
+     "l": 34.0,
+     "b": 32.0,
+     "h": 32.0,
+     "kg": 8.25
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DTFW_MST_HSA_50G",
+   "name": "DTFW MST HSA 50G",
+   "boxes": [
+    {
+     "l": 42.0,
+     "b": 31.0,
+     "h": 29.0,
+     "kg": 8.1
+    }
+   ],
+   "draft": true
+  },
+  {
+   "sku": "DTFW_SRM_NCTS_10ML",
+   "name": "DTFW SRM NCTS 10ML",
+   "boxes": [
+    {
+     "l": 39.0,
+     "b": 27.0,
+     "h": 13.0,
+     "kg": 5.7
+    }
+   ],
+   "draft": true
+  },
+  {
+   "sku": "DT_BDL_AHBH_100ML",
+   "name": "DERMATOUCH AHA 10% BHA 1% Body Lotion 100ml",
+   "case": 48,
+   "cases": [
+    48
+   ],
+   "boxes": [
+    {
+     "l": 40.0,
+     "b": 30.0,
+     "h": 16.0,
+     "kg": 7.31
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_BDL_AHBH_200ML",
+   "name": "DERMATOUCH AHA 10% BHA 1% Body Lotion 200ml",
+   "case": 24,
+   "cases": [
+    24
+   ],
+   "boxes": [
+    {
+     "l": 33.0,
+     "b": 26.0,
+     "h": 20.0,
+     "kg": 7.11
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_BDL_NCTS_200ML",
+   "name": "DERMATOUCH Niacinamide 4% SPA 50 PA++++ Sunscreen Body Lotion",
+   "case": 35,
+   "cases": [
+    35
+   ],
+   "boxes": [
+    {
+     "l": 35.0,
+     "b": 26.0,
+     "h": 19.0,
+     "kg": 9.26
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_BDW_SLC_250ML",
+   "name": "DT BDW SLC 250ML",
+   "boxes": [
+    {
+     "l": 38.0,
+     "b": 28.0,
+     "h": 24.0,
+     "kg": 11.15
+    }
+   ],
+   "draft": true
+  },
+  {
+   "sku": "DT_CLS_BEST_100ML",
+   "name": "DERMATOUCH Bright & Even Skin Tone Cleanser 100ml",
+   "case": 48,
+   "cases": [
+    48
+   ],
+   "boxes": [
+    {
+     "l": 44.0,
+     "b": 40.0,
+     "h": 14.0,
+     "kg": 7.75
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_CLS_BEST_250ML",
+   "name": "DERMATOUCH Bright & Even Skin Tone Gentle Cleanser - 250ml",
+   "case": 35,
+   "cases": [
+    35
+   ],
+   "boxes": [
+    {
+     "l": 41.0,
+     "b": 26.0,
+     "h": 21.0,
+     "kg": 8.19
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_CLS_BEST_50ML",
+   "name": "DERMATOUCH Bright & Even Skin Tone Cleanser 50ml",
+   "case": 96,
+   "cases": [
+    96
+   ],
+   "boxes": [
+    {
+     "l": 38.0,
+     "b": 37.0,
+     "h": 14.0,
+     "kg": 5.11
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_FCW_SLC_100ML",
+   "name": "DERMATOUCH Salicylic Acid 2% Face Wash - 100ml",
+   "case": 54,
+   "cases": [
+    54
+   ],
+   "boxes": [
+    {
+     "l": 38.0,
+     "b": 27.0,
+     "h": 26.0,
+     "kg": 9.25
+    },
+    {
+     "l": 60.0,
+     "b": 27.0,
+     "h": 13.0,
+     "kg": 11.55
+    },
+    {
+     "l": 59.0,
+     "b": 47.0,
+     "h": 13.0,
+     "kg": 11.55
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_FCW_SLC_250ML",
+   "name": "DERMATOUCH Salicylic Acid 2% Facewash 250ml",
+   "case": 36,
+   "cases": [
+    36
+   ],
+   "boxes": [
+    {
+     "l": 45.0,
+     "b": 27.0,
+     "h": 17.0,
+     "kg": 11.25
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_FCW_SLC_50ML",
+   "name": "DERMATOUCH Salicylic Acid 2% Facewash - 50ml",
+   "case": 96,
+   "cases": [
+    96
+   ],
+   "boxes": [
+    {
+     "l": 52.0,
+     "b": 47.0,
+     "h": 13.0,
+     "kg": 8.45
+    },
+    {
+     "l": 46.0,
+     "b": 26.0,
+     "h": 22.0,
+     "kg": 7.93
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_GTFW_OS_100G",
+   "name": "Dermatouch Oily Skin Gentle Face Wash - 100g",
+   "case": 48,
+   "cases": [
+    48
+   ],
+   "boxes": [
+    {
+     "l": 40.0,
+     "b": 38.0,
+     "h": 18.0,
+     "kg": 7.35
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_GTFW_OS_50G",
+   "name": "Dermatouch Oily Skin Gentle Face Wash - 50g",
+   "case": 96,
+   "cases": [
+    96
+   ],
+   "boxes": [
+    {
+     "l": 38.0,
+     "b": 30.0,
+     "h": 30.0,
+     "kg": 8.06
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_IND_STV",
+   "name": "DT IND STV",
+   "boxes": [
+    {
+     "l": 42.0,
+     "b": 33.0,
+     "h": 12.0,
+     "kg": 2.16
+    }
+   ],
+   "draft": true
+  },
+  {
+   "sku": "DT_LBM_KJCR_DRK_5G",
+   "name": "DERMATOUCH Kojic Acid Ceramide SPF 50 PA+++ Tinted Lip Balm (Dark) 5g",
+   "case": 96,
+   "cases": [
+    96
+   ],
+   "boxes": [
+    {
+     "l": 25.0,
+     "b": 18.0,
+     "h": 29.0,
+     "kg": 2.45
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_LBM_KJCR_LGT_5G",
+   "name": "DERMATOUCH Kojic Acid Ceramide SPF 50 PA+++ Tinted Lip Balm (Light) 5g",
+   "case": 96,
+   "cases": [
+    96
+   ],
+   "boxes": [
+    {
+     "l": 25.0,
+     "b": 18.0,
+     "h": 29.0,
+     "kg": 2.45
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_LBM_KJCR_NAT_5G",
+   "name": "DERMATOUCH Kojic Acid Ceramide SPF 50 PA+++ Natural Lip Balm 5g",
+   "case": 96,
+   "cases": [
+    96
+   ],
+   "boxes": [
+    {
+     "l": 25.0,
+     "b": 18.0,
+     "h": 29.0,
+     "kg": 2.45
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_MST_CRBR_100G",
+   "name": "DERMATOUCH Ceramide Barrier Repair Moisturizer 100g",
+   "case": 54,
+   "cases": [
+    54
+   ],
+   "boxes": [
+    {
+     "l": 45.0,
+     "b": 35.0,
+     "h": 20.0,
+     "kg": 8.2
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_MST_CRBR_15G",
+   "name": "DERMATOUCH Ceramide Barrier Repair Moisturizer 15g",
+   "case": 300,
+   "cases": [
+    300
+   ],
+   "boxes": [
+    {
+     "l": 39.0,
+     "b": 29.0,
+     "h": 27.0,
+     "kg": 7.3
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_MST_CRBR_30G",
+   "name": "DERMATOUCH Ceramide Barrier Repair Moisturizer 30g",
+   "case": 96,
+   "cases": [
+    96
+   ],
+   "boxes": [
+    {
+     "l": 62.0,
+     "b": 33.0,
+     "h": 14.0,
+     "kg": 5.27
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_MST_CRBR_50G",
+   "name": "DERMATOUCH Ceramide Barrier Repair Moisturizer 50g",
+   "case": 72,
+   "cases": [
+    72
+   ],
+   "boxes": [
+    {
+     "l": 29.0,
+     "b": 29.0,
+     "h": 29.0,
+     "kg": 6.25
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_MST_CRHA_50G",
+   "name": "DT MST CRHA 50G",
+   "boxes": [
+    {
+     "l": 29.0,
+     "b": 29.0,
+     "h": 29.0,
+     "kg": 6.15
+    }
+   ],
+   "draft": true
+  },
+  {
+   "sku": "DT_MST_OLFR_15G",
+   "name": "DERMATOUCH Oil-Free Moisturizer - 15 gm",
+   "case": 300,
+   "cases": [
+    300
+   ],
+   "boxes": [
+    {
+     "l": 39.0,
+     "b": 29.0,
+     "h": 27.0,
+     "kg": 7.3
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_MST_OLFR_30G",
+   "name": "DERMATOUCH Oil-Free Moisturizer 30g",
+   "case": 96,
+   "cases": [
+    96
+   ],
+   "boxes": [
+    {
+     "l": 63.0,
+     "b": 34.0,
+     "h": 14.0,
+     "kg": 5.62
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_MST_OLFR_50G",
+   "name": "DERMATOUCH Oil-Free Moisturizer - 50 gm",
+   "case": 112,
+   "cases": [
+    112
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_PMPT_SLC",
+   "name": "Dermatouch Salicylic Acid 0.5% Pimple Patch",
+   "case": 200,
+   "cases": [
+    200
+   ],
+   "boxes": [
+    {
+     "l": 39.0,
+     "b": 36.0,
+     "h": 15.0,
+     "kg": 3.45
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_SOAP_KJC_75G",
+   "name": "DERMATOUCH Kojic Acid Soap 75g",
+   "case": 120,
+   "cases": [
+    120
+   ],
+   "boxes": [
+    {
+     "l": 31.0,
+     "b": 26.0,
+     "h": 32.0,
+     "kg": 11.11
+    },
+    {
+     "l": 49.0,
+     "b": 35.0,
+     "h": 31.0,
+     "kg": 19.27
+    },
+    {
+     "l": 41.0,
+     "b": 35.0,
+     "h": 24.0,
+     "kg": 12.75
+    },
+    {
+     "l": 36.0,
+     "b": 36.0,
+     "h": 31.0,
+     "kg": 12.45
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_SRM_KJC_10ML",
+   "name": "DERMATOUCH Kojic Acid 2% Serum 10ml",
+   "case": 48,
+   "cases": [
+    48
+   ],
+   "boxes": [
+    {
+     "l": 39.0,
+     "b": 27.0,
+     "h": 13.0,
+     "kg": 5.7
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_SRM_KJC_20ML",
+   "name": "DERMATOUCH Kojic Acid 2% Serum 20ml",
+   "boxes": [
+    {
+     "l": 36.0,
+     "b": 36.0,
+     "h": 19.0,
+     "kg": 6.5
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_SRM_KJC_30ML",
+   "name": "DERMATOUCH Kojic Acid 2% Serum 30ml",
+   "case": 72,
+   "cases": [
+    72
+   ],
+   "boxes": [
+    {
+     "l": 35.0,
+     "b": 35.0,
+     "h": 23.0,
+     "kg": 8.05
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_SRM_NCTS_10ML",
+   "name": "DT SRM NCTS 10ML",
+   "boxes": [
+    {
+     "l": 45.0,
+     "b": 31.0,
+     "h": 11.0,
+     "kg": 8.25
+    }
+   ],
+   "draft": true
+  },
+  {
+   "sku": "DT_SRM_NCTS_20ML",
+   "name": "DT SRM NCTS 20ML",
+   "boxes": [
+    {
+     "l": 58.0,
+     "b": 35.0,
+     "h": 10.0,
+     "kg": 5.86
+    }
+   ],
+   "draft": true
+  },
+  {
+   "sku": "DT_SRM_NCTS_30ML",
+   "name": "DT SRM NCTS 30ML",
+   "boxes": [
+    {
+     "l": 57.0,
+     "b": 35.0,
+     "h": 12.0,
+     "kg": 6.63
+    }
+   ],
+   "draft": true
+  },
+  {
+   "sku": "DT_SRM_VITC_10ML",
+   "name": "DT SRM VITC 10ML",
+   "boxes": [
+    {
+     "l": 39.0,
+     "b": 27.0,
+     "h": 13.0,
+     "kg": 5.7
+    }
+   ],
+   "draft": true
+  },
+  {
+   "sku": "DT_SRM_VITC_20ML",
+   "name": "DT SRM VITC 20ML",
+   "boxes": [
+    {
+     "l": 58.0,
+     "b": 36.0,
+     "h": 11.0,
+     "kg": 6.1
+    }
+   ],
+   "draft": true
+  },
+  {
+   "sku": "DT_SRM_VITC_30ML",
+   "name": "DT SRM VITC 30ML",
+   "boxes": [
+    {
+     "l": 56.0,
+     "b": 35.0,
+     "h": 12.0,
+     "kg": 6.77
+    }
+   ],
+   "draft": true
+  },
+  {
+   "sku": "DT_SUN_BEST_25G",
+   "name": "DERMATOUCH Bright & Even Skin Tone SPF 50 PA++++ Sunscreen 25g",
+   "case": 120,
+   "cases": [
+    120
+   ],
+   "boxes": [
+    {
+     "l": 32.0,
+     "b": 32.0,
+     "h": 26.0,
+     "kg": 5.34
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_SUN_BEST_30G",
+   "name": "DT SUN BEST 30G",
+   "boxes": [
+    {
+     "l": 35.0,
+     "b": 32.0,
+     "h": 25.0,
+     "kg": 6.25
+    }
+   ],
+   "draft": true
+  },
+  {
+   "sku": "DT_SUN_BEST_50G",
+   "name": "DERMATOUCH Bright & Even Skin Tone SPF 50 PA++++ Sunscreen 50g",
+   "case": 72,
+   "cases": [
+    72
+   ],
+   "boxes": [
+    {
+     "l": 38.0,
+     "b": 37.0,
+     "h": 14.0,
+     "kg": 5.11
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_SUN_CDFS_30ML",
+   "name": "DERMATOUCH C - Defense UV Glow Fluid Sunscreen 30ml",
+   "case": 54,
+   "cases": [
+    54
+   ],
+   "boxes": [
+    {
+     "l": 36.0,
+     "b": 28.0,
+     "h": 22.0,
+     "kg": 4.05
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_SUN_CDFS_50ML",
+   "name": "DERMATOUCH C - Defense UV Glow Fluid Sunscreen 50ml",
+   "case": 54,
+   "cases": [
+    54
+   ],
+   "boxes": [
+    {
+     "l": 31.0,
+     "b": 26.0,
+     "h": 22.0,
+     "kg": 5.22
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_SUN_CDFS_80ML",
+   "name": "DERMATOUCH C-Defence UV Glow SPF 50 PA++++ Fluid Sunscreen - 80ml",
+   "case": 54,
+   "cases": [
+    54
+   ],
+   "boxes": [
+    {
+     "l": 37.0,
+     "b": 29.0,
+     "h": 21.0,
+     "kg": 4.84
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_SUN_HA_30G",
+   "name": "DT SUN HA 30G",
+   "boxes": [
+    {
+     "l": 55.0,
+     "b": 38.0,
+     "h": 13.0,
+     "kg": 5.25
+    }
+   ],
+   "draft": true
+  },
+  {
+   "sku": "DT_SUN_HA_50G",
+   "name": "DT SUN HA 50G",
+   "boxes": [
+    {
+     "l": 47.0,
+     "b": 44.0,
+     "h": 18.0,
+     "kg": 8.35
+    }
+   ],
+   "draft": true
+  },
+  {
+   "sku": "DT_SUN_MTV_30GM",
+   "name": "DERMATOUCH Multivitamin SPF 50 PA++++ Sunscreen Gel 30g",
+   "case": 64,
+   "cases": [
+    64
+   ],
+   "boxes": [
+    {
+     "l": 37.0,
+     "b": 27.0,
+     "h": 24.0,
+     "kg": 4.45
+    },
+    {
+     "l": 28.0,
+     "b": 27.0,
+     "h": 24.0,
+     "kg": 3.33
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_SUN_MTV_50GM",
+   "name": "DERMATOUCH Multivitamin SPF 50 PA++++ Sunscreen Gel 50g",
+   "case": 60,
+   "cases": [
+    60
+   ],
+   "boxes": [
+    {
+     "l": 48.0,
+     "b": 30.0,
+     "h": 30.0,
+     "kg": 10.05
+    },
+    {
+     "l": 29.0,
+     "b": 29.0,
+     "h": 29.0,
+     "kg": 6.15
+    },
+    {
+     "l": 29.0,
+     "b": 29.0,
+     "h": 29.0,
+     "kg": 6.13
+    },
+    {
+     "l": 48.0,
+     "b": 30.0,
+     "h": 16.0,
+     "kg": 5.24
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_SUN_VITC_30G",
+   "name": "DT SUN VITC 30G",
+   "boxes": [
+    {
+     "l": 60.0,
+     "b": 47.0,
+     "h": 14.0,
+     "kg": 6.2
+    }
+   ],
+   "draft": true
+  },
+  {
+   "sku": "DT_SUN_VITC_50G",
+   "name": "DERMATOUCH Niacinamide 2% Vitamin C SPF 50 PA++++ Sunscreen Gel 50g",
+   "case": 72,
+   "cases": [
+    72
+   ],
+   "boxes": [
+    {
+     "l": 47.0,
+     "b": 35.0,
+     "h": 20.0,
+     "kg": 6.4
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_TON_BEST_150ML",
+   "name": "DT TON BEST 150ML",
+   "boxes": [
+    {
+     "l": 37.0,
+     "b": 29.0,
+     "h": 21.0,
+     "kg": 9.99
+    }
+   ],
+   "draft": true
+  },
+  {
+   "sku": "DT_TON_BEST_60ML",
+   "name": "DERMATOUCH Bright & Even Skin Tone Alcohol-Free Toner - 60 ml",
+   "case": 48,
+   "cases": [
+    48
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_WTR_RMY_100ML",
+   "name": "DERMATOUCH Actives 2% Rosemary Water Hair Spray 100ml",
+   "case": 48,
+   "cases": [
+    48
+   ],
+   "boxes": [
+    {
+     "l": 60.0,
+     "b": 28.0,
+     "h": 20.0,
+     "kg": 7.55
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_WTR_RMY_200ML",
+   "name": "DERMATOUCH Actives 2% Rosemary Water Hair Spray 200ml",
+   "case": 48,
+   "cases": [
+    48
+   ],
+   "boxes": [
+    {
+     "l": 60.0,
+     "b": 33.0,
+     "h": 22.0,
+     "kg": 12.65
+    }
+   ],
+   "img": 1
+  },
+  {
+   "sku": "DT_WTR_RMY_50ML",
+   "name": "DERMATOUCH Actives 2% Rosemary Water Hair Spray 50ml",
+   "case": 96,
+   "cases": [
+    96
+   ],
+   "boxes": [
+    {
+     "l": 38.0,
+     "b": 24.0,
+     "h": 28.0,
+     "kg": 8.24
+    }
+   ],
+   "img": 1
+  }
+ ],
+ "cartons": [
+  {
+   "id": "MASTER CARTEN",
+   "name": "Master Carton",
+   "l": 41.0,
+   "b": 32.0,
+   "h": 22.0,
+   "kg": 0.6
+  },
+  {
+   "id": "SMALL CARTEN",
+   "name": "Small Carton",
+   "l": 32.0,
+   "b": 25.0,
+   "h": 24.0,
+   "kg": 0.35
+  },
+  {
+   "id": "B1_BOX",
+   "name": "B1 Box",
+   "l": 20.0,
+   "b": 18.0,
+   "h": 13.0,
+   "kg": 0.2
+  },
+  {
+   "id": "B2_BOX",
+   "name": "B2 Box",
+   "l": 23.0,
+   "b": 21.0,
+   "h": 21.0,
+   "kg": 0.12
+  }
+ ]
+}

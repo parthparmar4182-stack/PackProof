@@ -1,8 +1,8 @@
 /* =====================================================================
  *  NAVIGATION
  * ===================================================================== */
-var NAV_SCREENS = { home: 'home', pack: 'pack', capture: 'capture', bulk: 'capture', uploads: 'uploads', history: 'history', manifest: 'home', overview: 'home', reship: 'capture' };
-var RESTORABLE = { pack: 1, capture: 1, bulk: 1, manifest: 1, uploads: 1, history: 1, overview: 1, reship: 1 };
+var NAV_SCREENS = { home: 'home', pack: 'pack', capture: 'capture', bulk: 'capture', uploads: 'uploads', history: 'history', manifest: 'home', overview: 'home', reship: 'capture', dispatch: 'dispatch', boxsize: 'home' };
+var RESTORABLE = { pack: 1, capture: 1, bulk: 1, manifest: 1, uploads: 1, history: 1, overview: 1, reship: 1, dispatch: 1 };
 var SCR = {};
 var VT_OK = !!document.startViewTransition && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 if (VT_OK) document.documentElement.classList.add('vt');
@@ -19,6 +19,7 @@ function go(name, params, isBack) {
   goNow(name, params, isBack);
 }
 function goNow(name, params, isBack) {
+  if (typeof roleAllows === 'function' && !roleAllows(name)) name = 'home'; // dispatch role: Home + Dispatch only
   var prev = S.screen;
   S.screen = name;
   if (RESTORABLE[name] || name === 'home') { S.ui.screen = name; saveUI(); }
@@ -31,7 +32,7 @@ function goNow(name, params, isBack) {
   var nav = $('bnav');
   if (NAV_SCREENS[name] && S.sess) {
     nav.className = 'show';
-    var bs = nav.querySelectorAll('button');
+    var bs = nav.querySelectorAll('button:not(.nhide)');
     for (var k = 0; k < bs.length; k++) {
       var on = bs[k].getAttribute('data-go') === NAV_SCREENS[name];
       if (on && !bs[k].classList.contains('on')) { nav.style.setProperty('--ni', k); playIcon(bs[k].querySelector('svg')); }

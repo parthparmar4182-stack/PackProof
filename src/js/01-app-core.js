@@ -5,7 +5,7 @@
  *  "outbox" works from IndexedDB, so screen-off, app-kill, reload or a
  *  dead network can never lose a photo.
  * ===================================================================== */
-var VERSION = '3.4.0';
+var VERSION = '5.0.0';
 var $ = function (id) { return document.getElementById(id); };
 
 function h(tag, attrs) {

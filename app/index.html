@@ -6,7 +6,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="theme-color" content="#5B4BF5">
+<meta name="theme-color" content="#0F766E">
 <title>PackProof · Dermatouch</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icons/icon-192.png">
@@ -1092,12 +1092,276 @@ body[data-theme="dark"] .cmark.logo{background:#fff!important;}
   svg.ia,svg.ia>*,.hx-bg i,.btn-p::after{animation:none!important;}
 }
 .chip.cpick .cmark{width:42px;height:28px;border-radius:9px;}
+/* =====================================================================
+ *  v5 THEMES — four palettes, each with light + dark.
+ *  body[data-palette] picks one (Profile > Colour theme). Default: emerald.
+ * ===================================================================== */
+body[data-palette="emerald"]{
+  --bg:#F4F7F6;--bg2:#E8EFED;--card:#FFFFFF;--ink:#0F1F1C;--ink2:#2F4A46;--muted:#6F8682;--line:#DEE8E5;
+  --brand:#0F766E;--brand2:#0B5A54;--brandSoft:#E0F2EF;--warm:#F59E0B;--accent:#F59E0B;--logo:#0F1F1C;
+  --grad:linear-gradient(135deg,#14B8A6 0%,#0F766E 48%,#0A4743 100%);
+  --hero1:#5EEAD4;--hero2:#FCD34D;--hero3:#99F6E4;--shadow-tint:15,118,110;
+}
+body[data-palette="sunset"]{
+  --bg:#FBF6F3;--bg2:#F4EAE4;--card:#FFFFFF;--ink:#24130D;--ink2:#5A3A2E;--muted:#8E7468;--line:#F0E2DA;
+  --brand:#E8590C;--brand2:#B8430A;--brandSoft:#FDEBDF;--warm:#7C2D5B;--accent:#7C2D5B;--logo:#24130D;
+  --grad:linear-gradient(135deg,#FF9248 0%,#E8590C 45%,#8E2C4E 100%);
+  --hero1:#FFC9A3;--hero2:#F9A8D4;--hero3:#FDE68A;--shadow-tint:232,89,12;
+}
+body[data-palette="midnight"]{
+  --bg:#F5F5F4;--bg2:#EAE9E6;--card:#FFFFFF;--ink:#111827;--ink2:#374151;--muted:#7C8390;--line:#E5E4E0;
+  --brand:#B7860B;--brand2:#8F6908;--brandSoft:#FBF3DD;--warm:#B7860B;--accent:#D4A017;--logo:#111827;
+  --grad:linear-gradient(135deg,#4B5563 0%,#1F2937 50%,#0B1220 100%);
+  --hero1:#FCD34D;--hero2:#9CA3AF;--hero3:#F59E0B;--shadow-tint:17,24,39;
+}
+body[data-palette="ocean"]{
+  --bg:#F3F8FA;--bg2:#E5EFF3;--card:#FFFFFF;--ink:#0B1F29;--ink2:#2A4552;--muted:#6B8591;--line:#DCE8ED;
+  --brand:#0E7490;--brand2:#155E75;--brandSoft:#E0F2F7;--warm:#10B981;--accent:#10B981;--logo:#0B1F29;
+  --grad:linear-gradient(135deg,#22D3EE 0%,#0E7490 50%,#123F52 100%);
+  --hero1:#A5F3FC;--hero2:#6EE7B7;--hero3:#BAE6FD;--shadow-tint:14,116,144;
+}
+/* dark variants share neutrals; brand gets brighter */
+body[data-palette][data-theme="dark"]{
+  --bg:#0B1110;--bg2:#131B1A;--card:#172120;--ink:#ECF3F1;--ink2:#C3D1CE;--muted:#8A9C98;--line:#24312F;--logo:#ECF3F1;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 10px 30px rgba(0,0,0,.35);--shadow2:0 22px 50px rgba(0,0,0,.55);--glass:rgba(23,33,32,.74);
+}
+body[data-palette="emerald"][data-theme="dark"]{--brand:#2DD4BF;--brand2:#14B8A6;--brandSoft:#123A36;}
+body[data-palette="sunset"][data-theme="dark"]{--bg:#120C0A;--bg2:#1C1411;--card:#231915;--line:#33241E;--brand:#FF8A4C;--brand2:#F06A24;--brandSoft:#3A2016;--glass:rgba(35,25,21,.74);}
+body[data-palette="midnight"][data-theme="dark"]{--bg:#0A0D12;--bg2:#121721;--card:#171D28;--line:#252C38;--brand:#E2B33C;--brand2:#D4A017;--brandSoft:#2E2611;--glass:rgba(23,29,40,.74);
+  --grad:linear-gradient(135deg,#374151 0%,#1F2937 50%,#0B1220 100%);}
+body[data-palette="ocean"][data-theme="dark"]{--bg:#081218;--bg2:#0F1C24;--card:#13232C;--line:#1F3340;--brand:#38BDF8;--brand2:#0EA5E9;--brandSoft:#0E2C3A;--glass:rgba(19,35,44,.74);}
+
+/* tinted shadows + hero details follow the palette */
+body[data-palette] .btn-p{box-shadow:0 12px 28px rgba(var(--shadow-tint),.32);}
+body[data-palette] #bnav{box-shadow:0 18px 44px rgba(var(--shadow-tint),.18);}
+body[data-palette][data-theme="dark"] #bnav{box-shadow:0 18px 44px rgba(0,0,0,.6);}
+body[data-palette] #bnav .nav-blob{box-shadow:0 8px 20px rgba(var(--shadow-tint),.38);}
+body[data-palette] .hx{box-shadow:0 24px 50px rgba(var(--shadow-tint),.28);}
+body[data-palette] .hx-bg .b1{background:radial-gradient(circle,var(--hero1) 0%,transparent 70%);}
+body[data-palette] .hx-bg .b2{background:radial-gradient(circle,var(--hero2) 0%,transparent 70%);}
+body[data-palette] .hx-bg .b3{background:radial-gradient(circle,var(--hero3) 0%,transparent 70%);}
+body[data-palette] .hx .av-ring{background:conic-gradient(#fff,var(--hero1),var(--hero2),#fff);}
+body[data-palette] .hx-num b{color:#fff;}
+body[data-palette="midnight"] .hx-num b,body[data-palette="midnight"] .hx-pct b{color:#FCD34D;}
+body[data-palette] .hm-act.c3 .ai{background:var(--grad);}
+body[data-palette] .pk-hero{box-shadow:0 18px 40px rgba(var(--shadow-tint),.30);}
+body[data-palette] #splash{background:radial-gradient(120% 80% at 50% 25%,#FFFFFF 0%,var(--brandSoft) 60%,var(--bg2) 100%);}
+body[data-palette][data-theme="dark"] #splash{background:radial-gradient(120% 80% at 50% 25%,var(--card) 0%,var(--bg2) 60%,var(--bg) 100%);}
+body[data-palette] .sp-tag{background:var(--brand);}
+
+/* theme picker */
+.pal{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+.pal button{border:2px solid transparent;border-radius:18px;padding:10px;background:var(--bg2);display:flex;flex-direction:column;gap:8px;text-align:left;
+  transition:transform .2s var(--spring),border-color .2s;}
+.pal button.on{border-color:var(--brand);background:var(--card);box-shadow:var(--shadow);}
+.pal button:active{transform:scale(.96);}
+.pal .sw2{height:44px;border-radius:12px;position:relative;overflow:hidden;}
+.pal .sw2 i{position:absolute;right:8px;bottom:8px;width:16px;height:16px;border-radius:50%;box-shadow:0 0 0 3px rgba(255,255,255,.6);}
+.pal b{font-size:13.5px;font-weight:800;} .pal small{font-size:11px;color:var(--muted);font-weight:600;margin-top:-6px;}
+
+/* pack hero ring: keep it inside its card (bug: 112px svg in an 84px box) */
+.ringwrap.sm{width:84px;height:84px;flex-shrink:0;}
+.ringwrap.sm .ring{width:84px;height:84px;}
+.pk-hero{overflow:hidden;}
+.pk-hero .ring .rb{stroke:rgba(255,255,255,.22);}
+
+/* ---------- v5 splash: draw → pop + glow → shine → name ---------- */
+.sp-logo{position:relative;width:128px;height:128px;display:flex;align-items:center;justify-content:center;}
+.sp-logo .sp-mark{width:118px;height:118px;position:relative;z-index:2;animation:spPop .55s cubic-bezier(.34,1.7,.5,1) .72s both;}
+.sp-mark .s1{stop-color:var(--brand);} .sp-mark .s2{stop-color:var(--accent,var(--brand));}
+.sp-mark path.p1{fill:none;stroke:url(#spg);stroke-width:24;stroke-linejoin:round;stroke-linecap:round;stroke-dasharray:2600;stroke-dashoffset:2600;
+  animation:draw .78s cubic-bezier(.65,0,.35,1) .05s forwards;}
+.sp-mark path.p2{fill:none;stroke:#fff;stroke-width:10;stroke-linecap:round;stroke-dasharray:120 2600;stroke-dashoffset:120;opacity:0;
+  animation:spShine .75s cubic-bezier(.5,0,.3,1) 1s forwards;}
+@keyframes spPop{0%{transform:scale(1);}40%{transform:scale(1.13) rotate(-3deg);}70%{transform:scale(.97);}100%{transform:scale(1);}}
+@keyframes spShine{0%{opacity:.0;stroke-dashoffset:120;}15%{opacity:.85;}100%{opacity:0;stroke-dashoffset:-2500;}}
+.sp-glow{position:absolute;inset:-26px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--brand) 55%,transparent) 0%,transparent 68%);
+  opacity:0;filter:blur(6px);animation:spGlow 1.2s ease .7s forwards;}
+@keyframes spGlow{0%{opacity:0;transform:scale(.6);}35%{opacity:.9;transform:scale(1.1);}100%{opacity:.35;transform:scale(1);}}
+.sp-ring{position:absolute;inset:4px;border-radius:50%;border:3px solid var(--brand);opacity:0;}
+.sp-ring.r1{animation:spRing .9s cubic-bezier(.2,.7,.3,1) .76s forwards;}
+.sp-ring.r2{border-color:var(--accent,var(--brand));animation:spRing 1s cubic-bezier(.2,.7,.3,1) .92s forwards;}
+@keyframes spRing{0%{opacity:.75;transform:scale(.7);}100%{opacity:0;transform:scale(1.9);}}
+#splash .sp-word{animation:wipe .55s cubic-bezier(.65,0,.35,1) .95s forwards;}
+#splash .sp-tag{animation:rise .5s ease 1.25s forwards;}
+#splash .sp-app,#splash .sp-bar{animation:rise .45s ease 1.4s forwards;}
+#splash{cursor:pointer;}
+@media (prefers-reduced-motion: reduce){.sp-logo *, #splash .sp-word, #splash .sp-tag, #splash .sp-app, #splash .sp-bar{animation-duration:.01s !important;animation-delay:0s !important;}}
+/* =====================================================================
+ *  v5 components
+ * ===================================================================== */
+/* nav per role */
+#bnav button.nhide{display:none;}
+#bnav .nav-blob{width:calc((100% - 14px) / var(--nn,5));}
+.hm-act.c5 .ai{background:linear-gradient(135deg,#2DD4BF,#0E7490);} .hm-act.c6 .ai{background:linear-gradient(135deg,#A78BFA,#6D28D9);}
+.hm-acts{grid-template-columns:1fr 1fr;}
+
+/* training video card */
+.trn{display:flex;align-items:center;gap:12px;padding:12px 14px;margin:12px 0;border-radius:18px;text-decoration:none;color:var(--ink);
+  background:linear-gradient(120deg,color-mix(in srgb,var(--accent) 16%,var(--card)) 0%,var(--card) 70%);border:1px solid color-mix(in srgb,var(--accent) 30%,var(--line));
+  box-shadow:0 6px 18px var(--shadow-tint,rgba(0,0,0,.06));}
+.trn:active{transform:scale(.985);}
+.trn-i{width:42px;height:42px;border-radius:13px;background:var(--accent);display:flex;align-items:center;justify-content:center;flex-shrink:0;position:relative;}
+.trn-i::after{content:"";position:absolute;inset:-4px;border-radius:16px;border:2px solid var(--accent);opacity:.5;animation:trnPulse 2s ease-out infinite;}
+@keyframes trnPulse{0%{transform:scale(.9);opacity:.6;}100%{transform:scale(1.25);opacity:0;}}
+.trn-play{width:0;height:0;border-left:14px solid #fff;border-top:9px solid transparent;border-bottom:9px solid transparent;margin-left:4px;}
+.trn-t{flex:1;min-width:0;display:flex;flex-direction:column;} .trn-t b{font-size:15px;} .trn-t small{color:var(--muted);font-size:12px;line-height:1.3;}
+.trn .chev{width:18px;height:18px;color:var(--muted);}
+
+/* case line + full case badge */
+.cl{margin-top:5px;font-size:12.5px;font-weight:700;color:var(--ink2,var(--ink));}
+.cl-r{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.cl-badge{font-size:10.5px;letter-spacing:.6px;padding:3px 7px;border-radius:6px;background:var(--ok);color:#fff;font-weight:900;}
+.cl-tip{margin-top:4px;padding:5px 8px;border-radius:8px;background:color-mix(in srgb,var(--warn) 16%,transparent);color:color-mix(in srgb,var(--warn) 70%,var(--ink));font-size:12px;font-weight:700;}
+.cl.big{margin:10px 0 4px;padding:10px 12px;border-radius:14px;background:var(--bg2);font-size:15px;}
+.cl.big.full{background:color-mix(in srgb,var(--ok) 12%,var(--card));}
+.pk-l-w u{color:var(--brand);font-weight:800;cursor:pointer;}
+
+/* one-tap confirm sheet */
+.pk-conf{text-align:center;}
+.pc-img{display:flex;justify-content:center;align-items:flex-end;gap:6px;margin:4px 0 8px;}
+.pc-img .pth{border-radius:22px;box-shadow:0 10px 26px rgba(0,0,0,.12);}
+.pc-n{font-size:19px;font-weight:800;line-height:1.25;}
+.pc-s{color:var(--muted);font-size:12.5px;margin-top:4px;display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;}
+.pc-q{margin:12px 0 2px;} .pc-q b{display:block;font-size:54px;line-height:1;font-weight:900;color:var(--brand);font-family:var(--font-d);} .pc-q span{font-size:13px;color:var(--muted);font-weight:700;}
+.pc-ok{font-size:18px;padding:17px;margin-top:12px;}
+
+/* view switch */
+.pk-viewsw{display:flex;gap:6px;margin:10px 0;padding:4px;border-radius:14px;background:var(--bg2);}
+.pk-viewsw button{flex:1;border:0;background:none;padding:8px;border-radius:11px;font-weight:800;color:var(--muted);}
+.pk-viewsw button.on{background:var(--card);color:var(--ink);box-shadow:0 2px 8px rgba(0,0,0,.08);}
+
+/* swipe deck */
+.sw-deck{margin:8px 0 16px;}
+.sw-stack{position:relative;height:430px;}
+.sw-card{position:absolute;inset:0;border-radius:28px;background:var(--card);border:1px solid var(--line);box-shadow:0 16px 40px var(--shadow-tint,rgba(0,0,0,.12));
+  padding:18px;text-align:center;display:flex;flex-direction:column;align-items:center;
+  transform:translateY(calc(var(--d,0) * 12px)) scale(calc(1 - var(--d,0) * .05));transition:transform .35s cubic-bezier(.34,1.3,.5,1);touch-action:pan-y;user-select:none;}
+.sw-card:not(.top){filter:saturate(.7);opacity:.9;}
+.sw-card.top{z-index:3;}
+.sw-card.drag{transition:none;cursor:grabbing;}
+.sw-card.fly{transition:transform .25s ease-in,opacity .25s;opacity:0;}
+.sw-card.clash{border-color:var(--warn);}
+.sw-img{position:relative;margin-top:4px;} .sw-img .pth{border-radius:24px;} .sw-img .size{position:absolute;right:-6px;bottom:-6px;}
+.sw-n{font-size:19px;font-weight:800;margin-top:12px;line-height:1.25;} .sw-s{font-size:12px;color:var(--muted);margin-top:3px;font-family:ui-monospace,monospace;}
+.sw-q{margin-top:8px;} .sw-q b{font-size:46px;font-weight:900;color:var(--brand);font-family:var(--font-d);} .sw-q span{color:var(--muted);font-weight:700;margin-left:4px;}
+.sw-card .cl.big{width:100%;}
+.sw-warn{margin-top:6px;font-size:12px;font-weight:800;color:var(--warn);}
+.sw-stamp{position:absolute;top:22px;padding:6px 12px;border:4px solid;border-radius:10px;font-weight:900;font-size:22px;letter-spacing:2px;font-style:normal;opacity:0;pointer-events:none;z-index:4;}
+.sw-stamp.yes{left:20px;color:var(--ok);border-color:var(--ok);transform:rotate(-14deg);opacity:var(--yes,0);}
+.sw-stamp.no{right:20px;color:var(--err);border-color:var(--err);transform:rotate(14deg);opacity:var(--no,0);}
+.sw-btns{display:flex;align-items:center;justify-content:center;gap:26px;margin-top:22px;}
+.sw-btns button{width:72px;height:72px;border-radius:50%;border:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-weight:800;box-shadow:0 10px 24px rgba(0,0,0,.14);}
+.sw-btns button svg{width:28px;height:28px;} .sw-btns small{font-size:9.5px;}
+.sw-no{background:var(--card);color:var(--err);} .sw-yes{background:var(--ok);color:#fff;width:84px !important;height:84px !important;}
+.sw-btns button:active{transform:scale(.92);}
+.sw-left{text-align:center;} .sw-left b{display:block;font-size:26px;font-weight:900;} .sw-left small{color:var(--muted);font-size:11px;font-weight:700;}
+.sw-hint{text-align:center;font-size:12px;color:var(--muted);margin-top:12px;}
+.sw-sub{display:block;font-size:11.5px;color:var(--muted);font-weight:600;}
+
+/* box checklist */
+.pk-ck{margin:14px 0;padding:12px;border-radius:18px;background:var(--card);border:1px solid var(--line);}
+.pk-ck-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;} .pk-ck-h span{font-size:12px;font-weight:800;color:var(--muted);}
+.pk-ck-i{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;padding:11px 4px;text-align:left;font-size:15px;font-weight:700;color:var(--ink);border-top:1px solid var(--line);}
+.pk-ck-i:first-of-type{border-top:0;}
+.pk-ck-i .cb{width:26px;height:26px;border-radius:8px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .2s;}
+.pk-ck-i.on .cb{background:var(--ok);border-color:var(--ok);color:#fff;animation:pop .3s cubic-bezier(.34,1.56,.64,1);}
+.pk-ck-i.on .cb svg{width:16px;height:16px;} .pk-ck-i.on > span:last-child{color:var(--muted);text-decoration:line-through;}
+
+/* photo pickers */
+.ns-ph{width:100%;height:150px;border-radius:18px;border:2px dashed var(--line);background:var(--bg2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;color:var(--muted);font-weight:800;margin-bottom:10px;overflow:hidden;}
+.ns-ph svg{width:30px;height:30px;} .ns-ph.has{border-style:solid;background:#fff;} .ns-ph img{max-width:100%;max-height:120px;object-fit:contain;}
+.ns-ph.logo{height:110px;} .ns-ph .cmark{transform:scale(1.4);}
+
+/* box size */
+.bx-res{display:flex;flex-direction:column;gap:10px;}
+.bx-card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px;}
+.bx-h{display:flex;gap:12px;align-items:center;} .bx-m{flex:1;min-width:0;} .bx-m b{display:block;font-size:14.5px;line-height:1.25;} .bx-m small{font-size:11px;color:var(--muted);}
+.bx-tags{display:flex;gap:5px;flex-wrap:wrap;margin-top:5px;}
+.bx-dims{margin-top:10px;display:flex;flex-direction:column;gap:6px;}
+.bx-d{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:12px;background:var(--bg2);}
+.bx-n{font-size:11px;font-weight:800;color:var(--muted);min-width:42px;} .bx-d b{font-size:16px;font-weight:900;flex:1;font-family:var(--font-d);} .bx-d b small{font-weight:700;color:var(--muted);font-size:11px;}
+.bx-kg{font-weight:800;font-size:13px;} .bx-pc{font-size:11.5px;font-weight:800;color:var(--brand);background:var(--brandSoft);padding:3px 7px;border-radius:7px;}
+.bx-none{margin-top:8px;font-size:12px;color:var(--muted);}
+.bx-cart{display:grid;grid-template-columns:1fr 1fr;gap:8px;} .bx-c{padding:12px;border-radius:14px;background:var(--card);border:1px solid var(--line);} .bx-c b{display:block;font-size:14px;} .bx-c span{font-size:12px;color:var(--muted);}
+
+/* admin: checklist editor + products */
+.ck-ed{display:flex;flex-direction:column;gap:8px;margin:10px 0;}
+.ck-row{display:flex;align-items:center;gap:8px;} .ck-row .inp{margin:0;flex:1;} .ck-n{width:24px;height:24px;border-radius:50%;background:var(--brandSoft);color:var(--brand);font-weight:900;font-size:12px;display:flex;align-items:center;justify-content:center;flex-shrink:0;}
+.pr-acts{display:flex;gap:8px;margin:6px 0 10px;} .pr-acts .btn{flex:1;margin:0;}
+.pr-rows{display:flex;flex-direction:column;gap:6px;}
+.pr-row .m{min-width:0;} .pr-row .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.pr-tags{display:flex;gap:6px;flex-wrap:wrap;margin-top:3px;} .pr-tags span{font-size:11px;font-weight:700;color:var(--muted);} .pr-tags .w{color:var(--warn);} .pr-tags .n{color:#fff;background:var(--warn);padding:1px 6px;border-radius:6px;}
+.pr-boxes{display:flex;flex-direction:column;gap:8px;margin-bottom:12px;}
+.pr-box{display:grid;grid-template-columns:44px repeat(5,1fr) 34px;gap:4px;align-items:center;} .pr-box .inp{margin:0;padding:9px 5px;font-size:13px;text-align:center;} .pr-bn{font-size:10.5px;font-weight:800;color:var(--muted);}
+.imp-k{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0;} .imp-k div{padding:10px 6px;border-radius:12px;background:var(--bg2);text-align:center;}
+.imp-k b{display:block;font-size:22px;font-weight:900;} .imp-k small{font-size:11px;color:var(--muted);font-weight:700;}
+.imp-k .ok b{color:var(--ok);} .imp-k .warn b{color:var(--warn);} .imp-k .err b{color:var(--err);}
+.imp-list{max-height:38vh;overflow:auto;border:1px solid var(--line);border-radius:12px;margin-bottom:10px;}
+.imp-r{display:flex;gap:8px;padding:8px 10px;font-size:12px;border-top:1px solid var(--line);} .imp-r:first-child{border-top:0;} .imp-r b{white-space:nowrap;font-family:ui-monospace,monospace;font-size:11.5px;}
+.imp-r span{color:var(--muted);} .imp-r.add b{color:var(--ok);} .imp-r.ch b{color:var(--warn);} .imp-r.bad b{color:var(--err);}
+
+/* dispatch */
+.ds-hero{display:grid;grid-template-columns:1.2fr 1fr 1fr auto;gap:8px;align-items:center;padding:14px;border-radius:22px;color:#fff;margin:6px 0 12px;
+  background:linear-gradient(135deg,var(--hero1,var(--brand)),var(--hero2,var(--brand2)));box-shadow:0 12px 30px var(--shadow-tint,rgba(0,0,0,.15));}
+.ds-hero b{display:block;font-size:28px;font-weight:900;line-height:1;font-family:var(--font-d);} .ds-hero small{font-size:11px;opacity:.85;font-weight:700;}
+.ds-hero .ok b{color:#BBF7D0;} .ds-hero .err b{color:#FECACA;}
+.ds-hero .hx-sync{position:static;}
+.ds-row{display:flex;gap:10px;align-items:center;padding:12px;margin-bottom:8px;border-radius:16px;background:var(--card);border:1px solid var(--line);border-left:5px solid var(--line);}
+.ds-row.ok{border-left-color:var(--ok);} .ds-row.err{border-left-color:var(--err);background:color-mix(in srgb,var(--err) 6%,var(--card));}
+.ds-row.hit{animation:hitPulse 1s ease 2;}
+@keyframes hitPulse{50%{box-shadow:0 0 0 4px color-mix(in srgb,var(--brand) 45%,transparent);}}
+.ds-m{flex:1;min-width:0;} .ds-t{display:flex;align-items:center;gap:8px;flex-wrap:wrap;} .ds-t b{font-size:15.5px;}
+.ds-p{font-weight:700;font-size:13.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;} .ds-s{font-size:11.5px;color:var(--muted);margin-top:2px;}
+.ds-c{font-size:11.5px;font-weight:800;margin-top:4px;} .ds-row.ok .ds-c{color:var(--ok);} .ds-row.err .ds-c{color:var(--err);}
+.ds-b{display:flex;flex-direction:column;gap:6px;}
+.ds-b button{width:46px;height:40px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg2);display:flex;align-items:center;justify-content:center;}
+.ds-b svg{width:20px;height:20px;} .ds-yes{color:var(--ok);} .ds-no{color:var(--err);}
+.ds-yes.on{background:var(--ok);border-color:var(--ok);color:#fff;} .ds-no.on{background:var(--err);border-color:var(--err);color:#fff;}
+body[data-role="dispatch"] .hm-acts{margin-top:12px;}
+.sw-card img{-webkit-user-drag:none;user-drag:none;pointer-events:none;}
+.sw-card{-webkit-user-select:none;}
+.pr-row{display:flex;align-items:center;gap:10px;}
+.pr-row .pth{flex:none;} .pr-row .m{flex:1;min-width:0;} .pr-row > svg.chev{width:18px;height:18px;flex:none;color:var(--muted);}
+.cmark.logo img{max-width:88%;max-height:72%;object-fit:contain;}
+.ds-hero{background:var(--grad);}
+/* box step v5.1 */
+.stepper .bx-num{width:78px;height:48px;border:2px solid var(--line);border-radius:14px;text-align:center;font-size:24px;font-weight:900;font-family:var(--font-d);background:var(--card);color:var(--ink);-moz-appearance:textfield;}
+.stepper .bx-num:focus{outline:none;border-color:var(--brand);box-shadow:0 0 0 4px var(--brandSoft);}
+.stepper .bx-num::-webkit-outer-spin-button,.stepper .bx-num::-webkit-inner-spin-button{-webkit-appearance:none;margin:0;}
+.bxl{display:flex;flex-direction:column;gap:6px;margin:12px 0;}
+.bxr{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:16px;background:var(--card);border:1px solid var(--line);}
+.bxr.ph{border-color:color-mix(in srgb,#2563EB 40%,var(--line));} .bxr.full{border-color:color-mix(in srgb,var(--ok) 50%,var(--line));background:color-mix(in srgb,var(--ok) 7%,var(--card));}
+.bxr-th{width:46px;height:46px;border-radius:12px;object-fit:cover;flex:none;}
+.bxr-th.ic{display:flex;align-items:center;justify-content:center;background:var(--bg2);color:var(--muted);} .bxr-th.ic svg{width:22px;height:22px;}
+.bxr.full .bxr-th.ic{background:var(--ok);color:#fff;}
+.bxr-m{flex:1;min-width:0;} .bxr-m b{display:block;font-size:15px;} .bxr-m small{font-size:12px;color:var(--muted);font-weight:700;}
+.bxr-undo{border:0;background:var(--bg2);width:38px;height:38px;border-radius:12px;font-size:18px;font-weight:900;color:var(--muted);}
+.sb{position:relative;height:50px;border-radius:25px;background:color-mix(in srgb,var(--ok) 12%,var(--bg2));overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:pan-y;margin:0 0 4px;}
+.sb.all{background:color-mix(in srgb,var(--brand) 14%,var(--bg2));margin:4px 0 10px;}
+.sb-f{position:absolute;left:0;top:0;bottom:0;width:0;background:color-mix(in srgb,var(--ok) 35%,transparent);border-radius:25px;}
+.sb.drag .sb-f{transition:none;} .sb .sb-f{transition:width .25s;}
+.sb-t{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding-left:46px;font-size:13px;font-weight:800;color:color-mix(in srgb,var(--ok) 70%,var(--ink));pointer-events:none;}
+.sb.all .sb-t{color:var(--brand);}
+.sb-k{position:absolute;left:4px;top:4px;width:42px;height:42px;border-radius:50%;background:var(--ok);color:#fff;display:flex;align-items:center;justify-content:center;font-size:20px;font-weight:900;box-shadow:0 4px 12px rgba(0,0,0,.18);touch-action:none;cursor:grab;transition:transform .25s cubic-bezier(.34,1.4,.5,1);}
+.sb.all .sb-k{background:var(--brand);}
+.sb.drag .sb-k{transition:none;}
+.sb.ok .sb-t{opacity:0;}
+.fb-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0;}
+.fb-t{border:1.5px solid var(--line);background:var(--card);border-radius:18px;padding:12px 8px;display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center;}
+.fb-t:active{transform:scale(.97);border-color:var(--brand);}
+.fb-t b{font-size:16px;} .fb-t small{font-size:11.5px;color:var(--muted);line-height:1.25;}
+.us-del{color:var(--err);margin-left:4px;}
 </style>
 </head>
-<body data-theme="light">
+<body data-theme="light" data-palette="emerald">
 
 <div id="splash">
-  <svg class="sp-mark" viewBox="-20 -20 506 508" aria-hidden="true"><path d="M466 232 H0 V0 H232 A233.5 233.5 0 0 1 232 467 H0 L222 232"/></svg>
+  <div class="sp-logo" aria-hidden="true">
+    <i class="sp-glow"></i><i class="sp-ring r1"></i><i class="sp-ring r2"></i>
+    <svg class="sp-mark" viewBox="-20 -20 506 508"><defs><linearGradient id="spg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="s1"/><stop offset="1" class="s2"/></linearGradient></defs>
+      <path class="p1" d="M466 232 H0 V0 H232 A233.5 233.5 0 0 1 232 467 H0 L222 232"/><path class="p2" d="M466 232 H0 V0 H232 A233.5 233.5 0 0 1 232 467 H0 L222 232"/></svg>
+  </div>
   <div class="sp-word" role="img" aria-label="DERMATOUCH"></div>
   <div class="sp-tag"></div>
   <div class="sp-app">PACKPROOF</div>
@@ -1129,6 +1393,9 @@ body[data-theme="dark"] .cmark.logo{background:#fff!important;}
     <section class="screen nonav" id="scr-dash"></section>
     <section class="screen nonav" id="scr-lookup"></section>
     <section class="screen nonav" id="scr-recon"></section>
+    <section class="screen" id="scr-boxsize"></section>
+    <section class="screen" id="scr-dispatch"></section>
+    <section class="screen nonav" id="scr-products"></section>
   </main>
   <nav id="bnav"><i class="nav-blob"></i>
     <button data-go="home"><svg viewBox="0 0 24 24"></svg><span>Home</span></button>
@@ -1136,6 +1403,7 @@ body[data-theme="dark"] .cmark.logo{background:#fff!important;}
     <button data-go="capture"><svg viewBox="0 0 24 24"></svg><span>Photo</span></button>
     <button data-go="uploads"><svg viewBox="0 0 24 24"></svg><span>Uploads</span><b class="nb hidden" id="nav-badge"></b></button>
     <button data-go="history"><svg viewBox="0 0 24 24"></svg><span>History</span></button>
+    <button data-go="dispatch" class="nhide"><svg viewBox="0 0 24 24"></svg><span>Dispatch</span></button>
   </nav>
 </div>
 
@@ -1332,7 +1600,7 @@ function AUTHORIZE_ONCE() {
  *  "outbox" works from IndexedDB, so screen-off, app-kill, reload or a
  *  dead network can never lose a photo.
  * ===================================================================== */
-var VERSION = '3.4.0';
+var VERSION = '5.0.0';
 var $ = function (id) { return document.getElementById(id); };
 
 function h(tag, attrs) {
@@ -1772,7 +2040,8 @@ function toBlob(canvas, type, q) {
     else { try { var d = canvas.toDataURL(type, q); fetch(d).then(function (r) { return r.blob(); }).then(res, rej); } catch (e) { rej(e); } }
   });
 }
-var MAX_SIDE = 1600, JPEG_Q = 0.82;
+// 1280 px is plenty to read a label / AWB and is ~40% smaller than 1600 px = faster upload.
+var MAX_SIDE = 1280, JPEG_Q = 0.78;
 // stamp = {l1:left-top, r1:right-top, l2:left-bottom, r2:right-bottom}
 function processImage(file, stamp) {
   return decode(file).then(function (bmp) {
@@ -1853,8 +2122,10 @@ function wakeOff() { try { if (wake) { wake.release(); wake = null; } } catch (e
  *  status: draft → queued → uploading → done
  *                         ↘ retry (auto, with backoff) / blocked (storage full) / error
  * ===================================================================== */
+// max 2 uploads at a time per phone: Apps Script allows ~30 requests at once in total,
+// so 10–15 packers uploading together still stay under the limit.
 var Outbox = {
-  max: 3, inflight: {}, paused: false, timer: null,
+  max: 2, inflight: {}, paused: false, timer: null,
   kick: function (delay) {
     clearTimeout(Outbox.timer);
     Outbox.timer = setTimeout(Outbox.pump, delay || 30);
@@ -1882,7 +2153,7 @@ var Outbox = {
         // Pack result: no photo, just the verified SKU counts for the sheet.
         var ptok = (!j.tokenBad && j.token) || (S.sess && S.sess.token);
         if (!ptok) throw new Error('Login chahiye');
-        return gs('submitPack', [ptok, { jobId: j.id, doc: j.doc, lines: j.lines, boxes: j.boxes, photos: j.photos }], 90000)
+        return gs('submitPack', [ptok, { jobId: j.id, doc: j.doc, lines: j.lines, boxes: j.boxes, photos: j.photos, mode: j.mode, checklist: j.checklist, secs: j.secs, fullBoxes: j.fullBoxes || 0 }], 90000)
           .then(function (r) { return { j: j, r: r || { ok: false, error: 'Khali jawab' } }; }, function (e) { return { j: j, r: { ok: false, error: e.message, net: true } }; });
       }
       if (!j || !j.blob) throw new Error('Photo data missing');
@@ -1941,6 +2212,7 @@ var Outbox = {
       filename: r.name || j.filename, url: r.url, fileId: r.id, folderUrl: r.folderUrl || '', targetId: r.targetId, storage: r.target || '',
       courier: j.courier || '', by: j.userName || (me() && me().name), uid: j.userId || (me() && me().id), at: Date.now() });
     if (j.kind === 'doc') { delete S.orderLive[r.doc || j.doc]; scheduleLogDoc(r.doc || j.doc, j.party); }
+    if (j.kind === 'doc' && j.type !== 'summary' && j.group !== 'pack' && j.group !== 'packsum') scheduleDocSummary(r.doc || j.doc, j.party);
     if (j.kind === 'reship' && j.reshipId) scheduleReshipLog(j.reshipId);
     if (j.kind === 'manifest') setTimeout(function () { if (S.screen === 'manifest' && typeof loadMyManifests === 'function') loadMyManifests(); syncCouriers(); }, 800);
     return patchJob(j.id, { status: 'done', blob: null, error: null, doneAt: Date.now(),
@@ -2198,8 +2470,8 @@ function langSwitch() {
 /* =====================================================================
  *  NAVIGATION
  * ===================================================================== */
-var NAV_SCREENS = { home: 'home', pack: 'pack', capture: 'capture', bulk: 'capture', uploads: 'uploads', history: 'history', manifest: 'home', overview: 'home', reship: 'capture' };
-var RESTORABLE = { pack: 1, capture: 1, bulk: 1, manifest: 1, uploads: 1, history: 1, overview: 1, reship: 1 };
+var NAV_SCREENS = { home: 'home', pack: 'pack', capture: 'capture', bulk: 'capture', uploads: 'uploads', history: 'history', manifest: 'home', overview: 'home', reship: 'capture', dispatch: 'dispatch', boxsize: 'home' };
+var RESTORABLE = { pack: 1, capture: 1, bulk: 1, manifest: 1, uploads: 1, history: 1, overview: 1, reship: 1, dispatch: 1 };
 var SCR = {};
 var VT_OK = !!document.startViewTransition && !(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
 if (VT_OK) document.documentElement.classList.add('vt');
@@ -2216,6 +2488,7 @@ function go(name, params, isBack) {
   goNow(name, params, isBack);
 }
 function goNow(name, params, isBack) {
+  if (typeof roleAllows === 'function' && !roleAllows(name)) name = 'home'; // dispatch role: Home + Dispatch only
   var prev = S.screen;
   S.screen = name;
   if (RESTORABLE[name] || name === 'home') { S.ui.screen = name; saveUI(); }
@@ -2228,7 +2501,7 @@ function goNow(name, params, isBack) {
   var nav = $('bnav');
   if (NAV_SCREENS[name] && S.sess) {
     nav.className = 'show';
-    var bs = nav.querySelectorAll('button');
+    var bs = nav.querySelectorAll('button:not(.nhide)');
     for (var k = 0; k < bs.length; k++) {
       var on = bs[k].getAttribute('data-go') === NAV_SCREENS[name];
       if (on && !bs[k].classList.contains('on')) { nav.style.setProperty('--ni', k); playIcon(bs[k].querySelector('svg')); }
@@ -2289,14 +2562,37 @@ function draftsOf(group, doc) {
   return S.jobs.filter(function (j) { return j.status === 'draft' && mineJob(j) && j.group === group && (doc == null || j.doc === doc); });
 }
 /* =====================================================================
- *  THEME
+ *  THEME — light/dark + colour palette (v5: emerald, sunset, midnight, ocean)
  * ===================================================================== */
+var PALETTES = [
+  { id: 'emerald', name: 'Emerald', sub: 'Hara + amber', a: '#14B8A6', b: '#0F766E', c: '#F59E0B', bar: '#0F766E' },
+  { id: 'sunset', name: 'Sunset', sub: 'Coral + plum', a: '#FF9248', b: '#E8590C', c: '#8E2C4E', bar: '#E8590C' },
+  { id: 'midnight', name: 'Midnight Gold', sub: 'Charcoal + gold', a: '#4B5563', b: '#1F2937', c: '#D4A017', bar: '#1F2937' },
+  { id: 'ocean', name: 'Ocean', sub: 'Teal + mint', a: '#22D3EE', b: '#0E7490', c: '#10B981', bar: '#0E7490' }
+];
+function curPalette() { var p = ls.get('pp5_palette', 'emerald'); return PALETTES.some(function (x) { return x.id === p; }) ? p : 'emerald'; }
+function paletteInfo(id) { return PALETTES.filter(function (x) { return x.id === id; })[0] || PALETTES[0]; }
 function applyTheme(t) {
   document.body.setAttribute('data-theme', t);
+  document.body.setAttribute('data-palette', curPalette());
   ls.set('pp3_theme', t);
-  try { document.querySelector('meta[name=theme-color]').setAttribute('content', t === 'dark' ? '#0B0B17' : '#5B4BF5'); } catch (e) {}
+  try { document.querySelector('meta[name=theme-color]').setAttribute('content', t === 'dark' ? '#0B1110' : paletteInfo(curPalette()).bar); } catch (e) {}
 }
+function applyPalette(id) { ls.set('pp5_palette', id); applyTheme(document.body.getAttribute('data-theme') || 'light'); }
 function toggleTheme() { applyTheme(document.body.getAttribute('data-theme') === 'dark' ? 'light' : 'dark'); }
+function palettePicker() {
+  var w = h('div', { class: 'pal' });
+  function draw() {
+    clear(w);
+    PALETTES.forEach(function (p) {
+      w.appendChild(h('button', { class: curPalette() === p.id ? 'on' : '', onclick: function () { vib(8); applyPalette(p.id); draw(); } },
+        h('div', { class: 'sw2', style: { background: 'linear-gradient(135deg,' + p.a + ',' + p.b + ')' } }, h('i', { style: { background: p.c } })),
+        h('b', null, p.name), h('small', null, p.sub)));
+    });
+  }
+  draw();
+  return w;
+}
 /* =====================================================================
  *  LOGIN / SESSION
  *  Privacy: the login screen never lists other people. You type your own
@@ -2366,8 +2662,9 @@ function afterLogin() {
   Outbox.kick(200);
   loadOrderIndex();
   syncCouriers();
+  syncCatalog();
   if (online()) gs('whoami', [S.sess.token], 20000).then(function (r) {
-    if (r && r.ok) { S.sess.user = r.user; ls.set('pp3_sess', S.sess); ls.set('pp3_last', r.user); if (r.settings) { S.settings = Object.assign(S.settings, r.settings); ls.set('pp3_settings', S.settings); } if (S.screen === 'home') renderHome(); }
+    if (r && r.ok) { S.sess.user = r.user; ls.set('pp3_sess', S.sess); ls.set('pp3_last', r.user); if (r.settings) { S.settings = Object.assign(S.settings, r.settings); ls.set('pp3_settings', S.settings); } syncCatalog(); applyRoleUI(); if (S.screen === 'home') renderHome(); }
     else if (r && r.code === 'AUTH') onAuthLost(r.error);
   }, function () {});
 }
@@ -2579,6 +2876,8 @@ var DAILY_GOAL = 40;
 function renderHome() {
   var u = me(); if (!u) return;
   var b = clear($('home-body'));
+  applyRoleUI();
+  if (u.role === 'dispatch') { renderDispatchHome(b, u); return; }
   // ---- Hero: live packing overview from the order sheet ----
   var ring = progressRing();
   b.appendChild(h('div', { class: 'hx' },
@@ -2604,6 +2903,7 @@ function renderHome() {
   b.appendChild(h('div', { class: 'hm-go pop' },
     h('div', { class: 'quick' }, h('span', { class: 'pfx' }, S.settings.docPrefix), q, h('button', { class: 'qbtn', 'aria-label': 'Kholo', onclick: qgo }, icon('chev'))),
     h('button', { class: 'hm-scan', onclick: function () { go('pack'); setTimeout(packScan, 350); } }, icon('qr'), h('span', null, 'Scan'))));
+  b.appendChild(trainingCard(true));
   b.appendChild(h('div', { id: 'storage-banner' }));
   b.appendChild(h('div', { id: 'home-sync' }));
   b.appendChild(h('div', { id: 'hm-disp' }));
@@ -2618,7 +2918,11 @@ function renderHome() {
     hmAct('truck', 'Courier Manifest', 'Pickup proof', 'c1', function () { go('manifest'); }),
     hmAct('refresh', 'Reship', 'Dobara bhejo', 'c2', function () { go('reship'); }),
     hmAct('chart', 'Overview', 'Pending / complete', 'c3', function () { go('overview'); }),
-    hmAct('cloud', 'Uploads', 'Photo status', 'c4', function () { go('uploads'); })));
+    hmAct('cloud', 'Uploads', 'Photo status', 'c4', function () { go('uploads'); }),
+    hmAct('box', 'Box size', 'Case / dimension', 'c5', function () { go('boxsize'); }),
+    isAdmin() ? hmAct('truck', 'Dispatch check', 'Packed, gaya nahi', 'c6', function () { go('dispatch'); }) : hmAct('plus', 'Naya product', 'SKU + EAN + photo', 'c6', function () { newSkuSheet(); }),
+    isAdmin() ? hmAct('plus', 'Naya SKU / Products', 'Photo · naam · case qty', 'c1', function () { go('products'); }) : null,
+    isAdmin() ? hmAct('users', 'Packers', 'Add / hatao', 'c2', function () { go('users'); }) : null));
   drawHomeOverview();
   renderHomeSync(); renderStorageBanner(); updateNet();
 }
@@ -3589,18 +3893,19 @@ function renderManifest() {
     h('button', { class: cur !== todayISO() && cur !== yIso ? 'on' : '', onclick: function () { try { di.showPicker(); } catch (e) { di.classList.remove('hidden'); di.focus(); di.click(); } } },
       icon('clock'), cur !== todayISO() && cur !== yIso ? prettyDate(cur) : 'Date chuno'), di));
   b.appendChild(h('div', { class: 'sec' }, 'Courier chuno → photo',
-    isAdmin() ? h('button', { onclick: function () { S.mEdit = !S.mEdit; vib(10); renderManifest(); } }, S.mEdit ? '✓ Ho gaya' : '✎ Edit') : null));
+    isAdmin() ? h('button', { onclick: function () { S.mEdit = !S.mEdit; vib(10); renderManifest(); } }, S.mEdit ? '✓ Ho gaya' : '✎ Edit / Logo') : null));
+  if (S.mEdit) b.appendChild(h('div', { class: 'hint' }, 'Courier par tap = logo badlo · × = hatao'));
   var grid = h('div', { class: 'cgrid stagger' + (S.mEdit ? ' editing' : '') });
   S.couriers.forEach(function (c) {
     var cnt = (S.courierToday[c] || 0);
-    var tile = h('button', { class: 'ctile', onclick: function () { if (S.mEdit) return; manifestCamera(c); } },
+    var tile = h('button', { class: 'ctile', onclick: function () { if (S.mEdit) { addCourierSheet(c); return; } manifestCamera(c); } },
       courierMark(c),
       h('span', { class: 'cn' }, c),
       cnt && cur === todayISO() ? h('span', { class: 'cc2' }, cnt) : null,
       S.mEdit ? h('span', { class: 'cx', onclick: function (e) { e.stopPropagation(); removeCourier(c); } }, '×') : null);
     grid.appendChild(tile);
   });
-  grid.appendChild(h('button', { class: 'ctile add', onclick: addCourierSheet }, h('span', { class: 'cbadge' }, icon('plus')), h('span', { class: 'cn' }, 'Naya Courier')));
+  grid.appendChild(h('button', { class: 'ctile add', onclick: function () { addCourierSheet(); } }, h('span', { class: 'cbadge' }, icon('plus')), h('span', { class: 'cn' }, 'Naya Courier')));
   b.appendChild(grid);
   if (!S.couriers.length) b.appendChild(h('div', { class: 'empty' }, 'Koi courier nahi — "Naya Courier" se add karo'));
   b.appendChild(h('div', { class: 'sec' }, (cur === todayISO() ? 'Aaj' : prettyDate(cur)) + ' ke mere manifest', h('button', { onclick: loadMyManifests }, '↻')));
@@ -3641,21 +3946,41 @@ function drawMyManifests() {
   });
   w.appendChild(l);
 }
-function addCourierSheet() {
+// Naya courier: naam + logo (PNG / JPG / WEBP). Admin can also change the
+// logo of an existing courier (TRV, Porter, Manual…) from here.
+function addCourierSheet(existing) {
+  var logo = '';
   openSheet(function (sh) {
-    var inp = h('input', { class: 'inp', placeholder: 'jaise Ekart, India Post' });
+    var inp = h('input', { class: 'inp', placeholder: 'jaise Ekart, India Post', value: existing || '' });
+    if (existing) inp.readOnly = true;
+    var pv = h('button', { class: 'ns-ph logo', onclick: function () { fi.click(); } }, existing ? courierMark(existing) : icon('image'), h('span', null, 'Logo (PNG) chuno'));
+    var fi = h('input', { type: 'file', accept: 'image/png,image/jpeg,image/webp', style: { display: 'none' } });
+    fi.addEventListener('change', function () {
+      var f = fi.files && fi.files[0]; if (!f) return;
+      smallImage(f, 200, 0.9, 'image/png').then(function (d) { logo = d; clear(pv); pv.appendChild(h('img', { src: d })); pv.classList.add('has'); }, function (e) { toast(e.message, true); });
+    });
     sh.appendChild(h('div', { class: 'sheet-ic' }, icon('truck')));
-    sh.appendChild(h('h2', null, 'Naya Courier'));
-    sh.appendChild(h('div', { class: 'sh-sub' }, 'Ye courier sab phones par dikhega.'));
-    sh.appendChild(inp);
+    sh.appendChild(h('h2', null, existing ? existing + ' ka logo' : 'Naya Courier'));
+    sh.appendChild(h('div', { class: 'sh-sub' }, existing ? 'Naya logo sab phones par dikhega.' : 'Naam likho aur logo lagao — sab phones par dikhega.'));
+    add(sh, [inp, pv, fi]);
     sh.appendChild(h('button', { class: 'btn btn-p', onclick: function () {
       var n = inp.value.trim(); if (!n) { toast('Naam likho', true); return; }
+      if (existing) {
+        if (!logo) { toast('Logo chuno', true); return; }
+        closeSheet(); busy('Logo save ho raha hai…');
+        api('setCourierLogo', n, logo).then(function (r) { unbusy(); if (!r.ok) { toast(r.error, true); return; } toast('✅ Logo lag gaya'); S.settings.catVer = r.ver; syncCatalog(true).then(renderManifest); });
+        return;
+      }
       if (S.couriers.some(function (c) { return c.toLowerCase() === n.toLowerCase(); })) { toast('Ye courier pehle se hai', true); return; }
       S.couriers.push(n); ls.set('pp3_couriers', S.couriers);
+      if (logo) { CAT.logos[n.toUpperCase()] = logo; ls.set('pp5_cat', CAT); }
       closeSheet(); renderManifest(); toast('✅ ' + n + ' add ho gaya');
-      api('addCourier', n).then(function (r) { if (r.ok) { S.couriers = r.couriers; ls.set('pp3_couriers', S.couriers); renderManifest(); } else toast(r.error, true); });
-    } }, icon('plus'), 'Add karo'));
-    setTimeout(function () { inp.focus(); }, 350);
+      api('addCourier', n, logo).then(function (r) { if (r.ok) { S.couriers = r.couriers; ls.set('pp3_couriers', S.couriers); renderManifest(); syncCatalog(true); } else toast(r.error, true); });
+    } }, icon('plus'), existing ? 'Logo save karo' : 'Add karo'));
+    if (existing && courierLogoCustom(existing)) sh.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: function () {
+      closeSheet(); api('setCourierLogo', existing, '').then(function (r) { if (!r.ok) { toast(r.error, true); return; } S.settings.catVer = r.ver; syncCatalog(true).then(renderManifest); });
+    } }, icon('trash'), 'Logo hatao'));
+    if (!existing) setTimeout(function () { inp.focus(); }, 350);
   });
 }
 function removeCourier(c) {
@@ -4405,7 +4730,8 @@ SCR.profile = {
       h('div', { class: 'av-edit' }, h('div', { class: 'av-ring big' }, avatar(u, 104)),
         h('button', { class: 'av-cam', onclick: function () { avatarSheet(); } }, icon('camera'))),
       h('div', { style: { fontSize: '21px', fontWeight: 800, marginTop: '10px' } }, u.name),
-      h('span', { class: 'badge ' + (u.role === 'admin' ? 'b-warn' : 'b-brand'), style: { marginTop: '6px' } }, u.role === 'admin' ? 'ADMIN' : 'PACKER')));
+      h('span', { class: 'badge ' + (u.role === 'admin' ? 'b-warn' : 'b-brand'), style: { marginTop: '6px' } }, roleLabel(u.role))));
+    b.appendChild(trainingCard());
     b.appendChild(h('div', { class: 'card' }, h('div', { class: 'sw', style: { borderBottom: 0, padding: 0 } }, icon('globe', 'ico'), h('span', null, 'Language / भाषा'), langSwitch())));
     var nOn = notifSupported() && Notification.permission === 'granted';
     b.appendChild(h('div', { class: 'card' }, h('div', { class: 'sw', style: { borderBottom: 0, padding: 0 } }, icon('bell', 'ico'), h('span', null, 'Phone notifications'),
@@ -4413,9 +4739,17 @@ SCR.profile = {
     var dark = document.body.getAttribute('data-theme') === 'dark';
     var tg = h('button', { class: 'tog' + (dark ? ' on' : ''), onclick: function () { toggleTheme(); tg.classList.toggle('on'); } });
     b.appendChild(h('div', { class: 'card' }, h('div', { class: 'sw', style: { borderBottom: 0, padding: 0 } }, icon('moon', 'ico'), h('span', null, 'Dark mode'), tg)));
+    b.appendChild(h('div', { class: 'card' }, h('h3', null, 'Colour theme'), palettePicker()));
+    if (u.role !== 'dispatch') {
+      var swOn = swipeOn();
+      var st = h('button', { class: 'tog' + (swOn ? ' on' : ''), onclick: function () { swOn = !swOn; ls.set('pp5_swipe', swOn); st.classList.toggle('on', swOn); vib(10); toast(swOn ? '🃏 Swipe mode ON — packing me product cards aayenge' : 'Swipe mode OFF — list wala packing'); } });
+      b.appendChild(h('div', { class: 'card' }, h('div', { class: 'sw', style: { borderBottom: 0, padding: 0 } }, h('span', { class: 'ico', style: { fontSize: '20px', flex: 'none' } }, '🃏'),
+        h('span', { style: { flex: 1, textAlign: 'left' } }, 'Swipe mode', h('small', { class: 'sw-sub' }, 'Product card right swipe = box me daala')), st)));
+    }
     var m = h('div', { class: 'menu' });
     function item(ic, col, t, s, fn) { m.appendChild(h('button', { onclick: fn }, h('div', { class: 'mi', style: { background: col + '22', color: col } }, icon(ic)), h('div', { class: 'mt' }, h('b', null, t), s ? h('small', null, s) : null), icon('chev', 'chev'))); }
     if (isAdmin()) item('settings', '#E07A5F', 'Admin Panel', 'Users, storage, sheet, reports', function () { go('admin'); });
+    item('box', '#0E7490', 'Box size dhoondho', 'SKU likho → case size, dimension, weight', function () { go('boxsize'); });
     item('key', '#1FA38A', 'Apna PIN badlo', null, changePinSheet);
     item('logout', '#D64545', 'Logout', isAdmin() ? null : 'Dobara aane ke liye personal link chahiye', function () {
       confirmBox('Logout karein?', isAdmin() ? 'Admin login se wapas aa sakte ho.' : 'Is phone par dobara kholne ke liye Admin se apna personal link lena padega.', 'Logout', true).then(function (y) { if (y) logout(false, true); });
@@ -4509,7 +4843,12 @@ SCR.admin = {
     menu('Setup', [
       ['users', '#3D5A80', 'Users', 'Packers add / edit, PIN reset, male/female avatar', function () { go('users'); }],
       ['drive', '#1FA38A', 'Storage (Google Drive)', 'Drive bhar gayi? Naya folder / dusra account jodo', function () { go('storage'); }],
-      ['sheet', '#2E7D32', 'Order Sheet & App Settings', 'Sheet, DOC-PI- prefix, Reship folder, gallery rule', function () { go('sheetcfg'); }]
+      ['sheet', '#2E7D32', 'Order Sheet & App Settings', 'Sheet, DOC-PI- prefix, Reship folder, gallery rule', function () { go('sheetcfg'); }],
+      ['boxes', '#0F766E', 'Products (Master data)', 'SKU, naam, case size, dimension, EAN, photo · Excel import', function () { go('products'); }],
+      ['listcheck', '#D97706', 'Training video (+ optional checklist)', 'Naye logon ka video link · checklist abhi OFF hai', packSettingsSheet]
+    ]);
+    menu('Dispatch', [
+      ['truck', '#7C3AED', 'Dispatch check', 'Packed hai par dispatch nahi hua — floor par check', function () { go('dispatch'); }]
     ]);
     menu('Reports', [
       ['chart', '#1FA38A', 'Overview', 'Total / complete / pending orders, qty, SKUs', function () { go('overview'); }],
@@ -4581,8 +4920,9 @@ function drawUsers(list) {
   list.forEach(function (u) {
     wrap.appendChild(h('div', { class: 'list-row', style: { opacity: u.active ? 1 : .55 } },
       h('button', { class: 'urow', onclick: function () { userSheet(u); } }, avatar(u, 46), h('div', { class: 'm' }, h('div', { class: 't' }, u.name + (me() && u.id === me().id ? ' (aap)' : '')),
-        h('div', { class: 's' }, (u.role === 'admin' ? 'ADMIN' : 'PACKER') + ' · ' + (u.gender === 'f' ? 'Female' : 'Male') + (u.active ? '' : ' · Disabled')))),
-      u.active ? h('button', { class: 'linkbtn', onclick: function () { shareLinkSheet(u); } }, icon('link'), 'Link') : null));
+        h('div', { class: 's' }, roleLabel(u.role) + ' · ' + (u.gender === 'f' ? 'Female' : 'Male') + (u.active ? '' : ' · Disabled')))),
+      u.active ? h('button', { class: 'linkbtn', onclick: function () { shareLinkSheet(u); } }, icon('link'), 'Link') : null,
+      me() && u.id !== me().id ? h('button', { class: 'ib us-del', 'aria-label': u.name + ' ko hatao', onclick: function () { removeUserConfirm(u); } }, icon('trash')) : null));
   });
   b.appendChild(wrap);
 }
@@ -4615,9 +4955,13 @@ function userSheet(u, draft, pinDraft) {
       } }));
     });
     var role = h('div', { class: 'seg' });
-    var rp = h('button', { class: d.role !== 'admin' ? 'on' : '', onclick: function () { d.role = 'packer'; rp.className = 'on'; ra.className = ''; } }, 'Packer');
-    var ra = h('button', { class: d.role === 'admin' ? 'on' : '', onclick: function () { d.role = 'admin'; ra.className = 'on'; rp.className = ''; } }, 'Admin');
-    role.appendChild(rp); role.appendChild(ra);
+    [['packer', 'Packer'], ['dispatch', 'Dispatch'], ['admin', 'Admin']].forEach(function (x) {
+      role.appendChild(h('button', { class: (d.role || 'packer') === x[0] ? 'on' : '', onclick: function () {
+        d.role = x[0]; Array.prototype.forEach.call(role.children, function (c) { c.className = ''; }); this.className = 'on';
+        if (roleHint) roleHint.textContent = ROLE_HINT[d.role];
+      } }, x[1]));
+    });
+    var roleHint = h('div', { class: 'hint' }, ROLE_HINT[d.role || 'packer']);
     var pin = h('input', { class: 'inp', type: 'tel', inputmode: 'numeric', maxlength: '4', placeholder: isNew ? '4 digit PIN' : 'Naya PIN (reset ke liye, warna khali)', style: { textAlign: 'center', letterSpacing: '6px', fontSize: '18px' } });
     if (pinDraft) pin.value = pinDraft;
     var act = h('button', { class: 'tog' + (d.active ? ' on' : ''), onclick: function () { d.active = !d.active; act.classList.toggle('on', d.active); } });
@@ -4626,7 +4970,7 @@ function userSheet(u, draft, pinDraft) {
     sh.appendChild(h('label', { class: 'lb' }, 'Naam')); sh.appendChild(name);
     sh.appendChild(h('label', { class: 'lb' }, 'Gender')); sh.appendChild(h('div', { class: 'gender' }, gm, gf));
     sh.appendChild(h('label', { class: 'lb' }, 'Avatar color')); sh.appendChild(sw);
-    sh.appendChild(h('label', { class: 'lb' }, 'Role')); sh.appendChild(role);
+    sh.appendChild(h('label', { class: 'lb' }, 'Role')); sh.appendChild(role); sh.appendChild(roleHint);
     sh.appendChild(h('label', { class: 'lb' }, d.role === 'admin' ? 'Admin PIN' : 'PIN (optional — packer link se aate hain)')); sh.appendChild(pin);
     if (!isNew) sh.appendChild(h('div', { class: 'sw' }, h('span', null, 'Active (login kar sakta hai)'), act));
     sh.appendChild(h('div', { style: { height: '12px' } }));
@@ -4649,6 +4993,18 @@ function userSheet(u, draft, pinDraft) {
         api('adminDeleteUser', u.id).then(function (r) { if (!r.ok) { toast(r.error, true); return; } toast('Deleted'); drawUsers(r.users); });
       });
     } }, icon('trash'), 'Delete user'));
+  });
+}
+
+var ROLE_HINT = { packer: 'Packing, photo, manifest, reship', dispatch: 'Sirf Home + Dispatch check: packed par dispatch baaki DOC floor par check karega', admin: 'Sab kuch + settings' };
+function roleLabel(r) { return r === 'admin' ? 'ADMIN' : r === 'dispatch' ? 'DISPATCH' : 'PACKER'; }
+
+// Admin: remove any packer in one tap (their phone is logged out at once; photos stay in Drive).
+function removeUserConfirm(u) {
+  confirmBox(u.name + ' ko hatayein?', 'Is user ka login turant band ho jayega. Unki uploaded photos aur sheet records safe rahenge. Sirf rok na ho to "Active" off bhi kar sakte ho.', 'Haan, hatao', true).then(function (y) {
+    if (!y) return;
+    busy('Hata rahe hain…');
+    api('adminDeleteUser', u.id).then(function (r) { unbusy(); if (!r.ok) { toast(r.error, true); return; } toast('✅ ' + u.name + ' hata diya'); drawUsers(r.users); });
   });
 }
 /* =====================================================================
@@ -4791,6 +5147,11 @@ SCR.sheetcfg = {
       var rss = h('input', { class: 'inp', value: s.reshipSheetId ? 'https://docs.google.com/spreadsheets/d/' + s.reshipSheetId + '/edit' : '', placeholder: 'Khali = app khud "PackProof Reship Log" banayega' });
       var gal = !!s.allowGallery;
       var galT = h('button', { class: 'tog' + (gal ? ' on' : ''), onclick: function () { gal = !gal; galT.classList.toggle('on', gal); } });
+      var dtab = h('input', { class: 'inp', value: s.dataTab || '', placeholder: 'DATA (DOC No. · SKU · Qty)' });
+      var ptab = h('input', { class: 'inp', value: s.piTab || '', placeholder: 'PI (PACKING · DISPATCH)' });
+      var ktab = h('input', { class: 'inp', value: s.packingTab || '', placeholder: 'PACKING (DATE · DOC NO)' });
+      var wpi = !!s.writePI;
+      var wpiT = h('button', { class: 'tog' + (wpi ? ' on' : ''), onclick: function () { wpi = !wpi; wpiT.classList.toggle('on', wpi); } });
       var sample = h('input', { class: 'inp', inputmode: 'numeric', placeholder: 'Test ke liye doc number (jaise 7468)' });
       var out = h('div');
       b.appendChild(h('div', { class: 'card' },
@@ -4803,6 +5164,13 @@ SCR.sheetcfg = {
         h('label', { class: 'lb' }, 'Sheet link'), sl,
         h('label', { class: 'lb' }, 'Order tab naam (optional)'), ot,
         h('label', { class: 'lb' }, 'Status tab naam (optional — Total Box, Dispatch)'), stt));
+      b.appendChild(h('div', { class: 'card' }, h('h3', null, '📦 Packing tabs (doosri sheet connect karne ke liye)'),
+        h('div', { class: 'hint', style: { margin: '0 0 10px' } }, 'Nayi Google Sheet ka link upar daalo, aur yahan uske tab ke naam. Khali chhodo to DATA / PI / PACKING maana jayega. Sheet ko ' + (r.me || 'script wale account') + ' ke saath Editor share karna zaroori hai.'),
+        h('label', { class: 'lb' }, 'Order lines tab'), dtab,
+        h('label', { class: 'lb' }, 'PI tab (packing status + dispatch)'), ptab,
+        h('label', { class: 'lb' }, 'PACKING tab (app yahan DOC likhta hai)'), ktab,
+        h('div', { class: 'sw', style: { borderBottom: 0 } }, h('span', null, 'PI tab me bhi "Done" likho'), wpiT),
+        h('div', { class: 'hint', style: { margin: 0 } }, 'Band = sirf PACKING tab me likhega (PI apni script se bharta hai).')));
       b.appendChild(h('div', { class: 'card' }, h('h3', null, '🔁 Reship'),
         h('div', { class: 'hint', style: { margin: '0 0 10px' } }, 'Reship ki photos is alag folder me jayengi (andar Doc → Date folder). Record alag Google Sheet me.'),
         h('label', { class: 'lb' }, 'Reship Drive folder'), rsf,
@@ -4812,9 +5180,13 @@ SCR.sheetcfg = {
         h('div', { class: 'hint', style: { margin: 0 } }, 'Band rakhna best hai: proof hamesha live camera se hoga aur photo phone ki Gallery me save nahi hogi.')));
       b.appendChild(h('button', { class: 'btn btn-p', onclick: function () {
         busy('Save…');
-        api('adminSaveSettings', { docPrefix: px.value, orderSheet: sl.value, orderTab: ot.value, statusTab: stt.value, allowGallery: gal, reshipFolder: rsf.value.trim(), reshipSheet: rss.value.trim() }).then(function (x) {
+        api('adminSaveSettings', { docPrefix: px.value, orderSheet: sl.value, orderTab: ot.value, statusTab: stt.value, allowGallery: gal, reshipFolder: rsf.value.trim(), reshipSheet: rss.value.trim(),
+          dataTab: dtab.value, piTab: ptab.value, packingTab: ktab.value, writePI: wpi }).then(function (x) {
           unbusy();
           if (!x.ok) { toast(x.error, true); return; }
+          var sheetChanged = (x.settings.orderSheetId || '') !== (s.orderSheetId || '') || ['dataTab', 'piTab', 'packingTab'].some(function (k) { return (x.settings[k] || '') !== (s[k] || ''); });
+          s = x.settings;
+          if (sheetChanged) { S.pidx = null; ls.set('pp4_pidx', null); S.packDone = {}; ls.set('pp4_packdone', {}); S.disp = null; ls.set('pp5_disp', null); syncPackIndex(true); toast('✅ Nayi sheet connect ho gayi — list reload ho rahi hai'); }
           S.settings.docPrefix = x.settings.docPrefix; S.settings.allowGallery = !!x.settings.allowGallery; ls.set('pp3_settings', S.settings);
           S.orderLive = {}; toast('Saved ✓'); loadOrderIndex();
         });
@@ -4829,6 +5201,12 @@ SCR.sheetcfg = {
             out.appendChild(h('div', { class: 'banner ' + (m.data ? 'info' : 'err') }, h('div', null,
               h('b', null, x.name), h('div', null, 'Order tab: ' + (m.data ? m.data.name : '❌ nahi mila')), h('div', null, 'Status tab: ' + (m.status ? m.status.name : '— (optional)')),
               h('div', { style: { fontSize: '12px', marginTop: '4px' } }, 'Tabs: ' + x.tabs.join(', ')))));
+            var pk2 = x.pack || {};
+            out.appendChild(h('div', { class: 'banner ' + (pk2.data && !(pk2.missing || []).length && !pk2.error ? 'info' : 'err') }, h('div', null,
+              h('b', null, 'Packing'),
+              h('div', null, 'Order lines: ' + (pk2.data || '❌ nahi mila') + ((pk2.missing || []).length ? ' — column nahi mila: ' + pk2.missing.join(', ') : '')),
+              h('div', null, 'PI: ' + (pk2.pi || '— nahi mila (optional)') + ' · PACKING: ' + (pk2.packing || '— nahi mila')),
+              pk2.error ? h('div', null, '❌ ' + pk2.error) : pk2.pendingDocs != null ? h('div', null, '✓ ' + pk2.pendingDocs + ' DOC pending · ' + fmtQty(pk2.pendingQty) + ' pcs · ' + pk2.wait + ' dispatch baaki') : null)));
             if (x.sample) {
               var w = h('div'); out.appendChild(w);
               drawOrder(w, x.sample.doc, Object.assign({ uploaded: { count: 0, boxes: [] } }, x.sample), false);
@@ -5076,23 +5454,80 @@ function migrateOld() {
   });
 }
 /* =====================================================================
- *  PRODUCT MASTER  (src/data/products.json, embedded at build time)
- *  sku · name · case size · ean   — image: assets/products/<SKU>.webp
- *  Extra / corrected EANs can also come from Admin settings (S.settings.eans).
+ *  PRODUCT MASTER
+ *  Built-in: src/data/products.json (embedded at build time)
+ *     {products:[{sku,name,case,cases,ean,boxes:[{l,b,h,kg,case}],img}], cartons:[..]}
+ *  On top: the admin's catalog from the server (Admin > Products, Excel
+ *  import, new SKUs added by packers). Stored on the phone ('pp5_cat'),
+ *  downloaded again only when its version changes.
  * ===================================================================== */
-var PRODUCTS = (function () {
-  var list = [{"sku":"DTBB_CRM_PIG_19G","name":"DERMATOUCH Bye Bye Pigmentation Cream 19g","case":144,"ean":""},{"sku":"DTBB_CRM_PIG_20G","name":"DERMATOUCH Bye Bye Pigmentation Cream 20g","case":132,"ean":""},{"sku":"DTBB_FCW_PIG_150G","name":"DERMATOUCH Bye Bye Pigmentation Face Wash 150g","case":36,"ean":""},{"sku":"DTBB_FCW_PIG_30G","name":"DERMATOUCH Bye Bye Pigmentation Face Wash 30g","case":50,"ean":""},{"sku":"DTBB_FCW_PIG_70G","name":"DERMATOUCH Bye Bye Pigmentation Face Wash 70g","case":72,"ean":""},{"sku":"DTDG_FCW_BEST_150G","name":"DERMATOUCH Bright & Even Skin Tone Face Wash 150g","case":36,"ean":""},{"sku":"DTDG_FCW_BEST_30G","name":"DERMATOUCH Bright & Even Skin Tone Face Wash 30g","case":50,"ean":""},{"sku":"DTDG_FCW_BEST_70G","name":"DERMATOUCH Bright & Even Skin Tone Face Wash 70g","case":72,"ean":""},{"sku":"DTFW_CRM_KJC_15G","name":"DERMATOUCH Kojic Acid 2% Cream 15g","case":108,"ean":""},{"sku":"DTFW_CRM_KJC_30G","name":"DERMATOUCH Kojic Acid 2% Cream 30g","case":108,"ean":""},{"sku":"DTFW_GEL_SNIC_30G","name":"DERMATOUCH Salicylic Acid 2% Niacinamide 6% Gel 30g","case":128,"ean":""},{"sku":"DTFW_GEL_SNIC_70G","name":"DERMATOUCH Salicylic Acid 2% Niacinamide 6% Gel 70g","case":72,"ean":""},{"sku":"DT_BDL_AHBH_100ML","name":"DERMATOUCH AHA 10% BHA 1% Body Lotion 100ml","case":48,"ean":""},{"sku":"DT_BDL_AHBH_200ML","name":"DERMATOUCH AHA 10% BHA 1% Body Lotion 200ml","case":24,"ean":""},{"sku":"DT_BDL_NCTS_200ML","name":"DERMATOUCH Niacinamide 4% SPA 50 PA++++ Sunscreen Body Lotion","case":35,"ean":""},{"sku":"DT_CLS_BEST_100ML","name":"DERMATOUCH Bright & Even Skin Tone Cleanser 100ml","case":48,"ean":""},{"sku":"DT_CLS_BEST_250ML","name":"DERMATOUCH Bright & Even Skin Tone Gentle Cleanser - 250ml","case":35,"ean":""},{"sku":"DT_CLS_BEST_50ML","name":"DERMATOUCH Bright & Even Skin Tone Cleanser 50ml","case":96,"ean":""},{"sku":"DT_FCW_SLC_100ML","name":"DERMATOUCH Salicylic Acid 2% Face Wash - 100ml","case":54,"ean":""},{"sku":"DT_FCW_SLC_250ML","name":"DERMATOUCH Salicylic Acid 2% Facewash 250ml","case":36,"ean":""},{"sku":"DT_FCW_SLC_50ML","name":"DERMATOUCH Salicylic Acid 2% Facewash - 50ml","case":96,"ean":""},{"sku":"DT_GTFW_OS_100G","name":"Dermatouch Oily Skin Gentle Face Wash - 100g","case":48,"ean":""},{"sku":"DT_GTFW_OS_50G","name":"Dermatouch Oily Skin Gentle Face Wash - 50g","case":96,"ean":""},{"sku":"DT_LBM_KJCR_DRK_5G","name":"DERMATOUCH Kojic Acid Ceramide SPF 50 PA+++ Tinted Lip Balm (Dark) 5g","case":96,"ean":""},{"sku":"DT_LBM_KJCR_LGT_5G","name":"DERMATOUCH Kojic Acid Ceramide SPF 50 PA+++ Tinted Lip Balm (Light) 5g","case":96,"ean":""},{"sku":"DT_LBM_KJCR_NAT_5G","name":"DERMATOUCH Kojic Acid Ceramide SPF 50 PA+++ Natural Lip Balm 5g","case":96,"ean":""},{"sku":"DT_MST_CRBR_100G","name":"DERMATOUCH Ceramide Barrier Repair Moisturizer 100g","case":54,"ean":""},{"sku":"DT_MST_CRBR_15G","name":"DERMATOUCH Ceramide Barrier Repair Moisturizer 15g","case":300,"ean":""},{"sku":"DT_MST_CRBR_30G","name":"DERMATOUCH Ceramide Barrier Repair Moisturizer 30g","case":96,"ean":""},{"sku":"DT_MST_CRBR_50G","name":"DERMATOUCH Ceramide Barrier Repair Moisturizer 50g","case":72,"ean":""},{"sku":"DT_MST_OLFR_15G","name":"DERMATOUCH Oil-Free Moisturizer - 15 gm","case":300,"ean":""},{"sku":"DT_MST_OLFR_30G","name":"DERMATOUCH Oil-Free Moisturizer 30g","case":96,"ean":""},{"sku":"DT_MST_OLFR_50G","name":"DERMATOUCH Oil-Free Moisturizer - 50 gm","case":112,"ean":""},{"sku":"DT_PMPT_SLC","name":"Dermatouch Salicylic Acid 0.5% Pimple Patch","case":200,"ean":""},{"sku":"DT_SOAP_KJC_75G","name":"DERMATOUCH Kojic Acid Soap 75g","case":120,"ean":""},{"sku":"DT_SRM_KJC_10ML","name":"DERMATOUCH Kojic Acid 2% Serum 10ml","case":48,"ean":""},{"sku":"DT_SRM_KJC_20ML","name":"DERMATOUCH Kojic Acid 2% Serum 20ml","case":0,"ean":""},{"sku":"DT_SRM_KJC_30ML","name":"DERMATOUCH Kojic Acid 2% Serum 30ml","case":72,"ean":""},{"sku":"DT_SUN_BEST_25G","name":"DERMATOUCH Bright & Even Skin Tone SPF 50 PA++++ Sunscreen 25g","case":120,"ean":""},{"sku":"DT_SUN_BEST_50G","name":"DERMATOUCH Bright & Even Skin Tone SPF 50 PA++++ Sunscreen 50g","case":72,"ean":""},{"sku":"DT_SUN_CDFS_30ML","name":"DERMATOUCH C - Defense UV Glow Fluid Sunscreen 30ml","case":54,"ean":""},{"sku":"DT_SUN_CDFS_50ML","name":"DERMATOUCH C - Defense UV Glow Fluid Sunscreen 50ml","case":54,"ean":""},{"sku":"DT_SUN_CDFS_80ML","name":"DERMATOUCH C-Defence UV Glow SPF 50 PA++++ Fluid Sunscreen - 80ml","case":54,"ean":""},{"sku":"DT_SUN_MTV_30GM","name":"DERMATOUCH Multivitamin SPF 50 PA++++ Sunscreen Gel 30g","case":64,"ean":""},{"sku":"DT_SUN_MTV_50GM","name":"DERMATOUCH Multivitamin SPF 50 PA++++ Sunscreen Gel 50g","case":60,"ean":""},{"sku":"DT_SUN_VITC_50G","name":"DERMATOUCH Niacinamide 2% Vitamin C SPF 50 PA++++ Sunscreen Gel 50g","case":72,"ean":""},{"sku":"DT_TON_BEST_60ML","name":"DERMATOUCH Bright & Even Skin Tone Alcohol-Free Toner - 60 ml","case":48,"ean":""},{"sku":"DT_WTR_RMY_100ML","name":"DERMATOUCH Actives 2% Rosemary Water Hair Spray 100ml","case":48,"ean":""},{"sku":"DT_WTR_RMY_200ML","name":"DERMATOUCH Actives 2% Rosemary Water Hair Spray 200ml","case":48,"ean":""},{"sku":"DT_WTR_RMY_50ML","name":"DERMATOUCH Actives 2% Rosemary Water Hair Spray 50ml","case":96,"ean":""}];
-  var by = {};
-  list.forEach(function (p) { by[p.sku.toUpperCase()] = p; });
-  return { list: list, by: by };
+var PRODUCT_BASE = (function () {
+  var raw = {"products":[{"sku":"DTBB_CRM_PIG_19G","name":"DERMATOUCH Bye Bye Pigmentation Cream 19g","case":144,"cases":[144],"boxes":[{"l":43.0,"b":24.0,"h":25.0,"kg":6.25}],"img":1},{"sku":"DTBB_CRM_PIG_20G","name":"DERMATOUCH Bye Bye Pigmentation Cream 20g","case":132,"cases":[132],"boxes":[{"l":40.0,"b":40.0,"h":32.0,"kg":5.95}],"img":1},{"sku":"DTBB_CRM_PIG_30G","name":"DTBB CRM PIG 30G","boxes":[{"l":32.0,"b":31.0,"h":30.0,"kg":6.35}],"draft":true},{"sku":"DTBB_FCW_PIG_150G","name":"DERMATOUCH Bye Bye Pigmentation Face Wash 150g","case":36,"cases":[36],"boxes":[{"l":39.0,"b":39.0,"h":20.0,"kg":8.2}],"img":1},{"sku":"DTBB_FCW_PIG_30G","name":"DERMATOUCH Bye Bye Pigmentation Face Wash 30g","case":50,"cases":[50],"boxes":[{"l":31.0,"b":24.0,"h":24.0,"kg":3.34}],"img":1},{"sku":"DTBB_FCW_PIG_70G","name":"DERMATOUCH Bye Bye Pigmentation Face Wash 70g","case":72,"cases":[72],"boxes":[{"l":34.0,"b":32.0,"h":32.0,"kg":8.32}],"img":1},{"sku":"DTBB_GEL_ASP_20G","name":"DTBB GEL ASP 20G","boxes":[{"l":43.0,"b":27.0,"h":25.0,"kg":5.85}],"draft":true},{"sku":"DTBB_SRM_PIG_30ML","name":"DTBB SRM PIG 30ML","boxes":[{"l":46.0,"b":36.0,"h":12.0,"kg":5.44}],"draft":true},{"sku":"DTDG_FCW_BEST_150G","name":"DERMATOUCH Bright & Even Skin Tone Face Wash 150g","case":36,"cases":[36],"boxes":[{"l":39.0,"b":40.0,"h":21.0,"kg":8.15}],"img":1},{"sku":"DTDG_FCW_BEST_30G","name":"DERMATOUCH Bright & Even Skin Tone Face Wash 30g","case":50,"cases":[50],"boxes":[{"l":32.0,"b":25.0,"h":23.0,"kg":3.32}],"img":1},{"sku":"DTDG_FCW_BEST_70G","name":"DERMATOUCH Bright & Even Skin Tone Face Wash 70g","case":72,"cases":[72],"boxes":[{"l":34.0,"b":32.0,"h":32.0,"kg":8.05}],"img":1},{"sku":"DTFW_CRM_KJC_15G","name":"DERMATOUCH Kojic Acid 2% Cream 15g","case":108,"cases":[108],"boxes":[{"l":43.0,"b":27.0,"h":22.0,"kg":4.86}],"img":1},{"sku":"DTFW_CRM_KJC_30G","name":"DERMATOUCH Kojic Acid 2% Cream 30g","case":108,"cases":[108],"boxes":[{"l":43.0,"b":27.0,"h":31.0,"kg":7.45}],"img":1},{"sku":"DTFW_GEL_SNIC_30G","name":"DERMATOUCH Salicylic Acid 2% Niacinamide 6% Gel 30g","case":128,"cases":[128],"boxes":[{"l":43.0,"b":27.0,"h":30.0,"kg":7.45}],"img":1},{"sku":"DTFW_GEL_SNIC_70G","name":"DERMATOUCH Salicylic Acid 2% Niacinamide 6% Gel 70g","case":72,"cases":[72],"boxes":[{"l":34.0,"b":32.0,"h":32.0,"kg":8.25}],"img":1},{"sku":"DTFW_MST_HSA_50G","name":"DTFW MST HSA 50G","boxes":[{"l":42.0,"b":31.0,"h":29.0,"kg":8.1}],"draft":true},{"sku":"DTFW_SRM_NCTS_10ML","name":"DTFW SRM NCTS 10ML","boxes":[{"l":39.0,"b":27.0,"h":13.0,"kg":5.7}],"draft":true},{"sku":"DT_BDL_AHBH_100ML","name":"DERMATOUCH AHA 10% BHA 1% Body Lotion 100ml","case":48,"cases":[48],"boxes":[{"l":40.0,"b":30.0,"h":16.0,"kg":7.31}],"img":1},{"sku":"DT_BDL_AHBH_200ML","name":"DERMATOUCH AHA 10% BHA 1% Body Lotion 200ml","case":24,"cases":[24],"boxes":[{"l":33.0,"b":26.0,"h":20.0,"kg":7.11}],"img":1},{"sku":"DT_BDL_NCTS_200ML","name":"DERMATOUCH Niacinamide 4% SPA 50 PA++++ Sunscreen Body Lotion","case":35,"cases":[35],"boxes":[{"l":35.0,"b":26.0,"h":19.0,"kg":9.26}],"img":1},{"sku":"DT_BDW_SLC_250ML","name":"DT BDW SLC 250ML","boxes":[{"l":38.0,"b":28.0,"h":24.0,"kg":11.15}],"draft":true},{"sku":"DT_CLS_BEST_100ML","name":"DERMATOUCH Bright & Even Skin Tone Cleanser 100ml","case":48,"cases":[48],"boxes":[{"l":44.0,"b":40.0,"h":14.0,"kg":7.75}],"img":1},{"sku":"DT_CLS_BEST_250ML","name":"DERMATOUCH Bright & Even Skin Tone Gentle Cleanser - 250ml","case":35,"cases":[35],"boxes":[{"l":41.0,"b":26.0,"h":21.0,"kg":8.19}],"img":1},{"sku":"DT_CLS_BEST_50ML","name":"DERMATOUCH Bright & Even Skin Tone Cleanser 50ml","case":96,"cases":[96],"boxes":[{"l":38.0,"b":37.0,"h":14.0,"kg":5.11}],"img":1},{"sku":"DT_FCW_SLC_100ML","name":"DERMATOUCH Salicylic Acid 2% Face Wash - 100ml","case":54,"cases":[54],"boxes":[{"l":38.0,"b":27.0,"h":26.0,"kg":9.25},{"l":60.0,"b":27.0,"h":13.0,"kg":11.55},{"l":59.0,"b":47.0,"h":13.0,"kg":11.55}],"img":1},{"sku":"DT_FCW_SLC_250ML","name":"DERMATOUCH Salicylic Acid 2% Facewash 250ml","case":36,"cases":[36],"boxes":[{"l":45.0,"b":27.0,"h":17.0,"kg":11.25}],"img":1},{"sku":"DT_FCW_SLC_50ML","name":"DERMATOUCH Salicylic Acid 2% Facewash - 50ml","case":96,"cases":[96],"boxes":[{"l":52.0,"b":47.0,"h":13.0,"kg":8.45},{"l":46.0,"b":26.0,"h":22.0,"kg":7.93}],"img":1},{"sku":"DT_GTFW_OS_100G","name":"Dermatouch Oily Skin Gentle Face Wash - 100g","case":48,"cases":[48],"boxes":[{"l":40.0,"b":38.0,"h":18.0,"kg":7.35}],"img":1},{"sku":"DT_GTFW_OS_50G","name":"Dermatouch Oily Skin Gentle Face Wash - 50g","case":96,"cases":[96],"boxes":[{"l":38.0,"b":30.0,"h":30.0,"kg":8.06}],"img":1},{"sku":"DT_IND_STV","name":"DT IND STV","boxes":[{"l":42.0,"b":33.0,"h":12.0,"kg":2.16}],"draft":true},{"sku":"DT_LBM_KJCR_DRK_5G","name":"DERMATOUCH Kojic Acid Ceramide SPF 50 PA+++ Tinted Lip Balm (Dark) 5g","case":96,"cases":[96],"boxes":[{"l":25.0,"b":18.0,"h":29.0,"kg":2.45}],"img":1},{"sku":"DT_LBM_KJCR_LGT_5G","name":"DERMATOUCH Kojic Acid Ceramide SPF 50 PA+++ Tinted Lip Balm (Light) 5g","case":96,"cases":[96],"boxes":[{"l":25.0,"b":18.0,"h":29.0,"kg":2.45}],"img":1},{"sku":"DT_LBM_KJCR_NAT_5G","name":"DERMATOUCH Kojic Acid Ceramide SPF 50 PA+++ Natural Lip Balm 5g","case":96,"cases":[96],"boxes":[{"l":25.0,"b":18.0,"h":29.0,"kg":2.45}],"img":1},{"sku":"DT_MST_CRBR_100G","name":"DERMATOUCH Ceramide Barrier Repair Moisturizer 100g","case":54,"cases":[54],"boxes":[{"l":45.0,"b":35.0,"h":20.0,"kg":8.2}],"img":1},{"sku":"DT_MST_CRBR_15G","name":"DERMATOUCH Ceramide Barrier Repair Moisturizer 15g","case":300,"cases":[300],"boxes":[{"l":39.0,"b":29.0,"h":27.0,"kg":7.3}],"img":1},{"sku":"DT_MST_CRBR_30G","name":"DERMATOUCH Ceramide Barrier Repair Moisturizer 30g","case":96,"cases":[96],"boxes":[{"l":62.0,"b":33.0,"h":14.0,"kg":5.27}],"img":1},{"sku":"DT_MST_CRBR_50G","name":"DERMATOUCH Ceramide Barrier Repair Moisturizer 50g","case":72,"cases":[72],"boxes":[{"l":29.0,"b":29.0,"h":29.0,"kg":6.25}],"img":1},{"sku":"DT_MST_CRHA_50G","name":"DT MST CRHA 50G","boxes":[{"l":29.0,"b":29.0,"h":29.0,"kg":6.15}],"draft":true},{"sku":"DT_MST_OLFR_15G","name":"DERMATOUCH Oil-Free Moisturizer - 15 gm","case":300,"cases":[300],"boxes":[{"l":39.0,"b":29.0,"h":27.0,"kg":7.3}],"img":1},{"sku":"DT_MST_OLFR_30G","name":"DERMATOUCH Oil-Free Moisturizer 30g","case":96,"cases":[96],"boxes":[{"l":63.0,"b":34.0,"h":14.0,"kg":5.62}],"img":1},{"sku":"DT_MST_OLFR_50G","name":"DERMATOUCH Oil-Free Moisturizer - 50 gm","case":112,"cases":[112],"img":1},{"sku":"DT_PMPT_SLC","name":"Dermatouch Salicylic Acid 0.5% Pimple Patch","case":200,"cases":[200],"boxes":[{"l":39.0,"b":36.0,"h":15.0,"kg":3.45}],"img":1},{"sku":"DT_SOAP_KJC_75G","name":"DERMATOUCH Kojic Acid Soap 75g","case":120,"cases":[120],"boxes":[{"l":31.0,"b":26.0,"h":32.0,"kg":11.11},{"l":49.0,"b":35.0,"h":31.0,"kg":19.27},{"l":41.0,"b":35.0,"h":24.0,"kg":12.75},{"l":36.0,"b":36.0,"h":31.0,"kg":12.45}],"img":1},{"sku":"DT_SRM_KJC_10ML","name":"DERMATOUCH Kojic Acid 2% Serum 10ml","case":48,"cases":[48],"boxes":[{"l":39.0,"b":27.0,"h":13.0,"kg":5.7}],"img":1},{"sku":"DT_SRM_KJC_20ML","name":"DERMATOUCH Kojic Acid 2% Serum 20ml","boxes":[{"l":36.0,"b":36.0,"h":19.0,"kg":6.5}],"img":1},{"sku":"DT_SRM_KJC_30ML","name":"DERMATOUCH Kojic Acid 2% Serum 30ml","case":72,"cases":[72],"boxes":[{"l":35.0,"b":35.0,"h":23.0,"kg":8.05}],"img":1},{"sku":"DT_SRM_NCTS_10ML","name":"DT SRM NCTS 10ML","boxes":[{"l":45.0,"b":31.0,"h":11.0,"kg":8.25}],"draft":true},{"sku":"DT_SRM_NCTS_20ML","name":"DT SRM NCTS 20ML","boxes":[{"l":58.0,"b":35.0,"h":10.0,"kg":5.86}],"draft":true},{"sku":"DT_SRM_NCTS_30ML","name":"DT SRM NCTS 30ML","boxes":[{"l":57.0,"b":35.0,"h":12.0,"kg":6.63}],"draft":true},{"sku":"DT_SRM_VITC_10ML","name":"DT SRM VITC 10ML","boxes":[{"l":39.0,"b":27.0,"h":13.0,"kg":5.7}],"draft":true},{"sku":"DT_SRM_VITC_20ML","name":"DT SRM VITC 20ML","boxes":[{"l":58.0,"b":36.0,"h":11.0,"kg":6.1}],"draft":true},{"sku":"DT_SRM_VITC_30ML","name":"DT SRM VITC 30ML","boxes":[{"l":56.0,"b":35.0,"h":12.0,"kg":6.77}],"draft":true},{"sku":"DT_SUN_BEST_25G","name":"DERMATOUCH Bright & Even Skin Tone SPF 50 PA++++ Sunscreen 25g","case":120,"cases":[120],"boxes":[{"l":32.0,"b":32.0,"h":26.0,"kg":5.34}],"img":1},{"sku":"DT_SUN_BEST_30G","name":"DT SUN BEST 30G","boxes":[{"l":35.0,"b":32.0,"h":25.0,"kg":6.25}],"draft":true},{"sku":"DT_SUN_BEST_50G","name":"DERMATOUCH Bright & Even Skin Tone SPF 50 PA++++ Sunscreen 50g","case":72,"cases":[72],"boxes":[{"l":38.0,"b":37.0,"h":14.0,"kg":5.11}],"img":1},{"sku":"DT_SUN_CDFS_30ML","name":"DERMATOUCH C - Defense UV Glow Fluid Sunscreen 30ml","case":54,"cases":[54],"boxes":[{"l":36.0,"b":28.0,"h":22.0,"kg":4.05}],"img":1},{"sku":"DT_SUN_CDFS_50ML","name":"DERMATOUCH C - Defense UV Glow Fluid Sunscreen 50ml","case":54,"cases":[54],"boxes":[{"l":31.0,"b":26.0,"h":22.0,"kg":5.22}],"img":1},{"sku":"DT_SUN_CDFS_80ML","name":"DERMATOUCH C-Defence UV Glow SPF 50 PA++++ Fluid Sunscreen - 80ml","case":54,"cases":[54],"boxes":[{"l":37.0,"b":29.0,"h":21.0,"kg":4.84}],"img":1},{"sku":"DT_SUN_HA_30G","name":"DT SUN HA 30G","boxes":[{"l":55.0,"b":38.0,"h":13.0,"kg":5.25}],"draft":true},{"sku":"DT_SUN_HA_50G","name":"DT SUN HA 50G","boxes":[{"l":47.0,"b":44.0,"h":18.0,"kg":8.35}],"draft":true},{"sku":"DT_SUN_MTV_30GM","name":"DERMATOUCH Multivitamin SPF 50 PA++++ Sunscreen Gel 30g","case":64,"cases":[64],"boxes":[{"l":37.0,"b":27.0,"h":24.0,"kg":4.45},{"l":28.0,"b":27.0,"h":24.0,"kg":3.33}],"img":1},{"sku":"DT_SUN_MTV_50GM","name":"DERMATOUCH Multivitamin SPF 50 PA++++ Sunscreen Gel 50g","case":60,"cases":[60],"boxes":[{"l":48.0,"b":30.0,"h":30.0,"kg":10.05},{"l":29.0,"b":29.0,"h":29.0,"kg":6.15},{"l":29.0,"b":29.0,"h":29.0,"kg":6.13},{"l":48.0,"b":30.0,"h":16.0,"kg":5.24}],"img":1},{"sku":"DT_SUN_VITC_30G","name":"DT SUN VITC 30G","boxes":[{"l":60.0,"b":47.0,"h":14.0,"kg":6.2}],"draft":true},{"sku":"DT_SUN_VITC_50G","name":"DERMATOUCH Niacinamide 2% Vitamin C SPF 50 PA++++ Sunscreen Gel 50g","case":72,"cases":[72],"boxes":[{"l":47.0,"b":35.0,"h":20.0,"kg":6.4}],"img":1},{"sku":"DT_TON_BEST_150ML","name":"DT TON BEST 150ML","boxes":[{"l":37.0,"b":29.0,"h":21.0,"kg":9.99}],"draft":true},{"sku":"DT_TON_BEST_60ML","name":"DERMATOUCH Bright & Even Skin Tone Alcohol-Free Toner - 60 ml","case":48,"cases":[48],"img":1},{"sku":"DT_WTR_RMY_100ML","name":"DERMATOUCH Actives 2% Rosemary Water Hair Spray 100ml","case":48,"cases":[48],"boxes":[{"l":60.0,"b":28.0,"h":20.0,"kg":7.55}],"img":1},{"sku":"DT_WTR_RMY_200ML","name":"DERMATOUCH Actives 2% Rosemary Water Hair Spray 200ml","case":48,"cases":[48],"boxes":[{"l":60.0,"b":33.0,"h":22.0,"kg":12.65}],"img":1},{"sku":"DT_WTR_RMY_50ML","name":"DERMATOUCH Actives 2% Rosemary Water Hair Spray 50ml","case":96,"cases":[96],"boxes":[{"l":38.0,"b":24.0,"h":28.0,"kg":8.24}],"img":1}],"cartons":[{"id":"MASTER CARTEN","name":"Master Carton","l":41.0,"b":32.0,"h":22.0,"kg":0.6},{"id":"SMALL CARTEN","name":"Small Carton","l":32.0,"b":25.0,"h":24.0,"kg":0.35},{"id":"B1_BOX","name":"B1 Box","l":20.0,"b":18.0,"h":13.0,"kg":0.2},{"id":"B2_BOX","name":"B2 Box","l":23.0,"b":21.0,"h":21.0,"kg":0.12}]};
+  return Array.isArray(raw) ? { products: raw, cartons: [] } : raw;
 })();
+var CAT = ls.get('pp5_cat', null) || { ver: '0', products: {}, logos: {} };
+var PRODUCTS = { list: [], by: {}, cartons: PRODUCT_BASE.cartons || [] };
+function uniqNums(a) { var o = []; (a || []).forEach(function (x) { x = parseInt(x, 10); if (x > 0 && o.indexOf(x) < 0) o.push(x); }); return o; }
+function rebuildProducts() {
+  var by = {}, list = [];
+  PRODUCT_BASE.products.forEach(function (p) {
+    var q = Object.assign({}, p); q.sku = p.sku.toUpperCase();
+    q.cases = uniqNums(p.cases && p.cases.length ? p.cases : [p.case]); q.base = true;
+    by[q.sku] = q;
+  });
+  var ov = (CAT && CAT.products) || {};
+  Object.keys(ov).forEach(function (k) {
+    var o = ov[k], sku = k.toUpperCase();
+    if (o.del) { delete by[sku]; return; }
+    var q = by[sku] ? Object.assign({}, by[sku]) : { sku: sku, name: '', cases: [] };
+    ['name', 'ean', 'boxes', 'isNew', 'by', 'at'].forEach(function (f) { if (o[f] != null && o[f] !== '') q[f] = o[f]; });
+    if (o.cases && o.cases.length) q.cases = uniqNums(o.cases);
+    if (o.img) q.imgData = o.img;
+    q.edited = true;
+    by[sku] = q;
+  });
+  Object.keys(by).forEach(function (k) {
+    var q = by[k]; q.case = q.cases[0] || 0;
+    if (!q.name) q.name = k.replace(/_/g, ' ');
+    list.push(q);
+  });
+  list.sort(function (a, b) { return a.sku.localeCompare(b.sku); });
+  PRODUCTS.list = list; PRODUCTS.by = by; PRODUCTS.eans = null;
+}
+rebuildProducts();
+function setCatalog(r) {
+  CAT = { ver: r.ver, products: r.products || {}, logos: r.logos || {} };
+  ls.set('pp5_cat', CAT); rebuildProducts();
+}
+var CATSYNC = { busy: null };
+// Called after login / settings refresh: downloads the catalog only when it changed.
+function syncCatalog(force) {
+  if (!online() || !hasGAS() || !S.sess) return Promise.resolve(false);
+  var want = S.settings && S.settings.catVer;
+  if (!force && want != null && String(want) === String(CAT.ver)) return Promise.resolve(false);
+  if (CATSYNC.busy) return CATSYNC.busy;
+  CATSYNC.busy = api('getCatalog', force ? '' : CAT.ver).then(function (r) {
+    CATSYNC.busy = null;
+    if (!r.ok || r.same) return false;
+    setCatalog(r);
+    if (S.screen === 'pack' && typeof renderPack === 'function') renderPack();
+    return true;
+  }, function () { CATSYNC.busy = null; return false; });
+  return CATSYNC.busy;
+}
 function product(sku) { return PRODUCTS.by[String(sku || '').toUpperCase()] || null; }
-function prodImgSrc(sku) { return product(sku) ? 'assets/products/' + String(sku).toUpperCase() + '.webp' : ''; }
-// EAN -> SKU (master file first, admin overrides win).
+function prodImgSrc(sku) {
+  var p = product(sku); if (!p) return '';
+  if (p.imgData) return p.imgData;
+  return p.img ? 'assets/products/' + p.sku + '.webp' : '';
+}
+// EAN -> SKU (master file, then catalog, admin EAN overrides win).
 function eanMap() {
+  if (PRODUCTS.eans && PRODUCTS.eansFor === S.settings.eans) return PRODUCTS.eans;
   var m = {}, extra = (S.settings && S.settings.eans) || {};
-  PRODUCTS.list.forEach(function (p) { if (p.ean) m[String(p.ean)] = p.sku.toUpperCase(); });
+  PRODUCTS.list.forEach(function (p) { if (p.ean) m[String(p.ean)] = p.sku; });
   Object.keys(extra).forEach(function (sku) { m[String(extra[sku])] = sku.toUpperCase(); });
+  PRODUCTS.eans = m; PRODUCTS.eansFor = S.settings.eans;
   return m;
 }
 function eanOf(sku) {
@@ -5108,13 +5543,48 @@ function skuParts(sku) {
   var m = sku.match(/^(.*)_(\d+(?:\.\d+)?\s*(?:G|GM|ML|L|KG|PCS?)?)$/);
   return m ? { fam: m[1], size: m[2].replace(/GM$/, 'G') } : { fam: sku, size: '' };
 }
-function caseText(sku, qty) {
-  var p = product(sku), c = p && p.case;
+function casesOf(sku) { var p = product(sku); return p ? p.cases.slice() : []; }
+// Best way to pack qty with the case sizes this SKU comes in.
+// 144 with cases [72,48] -> {full:true, n:2, c:72}  ("2 case × 72")
+// 100 with [48]          -> {full:false, n:2, c:48, loose:4}
+function casePlan(sku, qty) {
   qty = Number(qty) || 0;
-  if (!c || qty <= 0) return '';
-  var full = Math.floor(qty / c), loose = qty - full * c;
-  if (!full) return 'Loose ' + loose + ' pcs (1 case = ' + c + ')';
-  return full + ' case' + (full > 1 ? 's' : '') + (loose ? ' + ' + loose + ' loose' : '') + ' (1 case = ' + c + ')';
+  var cs = casesOf(sku).sort(function (a, b) { return b - a; });
+  if (!cs.length || qty <= 0) return null;
+  for (var i = 0; i < cs.length; i++) if (qty % cs[i] === 0) return { full: true, n: qty / cs[i], c: cs[i], loose: 0, multi: cs.length > 1 };
+  // Two case sizes together (e.g. 1×72 + 1×48 = 120).
+  if (cs.length > 1) {
+    for (var a = 0; a < cs.length; a++) for (var b = a + 1; b < cs.length; b++)
+      for (var na = Math.floor(qty / cs[a]); na >= 1; na--) {
+        var rest = qty - na * cs[a];
+        if (rest > 0 && rest % cs[b] === 0) return { full: true, n: na, c: cs[a], n2: rest / cs[b], c2: cs[b], loose: 0, multi: true };
+      }
+  }
+  var c = cs[cs.length - 1];
+  for (var j = 0; j < cs.length; j++) if (qty >= cs[j]) { c = cs[j]; break; }
+  var n = Math.floor(qty / c);
+  return { full: false, n: n, c: c, loose: qty - n * c, multi: cs.length > 1 };
+}
+function caseText(sku, qty) {
+  var pl = casePlan(sku, qty);
+  if (!pl) return '';
+  var t;
+  if (pl.n2) t = pl.n + ' case × ' + pl.c + ' + ' + pl.n2 + ' case × ' + pl.c2;
+  else if (!pl.n) t = 'Loose ' + pl.loose + ' pcs (1 case = ' + pl.c + ')';
+  else t = pl.n + ' case × ' + pl.c + (pl.loose ? ' + ' + pl.loose + ' loose' : '');
+  return t;
+}
+function boxesOf(sku) { var p = product(sku); return p && p.boxes ? p.boxes : []; }
+function dimText(b) { return [b.l, b.b, b.h].map(function (x) { return x || '–'; }).join(' × ') + ' cm' + (b.kg ? ' · ' + b.kg + ' kg' : ''); }
+// "best 30" -> every product whose SKU or name has all the words.
+function searchProducts(q, max) {
+  var words = String(q || '').toUpperCase().replace(/[_\-]/g, ' ').split(/\s+/).filter(String);
+  if (!words.length) return [];
+  var out = PRODUCTS.list.filter(function (p) {
+    var hay = (p.sku.replace(/_/g, ' ') + ' ' + p.name).toUpperCase().replace(/(\d)\s+(G|ML|GM)\b/g, '$1$2');
+    return words.every(function (w) { return hay.indexOf(w) >= 0; });
+  });
+  return out.slice(0, max || 60);
 }
 function prodThumb(sku, size) {
   var src = prodImgSrc(sku);
@@ -5206,7 +5676,8 @@ function findPackDoc(doc) {
   });
 }
 /* =====================================================================
- *  PACK  —  DOC → every SKU verified (scan + qty) → box photos → Done
+ *  PACK  —  DOC → every SKU verified (scan / tap + one-tap confirm, or
+ *  swipe mode) → box checklist + photos → Done (+ summary image in Drive)
  *  Nothing can be marked Done until every SKU matches the DATA sheet
  *  exactly. The server checks the same thing again before writing.
  * ===================================================================== */
@@ -5326,9 +5797,22 @@ function drawPackOrder(b, p, order) {
   }
   var lines = packLines(order);
   var pend = lines.filter(function (l) { return lineCount(p, l.sku) !== l.need; }), done = lines.filter(function (l) { return lineCount(p, l.sku) === l.need; });
-  var wrap = h('div', { class: 'pk-lines stagger' });
-  pend.concat(done).forEach(function (l) { wrap.appendChild(lineCard(p, order, l, clash)); });
-  b.appendChild(wrap);
+  if (swipeOn() && pend.length) {
+    b.appendChild(h('div', { class: 'pk-viewsw' },
+      h('button', { class: p.view !== 'list' ? 'on' : '', onclick: function () { p.view = 'swipe'; saveUI(); renderPack(); } }, '🃏 Swipe'),
+      h('button', { class: p.view === 'list' ? 'on' : '', onclick: function () { p.view = 'list'; saveUI(); renderPack(); } }, '☰ List')));
+  }
+  if (swipeOn() && p.view !== 'list' && pend.length) {
+    b.appendChild(swipeDeck(p, order, pend, clash));
+    if (done.length) b.appendChild(h('div', { class: 'sec' }, h('span', null, 'Box me daal diye'), h('span', { class: 'sec-n' }, done.length + '')));
+    var dw = h('div', { class: 'pk-lines' });
+    done.forEach(function (l) { dw.appendChild(lineCard(p, order, l, clash)); });
+    b.appendChild(dw);
+  } else {
+    var wrap = h('div', { class: 'pk-lines stagger' });
+    pend.concat(done).forEach(function (l) { wrap.appendChild(lineCard(p, order, l, clash)); });
+    b.appendChild(wrap);
+  }
   b.appendChild(h('button', { class: 'btn ' + (pr.all ? 'btn-p glow' : 'btn-g'), disabled: !pr.all, onclick: function () {
     if (!packProgress(pk(), order).all) return;
     pk().step = 'box'; saveUI(); beep('done'); vib([15, 40, 15]); renderPack();
@@ -5346,8 +5830,8 @@ function lineCard(p, order, l, clash) {
     h('div', { class: 'pk-l-m' },
       h('div', { class: 'pk-l-n' }, name),
       h('div', { class: 'pk-l-s' }, h('span', { class: 'mono' }, sp.fam.replace(/_/g, ' ')), sp.size ? h('b', { class: 'size' }, sp.size) : null),
-      caseText(l.sku, l.need) ? h('div', { class: 'pk-l-c' }, caseText(l.sku, l.need)) : null,
-      !prod ? h('div', { class: 'pk-l-w' }, '⚠ Product master me nahi hai') : null,
+      caseLine(l.sku, l.need),
+      !prod ? h('div', { class: 'pk-l-w' }, '⚠ Product master me nahi hai — ', h('u', { onclick: function (e) { e.stopPropagation(); newSkuSheet({ sku: l.sku, name: l.name }); } }, 'photo / EAN add karo')) : null,
       h('div', { class: 'pk-l-bar' }, h('i', { style: { width: Math.min(100, l.need ? c / l.need * 100 : 0) + '%' } }))),
     h('div', { class: 'pk-l-q' }, st === 'ok' ? h('div', { class: 'pk-tick' }, icon('check')) : null,
       h('b', null, fmtQty(c)), h('small', null, '/ ' + fmtQty(l.need))));
@@ -5359,11 +5843,11 @@ function tapLine(sku) {
   var p = pk(); if (!p) return;
   var o = pendingOrder(p.doc); if (!o) return;
   var l = packLines(o.order).filter(function (x) { return x.sku === sku; })[0]; if (!l) return;
-  if (lineCount(p, sku) >= l.need) { packErr('Ye SKU poora ho chuka', sku + ' — ' + fmtQty(l.need) + ' pcs already count ho gaye. Zyada mat daalo.'); return; }
+  if (lineCount(p, sku) >= l.need) { undoLine(sku, l); return; }
   if (S.settings.requireScan && eanOf(sku) && !isAdmin()) { packErr('Pehle product scan karo', 'Is SKU ka barcode scan karna zaroori hai.'); return; }
   var clash = familyClash(o.order)[sku];
-  if (clash) sizeCheck(sku, clash, function () { qtySheet(sku, l, false); });
-  else qtySheet(sku, l, false);
+  if (clash) sizeCheck(sku, clash, function () { confirmLine(sku, l, false); });
+  else confirmLine(sku, l, false);
 }
 function onPackCode(code) {
   code = String(code || '').replace(/\s+/g, '');
@@ -5372,13 +5856,19 @@ function onPackCode(code) {
   if (!p || !p.doc || /[A-Za-z]/.test(code) && /PI|DOC/i.test(code)) { startPack(code); return; }
   var o = pendingOrder(p.doc); if (!o) return;
   var sku = eanMap()[code.replace(/\D/g, '')] || (product(code) ? code.toUpperCase() : '');
-  if (!sku) { packErr('Barcode nahi pehchana', code + ' kisi product ka EAN nahi hai. Admin ko batao.'); return; }
+  if (!sku) {
+    var digits = code.replace(/\D/g, '');
+    packErr('Barcode nahi pehchana', code + ' kisi product ka EAN nahi hai.', null,
+      /^\d{8,14}$/.test(digits) ? ['Naya product add karo', function () { newSkuSheet({ ean: digits }); }] : null);
+    return;
+  }
   var l = packLines(o.order).filter(function (x) { return x.sku === sku; })[0];
   if (!l) { packErr('GALAT PRODUCT!', ((product(sku) || {}).name || sku) + ' is DOC me nahi hai. Box me mat daalo.', sku); return; }
   if (lineCount(p, sku) >= l.need) { packErr('Ye SKU poora ho chuka', l.sku + ' ke ' + fmtQty(l.need) + ' pcs ho gaye. Extra mat daalo.', sku); return; }
   beep('ok'); vib(20);
+  if (swipeOn() && p.view !== 'list') { markLine(sku, l, true); return; } // swipe mode: the scan is the swipe
   flashLine(sku);
-  qtySheet(sku, l, true);
+  confirmLine(sku, l, true);
 }
 function flashLine(sku) {
   var el = document.querySelector('.pk-line[data-sku="' + sku + '"]');
@@ -5402,64 +5892,72 @@ function sizeCheck(sku, fam, then) {
     sh.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: closeSheet }, 'Cancel'));
   });
 }
-function qtySheet(sku, l, scanned) {
-  var p = pk(), have = lineCount(p, sku), left = l.need - have, prod = product(sku), sp = skuParts(sku);
-  var val = '';
+// One tap: the sheet already knows the qty. Packer only confirms it is in the box.
+function confirmLine(sku, l, scanned) {
+  var p = pk(), prod = product(sku), sp = skuParts(sku), left = l.need - lineCount(p, sku);
+  if (left <= 0) return;
   openSheet(function (sh) {
-    var disp = h('div', { class: 'np-v' }, '0');
-    var msg = h('div', { class: 'np-msg' }, left === l.need ? 'Pura ' + fmtQty(l.need) + ' pcs ek saath ya thoda-thoda' : fmtQty(left) + ' pcs baaki');
-    function upd() { disp.textContent = val || '0'; disp.classList.toggle('over', (parseInt(val, 10) || 0) > left); }
-    function key(k) {
-      vib(6);
-      if (k === '⌫') val = val.slice(0, -1);
-      else if (k === 'C') val = '';
-      else if (val.length < 5) val = (val + k).replace(/^0+/, '');
-      upd();
-    }
-    sh.appendChild(h('div', { class: 'np-head' }, prodThumb(sku, 86),
-      h('div', null, h('div', { class: 'np-n' }, (prod && prod.name) || l.name || sku), h('div', { class: 'np-s' }, sku.replace(/_/g, ' '), sp.size ? h('b', { class: 'size big' }, sp.size) : null),
-        h('div', { class: 'np-tags' }, scanned ? h('span', { class: 'badge b-ok' }, '✔ Scan match') : h('span', { class: 'badge b-warn' }, 'Manual'),
-          h('span', { class: 'badge b-mute' }, 'Chahiye ' + fmtQty(l.need)), have ? h('span', { class: 'badge b-brand' }, 'Ho gaye ' + fmtQty(have)) : null))));
-    if (caseText(sku, left)) sh.appendChild(h('div', { class: 'np-case' }, '📦 ' + caseText(sku, left)));
-    sh.appendChild(disp); sh.appendChild(msg);
-    var pad = h('div', { class: 'np' });
-    ['1', '2', '3', '4', '5', '6', '7', '8', '9', 'C', '0', '⌫'].forEach(function (k) { pad.appendChild(h('button', { onclick: function () { key(k); } }, k)); });
-    sh.appendChild(pad);
-    var cs = prod && prod.case;
-    var quick = h('div', { class: 'np-quick' });
-    if (cs && cs <= left) quick.appendChild(h('button', { class: 'chip', onclick: function () { val = String((parseInt(val, 10) || 0) + cs); upd(); } }, '+1 case (' + cs + ')'));
-    sh.appendChild(quick);
-    sh.appendChild(h('button', { class: 'btn btn-p', onclick: function () {
-      var n = parseInt(val, 10) || 0;
-      if (n <= 0) { disp.classList.remove('shake'); void disp.offsetWidth; disp.classList.add('shake'); beep('err'); return; }
-      if (n > left) { msg.textContent = '❌ Zyada! Sirf ' + fmtQty(left) + ' pcs chahiye. Dobara gino.'; msg.className = 'np-msg err'; disp.classList.remove('shake'); void disp.offsetWidth; disp.classList.add('shake'); beep('err'); vib([60, 40, 60]); return; }
-      var c = p.counts[sku] || { q: 0, scans: 0, manual: false };
-      c.q += n; if (scanned) c.scans++; else c.manual = true;
-      p.counts[sku] = c; saveUI();
-      closeSheet();
-      var full = c.q === l.need;
-      beep(full ? 'done' : 'ok'); vib(full ? [12, 30, 12] : 15);
-      toast(full ? '✅ ' + (sp.size || sku) + ' poora — ' + fmtQty(l.need) + ' pcs' : fmtQty(l.need - c.q) + ' pcs aur chahiye');
-      renderPack(); if (full) setTimeout(function () { flashLine(sku); }, 80);
-      var o = pendingOrder(p.doc); if (o && packProgress(p, o.order).all) { confetti(); }
-    } }, icon('check'), 'Add karo'));
+    var sh0 = sh; sh = h('div', { class: 'pk-conf' }); sh0.appendChild(sh);
+    sh.appendChild(h('div', { class: 'pc-img' }, prodThumb(sku, 150), sp.size ? h('b', { class: 'size big' }, sp.size) : null));
+    sh.appendChild(h('div', { class: 'pc-n' }, (prod && prod.name) || l.name || sku));
+    sh.appendChild(h('div', { class: 'pc-s' }, sku.replace(/_/g, ' '),
+      scanned ? h('span', { class: 'badge b-ok' }, '✔ Scan match') : null));
+    sh.appendChild(h('div', { class: 'pc-q' }, h('b', null, fmtQty(left)), h('span', null, 'pcs box me daalo')));
+    var cl = caseLine(sku, left, true); if (cl) sh.appendChild(cl);
+    var ok = h('button', { class: 'btn btn-p glow pc-ok', onclick: function () { closeSheet(); markLine(sku, l, scanned); } }, icon('check'), fmtQty(left) + ' pcs pack kiye');
+    sh.appendChild(ok);
+    sh.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: closeSheet }, 'Abhi nahi'));
+    setTimeout(function () { try { ok.focus(); } catch (e) {} }, 60); // a scanner gun's Enter confirms
   });
 }
-function packErr(title, sub, sku) {
+function markLine(sku, l, scanned) {
+  var p = pk(); if (!p) return;
+  var c = p.counts[sku] || { q: 0, scans: 0, manual: false };
+  c.q = l.need; if (scanned) c.scans++; else c.manual = true;
+  p.counts[sku] = c; saveUI();
+  beep('ok'); vib(15);
+  var sp = skuParts(sku);
+  toast('✅ ' + (sp.size ? sp.size + ' · ' : '') + fmtQty(l.need) + ' pcs');
+  renderPack(); setTimeout(function () { flashLine(sku); }, 80);
+  var o = pendingOrder(p.doc);
+  if (o && packProgress(p, o.order).all) { beep('done'); confetti(); }
+}
+function undoLine(sku, l) {
+  openSheet(function (sh) {
+    sh.appendChild(h('div', { class: 'np-head' }, prodThumb(sku, 70), h('div', null, h('div', { class: 'np-n' }, ((product(sku) || {}).name) || l.name || sku),
+      h('div', { class: 'np-s' }, '✅ ' + fmtQty(l.need) + ' pcs pack ho gaye'))));
+    sh.appendChild(h('div', { class: 'sh-sub' }, 'Galti se tick ho gaya? Isse wapas "baaki" kar do aur dobara check karo.'));
+    sh.appendChild(h('button', { class: 'btn btn-g', onclick: function () { closeSheet(); var p = pk(); delete p.counts[sku]; saveUI(); renderPack(); } }, icon('refresh'), 'Wapas baaki karo'));
+    sh.appendChild(h('button', { class: 'btn btn-p btn-sm', onclick: closeSheet }, 'Theek hai'));
+  });
+}
+// "📦 2 case × 72  FULL CASE"  (+ which case to use when a SKU has two sizes)
+function caseLine(sku, qty, big) {
+  var pl = casePlan(sku, qty); if (!pl) return null;
+  var cs = casesOf(sku), tip = null;
+  if (pl.multi) tip = h('div', { class: 'cl-tip' }, cs.length + ' case size hain (' + cs.join(' / ') + ') — ' + (pl.n2 ? pl.c + ' aur ' + pl.c2 + ' dono' : pl.c + ' wala') + ' case use karo');
+  return h('div', { class: 'cl' + (big ? ' big' : '') + (pl.full ? ' full' : '') },
+    h('div', { class: 'cl-r' }, h('span', null, '📦 ' + caseText(sku, qty)), pl.full ? h('b', { class: 'cl-badge' }, 'FULL CASE') : null), tip);
+}
+function packErr(title, sub, sku, action) {
   beep('err'); vib([90, 50, 90]);
+  var close = function () { ov.classList.add('out'); setTimeout(function () { ov.remove(); }, 250); };
   var ov = h('div', { class: 'pk-err' }, h('div', { class: 'pk-err-c' }, sku ? prodThumb(sku, 96) : h('div', { class: 'pk-err-i' }, '✋'),
-    h('div', { class: 'pk-err-t' }, title), h('div', { class: 'pk-err-s' }, sub), h('button', { class: 'btn', onclick: function () { ov.classList.add('out'); setTimeout(function () { ov.remove(); }, 250); } }, 'Samajh gaya')));
+    h('div', { class: 'pk-err-t' }, title), h('div', { class: 'pk-err-s' }, sub),
+    action ? h('button', { class: 'btn btn-p', onclick: function () { close(); action[1](); } }, icon('plus'), action[0]) : null,
+    h('button', { class: 'btn', onclick: close }, 'Samajh gaya')));
   document.body.appendChild(ov);
 }
 
 /* ---------- camera barcode scanner ---------- */
-var SCAN = { stream: null, det: null, raf: 0, zx: null, last: '', lastAt: 0 };
-function packScan() {
+var SCAN = { stream: null, det: null, raf: 0, zx: null, last: '', lastAt: 0, on: null };
+function packScan(handler) {
+  SCAN.on = typeof handler === 'function' ? handler : null;
   if (!camSupported()) { toast('Camera nahi mila — EAN type karo', true); return; }
   var ov = h('div', { class: 'scan-ov', id: 'scan-ov' },
     h('video', { id: 'scan-v', playsinline: true, autoplay: true, muted: true }),
     h('div', { class: 'scan-frame' }, h('i', { class: 'scan-laser' })),
-    h('div', { class: 'scan-top' }, h('button', { class: 'cam-b', onclick: closeScan }, icon('x')), h('div', { class: 'cam-tt' }, h('b', null, pk() && pk().doc ? pk().doc : 'DOC / product scan'), h('small', null, 'Barcode ko frame ke beech rakho'))),
+    h('div', { class: 'scan-top' }, h('button', { class: 'cam-b', onclick: closeScan }, icon('x')), h('div', { class: 'cam-tt' }, h('b', null, SCAN.on ? 'DOC scan' : pk() && pk().doc ? pk().doc : 'DOC / product scan'), h('small', null, 'Barcode ko frame ke beech rakho'))),
     h('div', { class: 'scan-msg', id: 'scan-msg' }, ''));
   document.body.appendChild(ov);
   var v = $('scan-v');
@@ -5486,7 +5984,7 @@ function gotScan(code) {
   if (code === SCAN.last && Date.now() - SCAN.lastAt < 2500) return; // same barcode still in view
   SCAN.last = code; SCAN.lastAt = Date.now();
   closeScan();
-  onPackCode(code);
+  (SCAN.on || onPackCode)(code);
 }
 function closeScan() {
   clearTimeout(SCAN.raf);
@@ -5499,13 +5997,13 @@ function closeScan() {
 (function () {
   var buf = '', t0 = 0;
   document.addEventListener('keydown', function (e) {
-    if (S.screen !== 'pack') return;
+    if (S.screen !== 'pack' && S.screen !== 'dispatch') return;
     var a = document.activeElement;
     if (a && (a.tagName === 'INPUT' || a.tagName === 'TEXTAREA')) return;
     var now = Date.now();
     if (now - t0 > 80) buf = '';
     t0 = now;
-    if (e.key === 'Enter') { if (buf.length >= 6) { e.preventDefault(); onPackCode(buf); } buf = ''; return; }
+    if (e.key === 'Enter') { if (buf.length >= 6) { e.preventDefault(); (S.screen === 'dispatch' ? onDispatchCode : onPackCode)(buf); } buf = ''; return; }
     if (e.key && e.key.length === 1) buf += e.key;
   });
 })();
@@ -5515,40 +6013,104 @@ function packPhotos(p) {
   return S.jobs.filter(function (j) { return j.kind === 'doc' && j.group === 'pack' && j.doc === p.doc && j.createdAt >= (p.startedAt || 0); })
     .sort(function (a, b) { return (a.boxNo || 0) - (b.boxNo || 0); });
 }
+// Box step: how many boxes (type any number or −/+), then every box is
+// either photographed OR, for a sealed full-case carton, swiped as
+// "Full box — photo nahi" (optional). Checklist must be ticked.
+function boxPhoto(p, n) { var l = packPhotos(p).filter(function (x) { return x.boxNo === n; }); return l[l.length - 1] || null; }
+function boxDone(p, n) { return !!(boxPhoto(p, n) || (p.full && p.full[n])); }
+function nextPendingBox(p) { var need = p.boxes || 1; for (var i = 1; i <= need; i++) if (!boxDone(p, i)) return i; return need + 1; }
+function setBoxes(p, n) {
+  n = Math.max(1, Math.min(300, parseInt(n, 10) || 1));
+  var maxPh = packPhotos(p).reduce(function (m, x) { return Math.max(m, x.boxNo || 0); }, 0);
+  if (n < maxPh) { toast('BOX ' + maxPh + ' ki photo li ja chuki hai — kam se kam ' + maxPh + ' box', true); n = maxPh; }
+  p.boxes = n;
+  if (p.full) Object.keys(p.full).forEach(function (k) { if (+k > n) delete p.full[k]; });
+  saveUI();
+}
 function renderPackBox() {
   var w = $('pk-box'); if (!w) return;
   var p = pk(); clear(w);
-  var ph = packPhotos(p), need = p.boxes || 1;
-  var sv = h('div', { class: 'sv' }, pad2(need));
-  w.appendChild(h('div', { class: 'pk-step pop' }, h('div', { class: 'pk-step-t' }, '✅ Saare SKU verify ho gaye'), h('div', { class: 'pk-step-s' }, 'Ab box seal karo aur har box ki photo lo')));
+  p.full = p.full || {};
+  var need = p.boxes || 1;
+  w.appendChild(h('div', { class: 'pk-step pop' }, h('div', { class: 'pk-step-t' }, '✅ Saare SKU verify ho gaye'),
+    h('div', { class: 'pk-step-s' }, 'Box seal karo. Har box ki photo lo — full case box ho to photo ki jagah swipe kar sakte ho')));
+  // box count: type a number or use − / +
+  var num = h('input', { class: 'bx-num', type: 'number', inputmode: 'numeric', min: '1', max: '300', value: String(need), 'aria-label': 'Kitne box' });
+  num.addEventListener('focus', function () { num.select(); });
+  num.addEventListener('change', function () { setBoxes(p, num.value); renderPackBox(); });
+  num.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); num.blur(); } });
   w.appendChild(h('div', { class: 'stepper' },
-    h('div', { class: 'sl' }, 'Kitne box?', h('small', null, 'Har box ki 1 photo chahiye')),
-    h('button', { onclick: function () { p.boxes = Math.max(1, need - 1); saveUI(); renderPackBox(); } }, '−'), sv,
-    h('button', { onclick: function () { p.boxes = need + 1; saveUI(); renderPackBox(); } }, '+')));
-  var grid = h('div', { class: 'pk-photos' });
-  for (var i = 1; i <= Math.max(need, ph.length); i++) {
-    var j = ph.filter(function (x) { return x.boxNo === i; })[0];
-    grid.appendChild(j ? h('div', { class: 'pk-ph ' + (j.status === 'done' ? 'up' : '') }, h('img', { src: thumbURL(j) }), h('span', null, 'BOX ' + i), j.status === 'done' ? h('i', null, '☁') : null)
-      : h('div', { class: 'pk-ph empty' }, h('span', null, 'BOX ' + i)));
-  }
-  w.appendChild(grid);
-  var have = ph.length;
+    h('div', { class: 'sl' }, 'Kitne box?', h('small', null, 'Number type karo ya − / +')),
+    h('button', { 'aria-label': 'Kam', onclick: function () { setBoxes(p, need - 1); renderPackBox(); } }, '−'), num,
+    h('button', { 'aria-label': 'Zyada', onclick: function () { setBoxes(p, need + 1); renderPackBox(); } }, '+')));
+  // one row per box
+  var nPh = 0, nFull = 0, pending = [];
+  var list = h('div', { class: 'bxl' });
+  for (var i = 1; i <= need; i++) (function (n) {
+    var j = boxPhoto(p, n), full = !j && p.full[n];
+    if (j) nPh++; else if (full) nFull++; else pending.push(n);
+    var row = h('div', { class: 'bxr ' + (j ? 'ph' : full ? 'full' : 'todo') },
+      j ? h('img', { class: 'bxr-th', src: thumbURL(j), alt: '' }) : full && full !== 1 && prodImgSrc(full) ? prodThumb(full, 46) : h('span', { class: 'bxr-th ic' }, full ? icon('check') : icon('box')),
+      h('div', { class: 'bxr-m' }, h('b', null, 'BOX ' + n + (full && full !== 1 ? ' · ' + (skuParts(full).size || '') : '')),
+        h('small', null, j ? (j.status === 'done' ? '☁ Photo upload ho gayi' : '📷 Photo · upload ho rahi hai') : full ? '✓ Full box' + (full !== 1 ? ' — ' + ((product(full) || {}).name || full) : '') + ' · photo nahi' : 'Photo ya swipe baaki')));
+    if (full) row.appendChild(h('button', { class: 'bxr-undo', onclick: function () { delete p.full[n]; saveUI(); renderPackBox(); } }, '↩'));
+    list.appendChild(row);
+    if (!j && !full) list.appendChild(slideBar('Full box hai → swipe karo (photo nahi)', function () { pickFullBoxSku(p, [n]); }));
+  })(i);
+  w.appendChild(list);
+  if (pending.length > 1) w.appendChild(slideBar('Baaki ' + pending.length + ' box full hain → ek swipe', function () { pickFullBoxSku(p, pending); }, 'all'));
+  var nxt = nextPendingBox(p);
   w.appendChild(h('button', { class: 'capbig', onclick: function () { packShoot(); } }, h('div', { class: 'cc' }, icon('camera')),
-    h('b', null, have < need ? 'BOX ' + (have + 1) + ' ki photo lo' : 'Aur photo'), h('small', null, have + ' / ' + need + ' photo')));
-  w.appendChild(h('button', { class: 'btn ' + (have >= need ? 'btn-p glow' : 'btn-g'), disabled: have < need, onclick: finishPack }, icon('check'),
-    have >= need ? p.doc + ' — Packing Complete' : (need - have) + ' photo baaki'));
+    h('b', null, nxt <= need ? 'BOX ' + nxt + ' ki photo lo' : 'Aur box ki photo'), h('small', null, nPh + ' photo · ' + nFull + ' full box · ' + need + ' total')));
+  // Box checklist (points set by the admin): every point must be ticked.
+  var items = packChecklist(), ck = p.ck || (p.ck = {}), left = items.filter(function (t, k) { return !ck[k]; }).length;
+  if (items.length) {
+    var cl = h('div', { class: 'pk-ck' }, h('div', { class: 'pk-ck-h' }, h('b', null, '☑ Box checklist'), h('span', null, (items.length - left) + ' / ' + items.length)));
+    items.forEach(function (t, k) {
+      cl.appendChild(h('button', { class: 'pk-ck-i' + (ck[k] ? ' on' : ''), onclick: function () { ck[k] = !ck[k]; vib(8); saveUI(); renderPackBox(); } },
+        h('span', { class: 'cb' }, ck[k] ? icon('check') : null), h('span', null, t)));
+    });
+    w.appendChild(cl);
+  }
+  var ready = !pending.length && !left;
+  w.appendChild(h('button', { class: 'btn ' + (ready ? 'btn-p glow' : 'btn-g'), disabled: !ready, onclick: finishPack }, icon('check'),
+    ready ? p.doc + ' — Packing Complete' : pending.length ? pending.length + ' box baaki (photo ya swipe)' : left + ' checklist point baaki'));
   w.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: function () { p.step = 'verify'; saveUI(); renderPack(); } }, icon('back'), 'SKU list par wapas'));
+}
+// Slide-to-confirm bar (drag the knob to the right end).
+function slideBar(label, onDone, cls) {
+  var knob = h('span', { class: 'sb-k' }, '»'), fill = h('i', { class: 'sb-f' });
+  var bar = h('div', { class: 'sb' + (cls ? ' ' + cls : ''), role: 'button', 'aria-label': label }, fill, h('span', { class: 'sb-t' }, label), knob);
+  var x0 = 0, dx = 0, max = 0, on = false, id = null;
+  knob.addEventListener('pointerdown', function (e) { on = true; id = e.pointerId; x0 = e.clientX; max = bar.clientWidth - knob.offsetWidth - 8; bar.classList.add('drag'); try { knob.setPointerCapture(id); } catch (er) {} e.preventDefault(); });
+  knob.addEventListener('pointermove', function (e) {
+    if (!on || e.pointerId !== id) return;
+    dx = Math.max(0, Math.min(max, e.clientX - x0));
+    knob.style.transform = 'translateX(' + dx + 'px)'; fill.style.width = (dx + knob.offsetWidth) + 'px';
+  });
+  var end = function () {
+    if (!on) return; on = false; bar.classList.remove('drag');
+    if (dx >= max * 0.82) { bar.classList.add('ok'); knob.style.transform = 'translateX(' + max + 'px)'; setTimeout(onDone, 160); }
+    else { knob.style.transform = ''; fill.style.width = ''; }
+    dx = 0;
+  };
+  knob.addEventListener('pointerup', end); knob.addEventListener('pointercancel', end);
+  return bar;
 }
 function packShoot() {
   var p = pk(), o = pendingOrder(p.doc), party = o ? o.order.p : '';
-  var next = function () { return packPhotos(p).length + 1; };
-  var opened = openCamera({ mode: 'multi', title: p.doc, sub: 'BOX ' + next() + (party ? ' · ' + party : ''),
+  var opened = openCamera({ mode: 'multi', title: p.doc, sub: 'BOX ' + nextPendingBox(p) + (party ? ' · ' + party : ''),
     onShot: function (blob) {
-      var n = next();
+      var n = nextPendingBox(p);
+      if (n > (p.boxes || 1)) { p.boxes = n; saveUI(); }
       return handleFile(blob, { mode: 'packbox', doc: p.doc, type: 'box', label: 'BOX ' + n, boxNo: n, filename: 'BOX-' + n, party: party })
-        .then(function (job) { if (job) { patchJob(job.id, { status: 'queued' }).then(refreshJobs).then(function () { Outbox.kick(); }); } return { tag: 'BOX ' + n, sub: 'BOX ' + (n + 1) + ' (ya Done dabao)' }; });
+        .then(function (job) {
+          if (job) { patchJob(job.id, { status: 'queued' }).then(refreshJobs).then(function () { Outbox.kick(); }); }
+          var nx = nextPendingBox(p); // after this photo: straight to the next box
+          return { tag: 'BOX ' + n, sub: nx <= (p.boxes || 1) ? 'Ab BOX ' + nx + ' (ya Done dabao)' : 'Sab box ho gaye — Done dabao' };
+        });
     },
-    onDone: function () { if (packPhotos(p).length > p.boxes) { p.boxes = packPhotos(p).length; saveUI(); } renderPack(); },
+    onDone: function () { renderPack(); },
     fallback: function () { camHelp(packShoot); } });
   if (!opened) camHelp(packShoot);
 }
@@ -5556,12 +6118,21 @@ function finishPack() {
   var p = pk(), o = pendingOrder(p.doc);
   if (!o) { toast('Order list me nahi mila — refresh karo', true); return; }
   if (!packProgress(p, o.order).all) { p.step = 'verify'; saveUI(); renderPack(); return; }
-  var ph = packPhotos(p).length;
-  if (ph < (p.boxes || 1)) { toast('Har box ki photo lo', true); return; }
+  var need = p.boxes || 1, ph = 0, fullN = 0, boxList = [];
+  for (var bi = 1; bi <= need; bi++) {
+    if (boxPhoto(p, bi)) { ph++; boxList.push({ n: bi, t: 'photo' }); }
+    else if (p.full && p.full[bi]) { fullN++; boxList.push({ n: bi, t: 'full', sku: p.full[bi] !== 1 ? p.full[bi] : '' }); }
+    else { toast('BOX ' + bi + ' ki photo lo ya full box swipe karo', true); return; }
+  }
+  var items = packChecklist(), ck = p.ck || {};
+  if (items.some(function (t, i) { return !ck[i]; })) { toast('Pehle box checklist poori karo', true); return; }
   var u = me() || {};
   var lines = packLines(o.order).map(function (l) { var c = p.counts[l.sku] || {}; return { sku: l.sku, qty: c.q || 0, scans: c.scans || 0, manual: !!c.manual }; });
+  var mode = swipeOn() && p.view !== 'list' ? 'swipe' : 'normal', secs = Math.round((Date.now() - (p.startedAt || Date.now())) / 1000);
   var job = { id: 'p' + uid(), kind: 'pack', group: 'pack', status: 'queued', doc: p.doc, party: o.order.p || '', label: 'PACK ✓', lines: lines,
-    boxes: p.boxes || 1, photos: ph, userId: u.id, userName: u.name, token: S.sess && S.sess.token, createdAt: Date.now() };
+    boxes: need, photos: ph, fullBoxes: fullN, boxList: boxList, mode: mode, checklist: items, secs: secs, userId: u.id, userName: u.name, token: S.sess && S.sess.token, createdAt: Date.now() };
+  // A summary picture of the whole pack goes into the DOC's Drive folder too.
+  packSummaryJob(p, o.order, lines, job).catch(function () {});
   DB.put(job).then(refreshJobs).then(function () {
     Outbox.kick();
     S.packDone[p.doc] = { at: Date.now(), by: u.name }; ls.set('pp4_packdone', S.packDone);
@@ -5583,6 +6154,238 @@ function renderPackDone(b) {
     h('div', null, h('b', null, s.packedTodayDocs), h('small', null, 'aaj packed'))));
   b.appendChild(h('button', { class: 'btn btn-p', onclick: function () { S.ui.pk = null; saveUI(); renderPack(); } }, icon('box'), 'Agla DOC'));
   b.appendChild(h('button', { class: 'btn btn-g', onclick: function () { S.ui.pk = null; saveUI(); go('home'); } }, icon('home'), 'Home'));
+}
+
+/* ---------- swipe mode (optional, each packer turns it on in Profile) ----------
+ * One big product card at a time. Right = "box me daal diya" (full qty),
+ * left = "baad me" (goes to the back of the pile). Scanning = swipe right. */
+function swipeOn() { return !!ls.get('pp5_swipe', false); }
+function swipeDeck(p, order, pend, clash) {
+  var later = p.later || [];
+  var lines = pend.slice().sort(function (a, b) { return later.indexOf(a.sku) - later.indexOf(b.sku); });
+  var deck = h('div', { class: 'sw-deck' });
+  var stack = h('div', { class: 'sw-stack' });
+  lines.slice(0, 3).reverse().forEach(function (l, i, arr) {
+    var top = i === arr.length - 1;
+    var c = swipeCard(l, clash, top);
+    c.style.setProperty('--d', arr.length - 1 - i);
+    stack.appendChild(c);
+    if (top) bindSwipe(c, l, clash);
+  });
+  deck.appendChild(stack);
+  var l0 = lines[0];
+  deck.appendChild(h('div', { class: 'sw-btns' },
+    h('button', { class: 'sw-no', 'aria-label': 'Baad me', onclick: function () { flingTop(-1, l0, clash); } }, icon('x'), h('small', null, 'Baad me')),
+    h('div', { class: 'sw-left' }, h('b', null, lines.length), h('small', null, 'baaki')),
+    h('button', { class: 'sw-yes', 'aria-label': 'Box me daala', onclick: function () { flingTop(1, l0, clash); } }, icon('check'), h('small', null, 'Daal diya'))));
+  deck.appendChild(h('div', { class: 'sw-hint' }, '👉 Right swipe = box me daal diya · 👈 Left = baad me'));
+  return deck;
+}
+function swipeCard(l, clash, top) {
+  var prod = product(l.sku), sp = skuParts(l.sku);
+  return h('div', { class: 'sw-card' + (top ? ' top' : '') + (clash[l.sku] ? ' clash' : ''), 'data-sku': l.sku },
+    h('i', { class: 'sw-stamp yes' }, 'PACKED'), h('i', { class: 'sw-stamp no' }, 'BAAD ME'),
+    h('div', { class: 'sw-img' }, prodThumb(l.sku, 190), sp.size ? h('b', { class: 'size big' }, sp.size) : null),
+    h('div', { class: 'sw-n' }, (prod && prod.name) || l.name || l.sku),
+    h('div', { class: 'sw-s' }, l.sku.replace(/_/g, ' ')),
+    h('div', { class: 'sw-q' }, h('b', null, fmtQty(l.need)), h('span', null, 'pcs')),
+    caseLine(l.sku, l.need, true),
+    clash[l.sku] ? h('div', { class: 'sw-warn' }, '⚠ Is DOC me iska doosra size bhi hai — size dhyan se dekho') : null);
+}
+function bindSwipe(card, l, clash) {
+  var x0 = 0, y0 = 0, dx = 0, drag = false, id = null;
+  card.addEventListener('pointerdown', function (e) { drag = true; id = e.pointerId; x0 = e.clientX; y0 = e.clientY; dx = 0; card.classList.add('drag'); try { card.setPointerCapture(id); } catch (er) {} });
+  card.addEventListener('pointermove', function (e) {
+    if (!drag || e.pointerId !== id) return;
+    dx = e.clientX - x0; var dy = e.clientY - y0;
+    if (Math.abs(dy) > Math.abs(dx) * 1.4 && Math.abs(dx) < 20) return; // let the page scroll
+    card.style.transform = 'translateX(' + dx + 'px) rotate(' + (dx / 18) + 'deg)';
+    card.style.setProperty('--yes', Math.max(0, Math.min(1, dx / 110)));
+    card.style.setProperty('--no', Math.max(0, Math.min(1, -dx / 110)));
+  });
+  var end = function () {
+    if (!drag) return; drag = false; card.classList.remove('drag');
+    if (dx > 100) flingTop(1, l, clash);
+    else if (dx < -100) flingTop(-1, l, clash);
+    else { card.style.transform = ''; card.style.setProperty('--yes', 0); card.style.setProperty('--no', 0); }
+  };
+  card.addEventListener('pointerup', end); card.addEventListener('pointercancel', end);
+}
+function flingTop(dir, l, clash) {
+  var p = pk(); if (!p || !l) return;
+  var card = document.querySelector('.sw-card.top');
+  var go2 = function () {
+    if (card) { card.classList.add('fly'); card.style.transform = 'translateX(' + (dir * 140) + '%) rotate(' + (dir * 24) + 'deg)'; }
+    setTimeout(function () {
+      if (dir > 0) markLine(l.sku, l, false);
+      else { p.later = (p.later || []).filter(function (s) { return s !== l.sku; }).concat([l.sku]); saveUI(); vib(8); renderPack(); }
+    }, 230);
+  };
+  if (dir > 0 && S.settings.requireScan && eanOf(l.sku) && !isAdmin()) { packErr('Pehle product scan karo', 'Is SKU ka barcode scan karna zaroori hai.', l.sku); renderPack(); return; }
+  if (dir > 0 && clash[l.sku]) { sizeCheck(l.sku, clash[l.sku], go2); return; }
+  go2();
+}
+
+/* ---------- box checklist + pack summary ---------- */
+var DEFAULT_CHECKLIST = []; // off unless the admin adds points
+function packChecklist() { var c = S.settings && S.settings.checklist; return Array.isArray(c) ? c : DEFAULT_CHECKLIST; }
+function fmtSecs(s) { s = Math.max(0, s | 0); var m = Math.floor(s / 60); return m ? m + ' min ' + (s % 60) + ' sec' : s + ' sec'; }
+// Draws a clean A4-ish summary (DOC, party, every SKU with qty + case, boxes,
+// checklist, who / when / how long) and queues it like a photo of that DOC.
+function loadImg(src) {
+  return new Promise(function (res) { if (!src) { res(null); return; } var im = new Image(); im.onload = function () { res(im); }; im.onerror = function () { res(null); }; im.src = src; setTimeout(function () { res(null); }, 4000); });
+}
+function packSummaryJob(p, order, lines, pj) {
+  var skus = {}; (pj.boxList || []).forEach(function (b) { if (b.sku) skus[b.sku] = 1; });
+  var ks = Object.keys(skus);
+  return Promise.all(ks.map(function (k) { return loadImg(prodImgSrc(k)); })).then(function (ims) {
+    var map = {}; ks.forEach(function (k, i) { map[k] = ims[i]; });
+    return drawPackSummary(p, order, lines, pj, map);
+  });
+}
+function drawPackSummary(p, order, lines, pj, imgs) {
+  var W = 1080, rowH = 74, top = 380, n = lines.length, items = pj.checklist || [];
+  var bl = pj.boxList || [], blRows = Math.ceil(bl.length / 3);
+  var H = top + n * rowH + 60 + 120 + items.length * 46 + 150 + (bl.length ? 70 + blRows * 92 : 0);
+  var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  var c = cv.getContext('2d');
+  var css = getComputedStyle(document.body), brand = (css.getPropertyValue('--brand') || '#0F766E').trim() || '#0F766E';
+  c.fillStyle = '#ffffff'; c.fillRect(0, 0, W, H);
+  var g = c.createLinearGradient(0, 0, W, 260); g.addColorStop(0, brand); g.addColorStop(1, '#0B1110');
+  c.fillStyle = g; c.fillRect(0, 0, W, 260);
+  c.fillStyle = 'rgba(255,255,255,.75)'; c.font = '700 30px Arial'; c.fillText('PACKPROOF · PACK SUMMARY', 56, 70);
+  c.fillStyle = '#fff'; c.font = '900 68px Arial'; c.fillText(p.doc, 56, 150);
+  c.font = '700 34px Arial'; c.fillText(String(order.p || '').slice(0, 44), 56, 205);
+  c.textAlign = 'right'; c.font = '700 28px Arial'; c.fillStyle = 'rgba(255,255,255,.85)';
+  c.fillText(nowStamp(), W - 56, 70); c.fillText('Packer: ' + (pj.userName || ''), W - 56, 112);
+  c.textAlign = 'left';
+  // info strip
+  var info = [['SKU', String(n)], ['PCS', fmtQty(lines.reduce(function (a, l) { return a + l.qty; }, 0))], ['BOX', String(pj.boxes)], ['TIME', fmtSecs(pj.secs)], ['MODE', pj.mode === 'swipe' ? 'Swipe' : 'Normal']];
+  info.forEach(function (x, i) {
+    var x0 = 56 + i * 196;
+    c.fillStyle = '#F2F5F4'; roundRect(c, x0, 284, 180, 74, 14); c.fill();
+    c.fillStyle = '#6B7A77'; c.font = '700 20px Arial'; c.fillText(x[0], x0 + 16, 312);
+    c.fillStyle = '#0B1110'; c.font = '900 28px Arial'; c.fillText(x[1], x0 + 16, 346);
+  });
+  // table
+  var y = top + 30;
+  c.fillStyle = '#6B7A77'; c.font = '800 22px Arial';
+  c.fillText('SKU / PRODUCT', 56, y); c.textAlign = 'right'; c.fillText('QTY', W - 56, y); c.textAlign = 'left';
+  y += 18;
+  lines.forEach(function (l, i) {
+    var pr = product(l.sku);
+    if (i % 2 === 0) { c.fillStyle = '#F7F9F8'; c.fillRect(40, y, W - 80, rowH); }
+    c.fillStyle = '#0B1110'; c.font = '800 27px Arial'; c.fillText(l.sku.slice(0, 34), 56, y + 32);
+    c.fillStyle = '#6B7A77'; c.font = '500 21px Arial'; c.fillText(((pr && pr.name) || '').slice(0, 40) + (caseText(l.sku, l.qty) ? '  ·  ' + caseText(l.sku, l.qty) : ''), 56, y + 60);
+    c.textAlign = 'right'; c.fillStyle = brand; c.font = '900 34px Arial'; c.fillText(fmtQty(l.qty), W - 56, y + 46); c.textAlign = 'left';
+    c.fillStyle = '#16A34A'; c.font = '900 26px Arial'; c.fillText('✓', W - 200, y + 44);
+    y += rowH;
+  });
+  y += 50;
+  if (bl.length) {
+    c.fillStyle = '#0B1110'; c.font = '900 28px Arial'; c.fillText('Boxes  (' + (pj.photos || 0) + ' photo · ' + (pj.fullBoxes || 0) + ' full box)', 56, y); y += 22;
+    bl.forEach(function (b, i) {
+      var x0 = 56 + (i % 3) * 328, y0 = y + Math.floor(i / 3) * 92;
+      c.fillStyle = b.t === 'photo' ? '#E8F1FF' : '#E7F7EE'; roundRect(c, x0, y0, 312, 80, 14); c.fill();
+      var im = b.sku && imgs[b.sku], tx = x0 + 16;
+      if (im) { c.fillStyle = '#fff'; roundRect(c, x0 + 8, y0 + 8, 64, 64, 10); c.fill(); var sc = Math.min(60 / im.width, 60 / im.height); c.drawImage(im, x0 + 40 - im.width * sc / 2, y0 + 40 - im.height * sc / 2, im.width * sc, im.height * sc); tx = x0 + 84; }
+      c.fillStyle = b.t === 'photo' ? '#1D4ED8' : '#15803D'; c.font = '900 24px Arial';
+      c.fillText('BOX ' + b.n, tx, y0 + 34);
+      c.font = '700 19px Arial';
+      c.fillText(b.t === 'photo' ? '📷 Photo' : '✓ Full' + (b.sku ? ' · ' + (skuParts(b.sku).size || b.sku).slice(0, 14) : ' · mixed'), tx, y0 + 62);
+    });
+    y += blRows * 92 + 48;
+  }
+  if (items.length) {
+    c.fillStyle = '#0B1110'; c.font = '900 28px Arial'; c.fillText('Box checklist', 56, y); y += 44;
+    items.forEach(function (t) { c.fillStyle = '#16A34A'; c.font = '900 26px Arial'; c.fillText('☑', 56, y); c.fillStyle = '#26302E'; c.font = '600 25px Arial'; c.fillText(String(t).slice(0, 60), 96, y); y += 46; });
+  }
+  y += 30;
+  c.fillStyle = '#16A34A'; roundRect(c, 56, y, W - 112, 76, 18); c.fill();
+  c.fillStyle = '#fff'; c.font = '900 32px Arial'; c.textAlign = 'center'; c.fillText('✓ SAB SKU VERIFIED · ' + pj.boxes + ' BOX' + (pj.fullBoxes ? ' (' + pj.fullBoxes + ' FULL)' : ''), W / 2, y + 50); c.textAlign = 'left';
+  return finishCanvas(cv).then(function (img) {
+    var job = { id: 'j' + uid(), kind: 'doc', group: 'packsum', status: 'queued', blob: img.blob, thumb: img.thumb, layers: 1, ver: 1, createdAt: Date.now(),
+      doc: p.doc, party: order.p || '', type: 'summary', label: 'Pack Summary', filename: 'PACK-SUMMARY', userId: pj.userId, userName: pj.userName, token: pj.token };
+    return DB.put(job).then(refreshJobs).then(function () { Outbox.kick(); });
+  });
+}
+function roundRect(c, x, y, w, hh, r) {
+  c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + hh, r); c.arcTo(x + w, y + hh, x, y + hh, r); c.arcTo(x, y + hh, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+}
+
+/* ---------- new SKU (not in the master): photo + SKU + EAN together ---------- */
+function newSkuSheet(pre) {
+  pre = pre || {};
+  var img = '';
+  openSheet(function (sh) {
+    sh.appendChild(h('h2', null, 'Naya product add karo'));
+    sh.appendChild(h('div', { class: 'sh-sub' }, 'Master list me nahi hai? Photo, SKU aur EAN ek saath daal do. Admin baad me check karega.'));
+    var pv = h('button', { class: 'ns-ph', onclick: function () { fi.click(); } }, icon('camera'), h('span', null, 'Product photo'));
+    var fi = h('input', { type: 'file', accept: 'image/*', capture: 'environment', style: { display: 'none' } });
+    fi.addEventListener('change', function () {
+      var f = fi.files && fi.files[0]; if (!f) return;
+      smallImage(f, 256, 0.72).then(function (d) { img = d; clear(pv); pv.appendChild(h('img', { src: d })); pv.classList.add('has'); }, function (e) { toast(e.message, true); });
+    });
+    var sku = h('input', { class: 'inp', placeholder: 'SKU (jaise DT_SUN_VITC_30G)', value: pre.sku || '', autocapitalize: 'characters', autocomplete: 'off' });
+    var ean = h('input', { class: 'inp', placeholder: 'EAN barcode (13 digit)', inputmode: 'numeric', value: pre.ean || '', autocomplete: 'off' });
+    var nm = h('input', { class: 'inp', placeholder: 'Product ka naam (optional)', value: pre.name || '', autocomplete: 'off' });
+    var cs = h('input', { class: 'inp', placeholder: 'Case size (optional, jaise 72 ya 72, 48)', inputmode: 'numeric', autocomplete: 'off' });
+    add(sh, [pv, fi, h('label', { class: 'lb' }, 'SKU'), sku, h('label', { class: 'lb' }, 'EAN'), ean, h('label', { class: 'lb' }, 'Naam'), nm, h('label', { class: 'lb' }, 'Case size'), cs]);
+    var save = h('button', { class: 'btn btn-p', onclick: function () {
+      var d = { sku: sku.value.trim(), ean: ean.value.replace(/\D/g, ''), name: nm.value.trim(), img: img, cases: cs.value };
+      if (!/^[A-Za-z0-9][A-Za-z0-9_\-. ]{2,39}$/.test(d.sku)) { toast('SKU sahi likho', true); sku.focus(); return; }
+      if (d.ean && !/^\d{8,14}$/.test(d.ean)) { toast('EAN 8–14 digit ka hota hai', true); ean.focus(); return; }
+      if (!d.img && !d.ean) { toast('Photo ya EAN me se kuch to do', true); return; }
+      if (!online()) { toast('Internet chahiye', true); return; }
+      save.disabled = true; save.textContent = 'Save ho raha hai…';
+      api(isAdmin() ? 'adminSaveProducts' : 'addNewSku', isAdmin() ? { upsert: [d] } : d).then(function (r) {
+        save.disabled = false; save.textContent = 'Save karo';
+        if (!r.ok) { toast(r.error, true); return; }
+        closeSheet(); toast('✅ ' + d.sku.toUpperCase() + ' add ho gaya');
+        S.settings.catVer = r.ver; syncCatalog(true).then(function () { if (S.screen === 'pack') renderPack(); });
+      });
+    } }, icon('check'), 'Save karo');
+    sh.appendChild(save);
+    sh.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: closeSheet }, 'Cancel'));
+  });
+}
+// Any picked image -> small square-ish data URL (for product photos / courier logos).
+function smallImage(file, side, q, mime) {
+  return decode(file).then(function (bmp) {
+    var src = bmp._img || bmp, sc = Math.min(1, side / Math.max(bmp.width, bmp.height));
+    var cv = document.createElement('canvas'); cv.width = Math.max(1, Math.round(bmp.width * sc)); cv.height = Math.max(1, Math.round(bmp.height * sc));
+    var ctx = cv.getContext('2d');
+    if ((mime || 'image/webp') === 'image/jpeg') { ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, cv.width, cv.height); }
+    ctx.drawImage(src, 0, 0, cv.width, cv.height);
+    try { bmp.close && bmp.close(); } catch (e) {}
+    var d = cv.toDataURL(mime || 'image/webp', q || 0.8);
+    if (!/^data:image\/(webp|png|jpeg)/.test(d)) d = cv.toDataURL('image/png');
+    if (d.length > 58000) d = cv.toDataURL('image/jpeg', 0.6);
+    if (d.length > 58000) throw new Error('Photo bahut badi hai');
+    return d;
+  });
+}
+
+// Full box (no photo): packer taps which product is in it — its image shows
+// on the box row and in the pack summary. "Mixed" = more than one product.
+function pickFullBoxSku(p, boxes) {
+  var o = pendingOrder(p.doc), lines = o ? packLines(o.order) : [];
+  var done = function (sku) { boxes.forEach(function (n) { p.full[n] = sku || 1; }); saveUI(); vib(15); beep('ok'); closeSheet(); renderPackBox(); };
+  if (lines.length === 1) { done(lines[0].sku); return; }
+  openSheet(function (sh) {
+    sh.appendChild(h('h2', null, (boxes.length > 1 ? boxes.length + ' full box' : 'BOX ' + boxes[0]) + ' me kaunsa product hai?'));
+    sh.appendChild(h('div', { class: 'sh-sub' }, 'Photo nahi li ja rahi — product chuno taaki record me image rahe.'));
+    var g = h('div', { class: 'fb-grid' });
+    lines.forEach(function (l) {
+      var pr = product(l.sku), cs = casesOf(l.sku);
+      g.appendChild(h('button', { class: 'fb-t', onclick: function () { done(l.sku); } }, prodThumb(l.sku, 84),
+        h('b', null, (skuParts(l.sku).size || l.sku)), h('small', null, ((pr && pr.name) || l.name || l.sku).slice(0, 40)),
+        cs.length ? h('span', { class: 'badge b-brand' }, '1 case = ' + cs.join(' / ')) : null));
+    });
+    sh.appendChild(g);
+    sh.appendChild(h('button', { class: 'btn btn-g', onclick: function () { done(1); } }, icon('boxes'), 'Mixed / alag-alag product'));
+    sh.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: function () { closeSheet(); renderPackBox(); } }, 'Cancel'));
+  });
 }
 /* =====================================================================
  *  COURIER LOGOS
@@ -5611,10 +6414,16 @@ function courierKey(n) {
 }
 function courierLogoSrc(n) { var k = courierKey(n); return k ? 'assets/couriers/' + k + '.webp' : ''; }
 // Logo tile: real logo on a soft card, or a coloured monogram for local couriers (TRV, Porter, Manual…).
+function courierLogoCustom(n) {
+  var L = (CAT && CAT.logos) || {}, u = String(n || '').trim().toUpperCase();
+  return L[u] || L[u.replace(/\s*B2B$/, '')] || '';
+}
 function courierMark(n, size) {
   var k = courierKey(n), b2b = /B2B/i.test(n), cls = 'cmark' + (size ? ' ' + size : '');
-  var el;
-  if (k) {
+  var el, cu = courierLogoCustom(n);
+  if (cu) {
+    el = h('span', { class: cls + ' logo', style: { background: '#fff' }, title: n }, h('img', { src: cu, alt: n, draggable: 'false' }));
+  } else if (k) {
     el = h('span', { class: cls + ' logo', style: { background: COURIER_INFO[k].bg }, title: n },
       h('img', { src: courierLogoSrc(n), alt: COURIER_INFO[k].name, loading: 'lazy', draggable: 'false' }));
   } else {
@@ -5634,13 +6443,607 @@ function prettyCourier(n) {
   return COURIER_INFO[k].name + (/B2B/i.test(s) ? ' B2B' : '');
 }
 /* =====================================================================
+ *  v5 TOOLS
+ *  · Training video (opens the Drive link — no embed)
+ *  · Role UI (Dispatch users see Home + Dispatch only)
+ *  · Box size search (case size + dimension + weight, no measuring)
+ *  · Admin: box checklist + video link
+ * ===================================================================== */
+function trainingUrl() { var u = S.settings && S.settings.trainingUrl; return u == null ? 'https://drive.google.com/file/d/1y7Rkf2tyX1VkUO9c3fL6pfJk-leVhr_i/view?usp=sharing' : u; }
+function trainingCard(compact) {
+  var u = trainingUrl(); if (!u) return null;
+  return h('a', { class: 'trn' + (compact ? ' sm' : ''), href: u, target: '_blank', rel: 'noopener' },
+    h('span', { class: 'trn-i' }, h('i', { class: 'trn-play' })),
+    h('span', { class: 'trn-t' }, h('b', null, 'Product guide video'), h('small', null, 'Naye ho? Pehle ye video dekho — Drive me khulega')),
+    icon('chev', 'chev'));
+}
+function myRole() { var u = me(); return (u && u.role) || 'packer'; }
+// Bottom bar per role. Dispatch: Home + Dispatch. Others: normal 5 tabs.
+function applyRoleUI() {
+  var r = myRole(), nav = $('bnav'); if (!nav) return;
+  document.body.setAttribute('data-role', r);
+  var bs = nav.querySelectorAll('button'), n = 0;
+  for (var i = 0; i < bs.length; i++) {
+    var g = bs[i].getAttribute('data-go'), show = r === 'dispatch' ? (g === 'home' || g === 'dispatch') : g !== 'dispatch';
+    bs[i].classList.toggle('nhide', !show); if (show) n++;
+  }
+  nav.style.setProperty('--nn', n);
+}
+var DISPATCH_OK = { home: 1, dispatch: 1, profile: 1, boxsize: 1 };
+function roleAllows(name) { return myRole() !== 'dispatch' || !!DISPATCH_OK[name] || !S.sess; }
+
+/* ---------- Box size search ---------- */
+SCR.boxsize = {
+  build: function (el) {
+    el.appendChild(topbar('Box size', 'Case size · dimension · weight', function () { go('home', null, true); }));
+    var q = h('input', { class: 'inp', id: 'bx-q', placeholder: 'SKU / naam likho (jaise best 30)', autocomplete: 'off', enterkeyhint: 'search' });
+    var t = 0;
+    q.addEventListener('input', function () { clearTimeout(t); t = setTimeout(drawBoxSize, 60); });
+    el.appendChild(h('div', { class: 'v5p' }, h('div', { class: 'srch' }, icon('search', 'ico'), q), h('div', { id: 'bx-list' })));
+  },
+  show: function () { drawBoxSize(); setTimeout(function () { var q = $('bx-q'); if (q && !q.value) q.focus(); }, 300); }
+};
+function drawBoxSize() {
+  var w = clear($('bx-list')), qv = ($('bx-q') || {}).value || '';
+  var words = qv.trim();
+  var cart = PRODUCTS.cartons.filter(function (c) { return !words || /BOX|CART|CARTON|B1|B2/i.test(words) || (c.name + ' ' + c.id).toUpperCase().indexOf(words.toUpperCase()) >= 0; });
+  if (!words) {
+    w.appendChild(h('div', { class: 'hint' }, 'Product ka naam ya SKU ka koi bhi hissa likho. Jaise "best", "sun 50", "kojic soap".'));
+  } else {
+    var res = searchProducts(words, 80);
+    w.appendChild(h('div', { class: 'sec' }, h('span', null, 'Products'), h('span', { class: 'sec-n' }, res.length + '')));
+    if (!res.length) w.appendChild(h('div', { class: 'empty' }, 'Kuch nahi mila — doosra shabd try karo'));
+    var l = h('div', { class: 'bx-res' });
+    res.forEach(function (p) { l.appendChild(boxSizeCard(p)); });
+    w.appendChild(l);
+  }
+  if (cart.length) {
+    w.appendChild(h('div', { class: 'sec' }, 'Khali carton / box'));
+    var g = h('div', { class: 'bx-cart' });
+    cart.forEach(function (c) { g.appendChild(h('div', { class: 'bx-c' }, h('b', null, c.name), h('span', null, dimText(c)))); });
+    w.appendChild(g);
+  }
+}
+function boxSizeCard(p) {
+  var bx = p.boxes || [], cs = p.cases || [];
+  return h('div', { class: 'bx-card' },
+    h('div', { class: 'bx-h' }, prodThumb(p.sku, 54), h('div', { class: 'bx-m' }, h('b', null, p.name), h('small', { class: 'mono' }, p.sku),
+      h('div', { class: 'bx-tags' }, cs.length ? cs.map(function (c) { return h('span', { class: 'badge b-brand' }, 'Case ' + c); }) : h('span', { class: 'badge b-mute' }, 'Case size nahi'),
+        p.isNew ? h('span', { class: 'badge b-warn' }, 'NEW') : null))),
+    bx.length ? h('div', { class: 'bx-dims' }, bx.map(function (b, i) {
+      return h('div', { class: 'bx-d' }, h('span', { class: 'bx-n' }, bx.length > 1 ? 'Box ' + (i + 1) : 'Box'),
+        h('b', null, [b.l, b.b, b.h].map(function (x) { return x || '–'; }).join(' × '), h('small', null, ' cm')),
+        b.kg ? h('span', { class: 'bx-kg' }, b.kg + ' kg') : null, b.case ? h('span', { class: 'bx-pc' }, b.case + ' pcs') : null);
+    })) : h('div', { class: 'bx-none' }, 'Dimension abhi nahi hai — admin Excel se daal sakta hai'));
+}
+
+/* ---------- Admin: checklist points + training video link ---------- */
+function packSettingsSheet() {
+  var pts = packChecklist().slice();
+  openSheet(function (sh) {
+    sh.appendChild(h('h2', null, 'Training video & checklist'));
+    sh.appendChild(h('div', { class: 'sh-sub' }, 'Checklist abhi OFF hai (khali). Kabhi zaroorat ho to points add karo — packer ko Complete se pehle tick karna hoga (max 10).'));
+    var list = h('div', { class: 'ck-ed' });
+    function draw() {
+      clear(list);
+      pts.forEach(function (t, i) {
+        var inp = h('input', { class: 'inp', value: t, maxlength: '80' });
+        inp.addEventListener('input', function () { pts[i] = inp.value; });
+        list.appendChild(h('div', { class: 'ck-row' }, h('span', { class: 'ck-n' }, String(i + 1)), inp,
+          h('button', { class: 'ib', 'aria-label': 'Hatao', onclick: function () { pts.splice(i, 1); draw(); } }, icon('trash'))));
+      });
+      if (pts.length < 10) list.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: function () { pts.push(''); draw(); var ins = list.querySelectorAll('input'); if (ins.length) ins[ins.length - 1].focus(); } }, icon('plus'), 'Point add karo'));
+    }
+    draw();
+    sh.appendChild(list);
+    sh.appendChild(h('label', { class: 'lb' }, 'Training video link (Google Drive)'));
+    var vu = h('input', { class: 'inp', value: trainingUrl(), placeholder: 'https://drive.google.com/file/d/…/view', inputmode: 'url' });
+    sh.appendChild(vu);
+    var save = h('button', { class: 'btn btn-p', onclick: function () {
+      var clean = pts.map(function (x) { return String(x || '').trim(); }).filter(String);
+      var url = vu.value.trim();
+      if (url && !/^https:\/\//.test(url)) { toast('Link https:// se shuru hona chahiye', true); return; }
+      save.disabled = true;
+      api('adminSaveSettings', { checklist: clean, trainingUrl: url }).then(function (r) {
+        save.disabled = false;
+        if (!r.ok) { toast(r.error, true); return; }
+        S.settings.checklist = r.settings.checklist || clean; S.settings.trainingUrl = url; ls.set('pp3_settings', S.settings);
+        closeSheet(); toast('✅ Save ho gaya — sab phones par lagega');
+      });
+    } }, icon('check'), 'Save karo');
+    sh.appendChild(save);
+  });
+}
+
+/* ---------- DOC summary for every DOC upload (Photo tab, bulk…) ----------
+ * A few seconds after the last photo of a DOC is uploaded, one summary
+ * picture (DOC-SUMMARY) is made from everything this phone uploaded for that
+ * DOC and saved in the same Drive folder. A newer one replaces the old one.
+ * (Pack flow makes its own PACK-SUMMARY with SKUs, boxes and checklist.) */
+var DOCSUM = {};
+function scheduleDocSummary(doc, party) {
+  if (!doc) return;
+  clearTimeout(DOCSUM[doc]);
+  DOCSUM[doc] = setTimeout(function () { delete DOCSUM[doc]; makeDocSummary(doc, party).catch(function () {}); }, 5000);
+}
+function makeDocSummary(doc, party) {
+  var rows = S.hist.filter(function (x) { return x.doc === doc && x.kind === 'doc' && x.type !== 'summary'; })
+    .sort(function (a, b) { return (a.at || 0) - (b.at || 0); });
+  if (!rows.length) return Promise.resolve();
+  var seen = {}; rows = rows.filter(function (x) { var k = x.label || x.filename; if (seen[k]) return false; seen[k] = 1; return true; });
+  var o = (S.pidx && S.pidx.docs && S.pidx.docs[doc]) || null, u = me() || {};
+  party = party || (o && o.p) || rows[0].party || '';
+  var boxes = rows.filter(function (x) { return x.type === 'box'; }).length;
+  var W = 1080, rowH = 60, H = 420 + rows.length * rowH + 140;
+  var cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  var c = cv.getContext('2d'), brand = (getComputedStyle(document.body).getPropertyValue('--brand') || '#0F766E').trim() || '#0F766E';
+  c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
+  var g = c.createLinearGradient(0, 0, W, 240); g.addColorStop(0, brand); g.addColorStop(1, '#0B1110');
+  c.fillStyle = g; c.fillRect(0, 0, W, 240);
+  c.fillStyle = 'rgba(255,255,255,.75)'; c.font = '700 30px Arial'; c.fillText('PACKPROOF · DOC SUMMARY', 56, 70);
+  c.fillStyle = '#fff'; c.font = '900 66px Arial'; c.fillText(doc, 56, 148);
+  c.font = '700 32px Arial'; c.fillText(String(party).slice(0, 46), 56, 200);
+  c.textAlign = 'right'; c.font = '700 26px Arial'; c.fillStyle = 'rgba(255,255,255,.85)'; c.fillText(nowStamp(), W - 56, 70); c.fillText(u.name || '', W - 56, 110); c.textAlign = 'left';
+  [['PHOTOS', String(rows.length)], ['BOX', String(boxes)], ['OTHER', String(rows.length - boxes)]].forEach(function (x, i) {
+    var x0 = 56 + i * 250; c.fillStyle = '#F2F5F4'; roundRect(c, x0, 266, 230, 78, 14); c.fill();
+    c.fillStyle = '#6B7A77'; c.font = '700 20px Arial'; c.fillText(x[0], x0 + 16, 296);
+    c.fillStyle = '#0B1110'; c.font = '900 32px Arial'; c.fillText(x[1], x0 + 16, 332);
+  });
+  var y = 390;
+  rows.forEach(function (x, i) {
+    if (i % 2 === 0) { c.fillStyle = '#F7F9F8'; c.fillRect(40, y, W - 80, rowH); }
+    var t = new Date(x.at || Date.now());
+    c.fillStyle = '#0B1110'; c.font = '800 27px Arial'; c.fillText((x.label || x.filename || 'Photo').slice(0, 30), 56, y + 39);
+    c.fillStyle = '#6B7A77'; c.font = '500 22px Arial'; c.fillText((x.by || '') + ' · ' + pad2(t.getHours()) + ':' + pad2(t.getMinutes()), 520, y + 39);
+    c.fillStyle = '#16A34A'; c.font = '900 26px Arial'; c.textAlign = 'right'; c.fillText('☁ ✓', W - 56, y + 39); c.textAlign = 'left';
+    y += rowH;
+  });
+  y += 36;
+  c.fillStyle = brand; roundRect(c, 56, y, W - 112, 70, 18); c.fill();
+  c.fillStyle = '#fff'; c.font = '900 30px Arial'; c.textAlign = 'center'; c.fillText(rows.length + ' PHOTO DRIVE ME SAVE · ' + doc, W / 2, y + 46); c.textAlign = 'left';
+  return finishCanvas(cv).then(function (img) {
+    var job = { id: 'j' + uid(), kind: 'doc', group: 'docsum', status: 'queued', blob: img.blob, thumb: img.thumb, layers: 1, ver: 1, createdAt: Date.now(),
+      doc: doc, party: party, type: 'summary', label: 'DOC Summary', filename: 'DOC-SUMMARY', userId: u.id, userName: u.name, token: S.sess && S.sess.token };
+    return DB.put(job).then(refreshJobs).then(function () { Outbox.kick(); });
+  });
+}
+/* =====================================================================
+ *  ADMIN > PRODUCTS  (master data: SKU, name, case sizes, dimension,
+ *  weight, EAN, photo) + Excel / CSV import with a preview.
+ *  Excel is read on the phone (tiny .xlsx reader, no library).
+ * ===================================================================== */
+SCR.products = {
+  build: function (el) {
+    el.appendChild(topbar('Products', 'Master data', 'admin',
+      h('button', { class: 'ib', 'aria-label': 'Naya', onclick: function () { productEditSheet(null); } }, icon('plus'))));
+    var q = h('input', { class: 'inp', id: 'pr-q', placeholder: 'SKU / naam dhoondho', autocomplete: 'off' });
+    q.addEventListener('input', function () { drawProducts(); });
+    var fi = h('input', { type: 'file', id: 'pr-file', accept: '.xlsx,.csv,text/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', style: { display: 'none' } });
+    fi.addEventListener('change', function () { var f = fi.files && fi.files[0]; fi.value = ''; if (f) importProductsFile(f); });
+    el.appendChild(h('div', { class: 'v5p' },
+      h('div', { class: 'pr-acts' },
+        h('button', { class: 'btn btn-p btn-sm', onclick: function () { fi.click(); } }, icon('file'), 'Excel / CSV import'),
+        h('button', { class: 'btn btn-g btn-sm', onclick: downloadProductsCsv }, icon('download'), 'Template / export')),
+      fi,
+      h('div', { class: 'srch' }, icon('search', 'ico'), q),
+      h('div', { class: 'chips', id: 'pr-f' }),
+      h('div', { id: 'pr-list' })));
+  },
+  show: function () {
+    if (!isAdmin()) { go('home'); return; }
+    syncCatalog(true).then(function (ch) { if (ch && S.screen === 'products') drawProducts(); });
+    drawProducts();
+  }
+};
+var PR_FILTERS = [['all', 'Sab'], ['new', 'Packer ne add kiye'], ['noimg', 'Photo nahi'], ['noean', 'EAN nahi'], ['multi', '2+ case size'], ['nodim', 'Dimension nahi'], ['nocase', 'Case size nahi']];
+function prMatch(p, f) {
+  if (f === 'new') return !!p.isNew;
+  if (f === 'noimg') return !prodImgSrc(p.sku);
+  if (f === 'noean') return !eanOf(p.sku);
+  if (f === 'multi') return (p.cases || []).length > 1 || (p.boxes || []).length > 1;
+  if (f === 'nodim') return !(p.boxes && p.boxes.length);
+  if (f === 'nocase') return !(p.cases && p.cases.length);
+  return true;
+}
+function drawProducts() {
+  var fw = clear($('pr-f')), w = clear($('pr-list'));
+  var f = S.prFilter || 'all';
+  PR_FILTERS.forEach(function (x) {
+    var n = PRODUCTS.list.filter(function (p) { return prMatch(p, x[0]); }).length;
+    if (x[0] !== 'all' && !n) return;
+    fw.appendChild(h('button', { class: 'chip' + (f === x[0] ? ' on' : ''), onclick: function () { S.prFilter = x[0]; drawProducts(); } }, x[1] + ' ' + n));
+  });
+  var q = ($('pr-q') || {}).value || '';
+  var list = (q.trim() ? searchProducts(q, 500) : PRODUCTS.list).filter(function (p) { return prMatch(p, f); });
+  w.appendChild(h('div', { class: 'hint' }, list.length + ' products' + (CAT.ver && CAT.ver !== '0' ? ' · last change ' + new Date(+CAT.ver).toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' }) : '')));
+  var l = h('div', { class: 'pr-rows' });
+  list.slice(0, 300).forEach(function (p) {
+    l.appendChild(h('button', { class: 'list-row pr-row', onclick: function () { productEditSheet(p); } }, prodThumb(p.sku, 46),
+      h('div', { class: 'm' }, h('div', { class: 't' }, p.name), h('div', { class: 's mono' }, p.sku),
+        h('div', { class: 'pr-tags' },
+          (p.cases || []).length ? h('span', null, '📦 ' + p.cases.join(' / ')) : h('span', { class: 'w' }, 'case ?'),
+          (p.boxes || []).length ? h('span', null, '📐 ' + p.boxes.length + ' box') : null,
+          eanOf(p.sku) ? h('span', null, '▮▯ EAN') : null,
+          p.isNew ? h('span', { class: 'n' }, 'NEW · ' + (p.by || '')) : null)),
+      icon('chev', 'chev')));
+  });
+  w.appendChild(l);
+}
+// Add / edit one product. Saves to the server catalog (all phones get it).
+function productEditSheet(p) {
+  var isNew = !p, d = p ? JSON.parse(JSON.stringify({ sku: p.sku, name: p.name, ean: eanOf(p.sku), cases: p.cases || [], boxes: p.boxes || [] })) : { sku: '', name: '', ean: '', cases: [], boxes: [] };
+  var img = null;
+  openSheet(function (sh) {
+    sh.appendChild(h('h2', null, isNew ? 'Naya product' : d.sku));
+    if (p && p.isNew) sh.appendChild(h('div', { class: 'banner warn' }, icon('alert', 'ico'), h('div', null, h('b', null, 'Packer ne add kiya: ' + (p.by || '')), h('div', null, 'Check karke Save karo — NEW tag hat jayega.'))));
+    var pv = h('button', { class: 'ns-ph', onclick: function () { fi.click(); } }, p && prodImgSrc(p.sku) ? h('img', { src: prodImgSrc(p.sku) }) : icon('camera'), h('span', null, 'Photo badlo'));
+    if (p && prodImgSrc(p.sku)) pv.classList.add('has');
+    var fi = h('input', { type: 'file', accept: 'image/*', style: { display: 'none' } });
+    fi.addEventListener('change', function () { var f = fi.files && fi.files[0]; if (!f) return; smallImage(f, 256, 0.72).then(function (u) { img = u; clear(pv); pv.appendChild(h('img', { src: u })); pv.classList.add('has'); }, function (e) { toast(e.message, true); }); });
+    var sku = h('input', { class: 'inp', value: d.sku, placeholder: 'SKU', autocapitalize: 'characters' }); if (!isNew) sku.readOnly = true;
+    var nm = h('input', { class: 'inp', value: d.name, placeholder: 'Product naam' });
+    var ean = h('input', { class: 'inp', value: d.ean, placeholder: 'EAN (13 digit)', inputmode: 'numeric' });
+    var cs = h('input', { class: 'inp', value: d.cases.join(', '), placeholder: 'Case size — ek se zyada ho to comma: 72, 48', inputmode: 'numeric' });
+    var bw = h('div', { class: 'pr-boxes' });
+    function drawBoxes() {
+      clear(bw);
+      d.boxes.forEach(function (b, i) {
+        function num(k, ph) { var x = h('input', { class: 'inp', value: b[k] || '', placeholder: ph, inputmode: 'decimal' }); x.addEventListener('input', function () { b[k] = x.value; }); return x; }
+        bw.appendChild(h('div', { class: 'pr-box' }, h('span', { class: 'pr-bn' }, 'Box ' + (i + 1)), num('l', 'L cm'), num('b', 'B cm'), num('h', 'H cm'), num('kg', 'kg'), num('case', 'pcs'),
+          h('button', { class: 'ib', onclick: function () { d.boxes.splice(i, 1); drawBoxes(); } }, icon('trash'))));
+      });
+      if (d.boxes.length < 8) bw.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: function () { d.boxes.push({}); drawBoxes(); } }, icon('plus'), 'Box size add karo'));
+    }
+    drawBoxes();
+    add(sh, [pv, fi, h('label', { class: 'lb' }, 'SKU'), sku, h('label', { class: 'lb' }, 'Naam'), nm, h('label', { class: 'lb' }, 'EAN'), ean,
+      h('label', { class: 'lb' }, 'Case size'), cs, h('label', { class: 'lb' }, 'Dimension + weight (har case box ka)'), h('div', { class: 'hint' }, 'Ek SKU ke 2–4 box ho sakte hain. "pcs" = us box me kitne pcs aate hain.'), bw]);
+    var save = h('button', { class: 'btn btn-p', onclick: function () {
+      var row = { sku: sku.value.trim(), name: nm.value.trim(), ean: ean.value.replace(/\D/g, ''), cases: cs.value,
+        boxes: d.boxes.map(function (b) { return { l: b.l, b: b.b, h: b.h, kg: b.kg, case: b.case }; }) };
+      if (img) row.img = img;
+      if (!/^[A-Za-z0-9][A-Za-z0-9_\-. ]{2,39}$/.test(row.sku)) { toast('SKU sahi likho', true); return; }
+      if (row.ean && !/^\d{8,14}$/.test(row.ean)) { toast('EAN 8–14 digit', true); return; }
+      save.disabled = true; save.textContent = 'Save ho raha hai…';
+      api('adminSaveProducts', { upsert: [row] }).then(function (r) {
+        save.disabled = false; save.textContent = 'Save karo';
+        if (!r.ok) { toast(r.error, true); return; }
+        setCatalog(r); S.settings.catVer = r.ver; closeSheet(); drawProducts(); toast('✅ ' + row.sku.toUpperCase() + ' save ho gaya');
+      });
+    } }, icon('check'), 'Save karo');
+    sh.appendChild(save);
+    if (!isNew) sh.appendChild(h('button', { class: 'btn btn-od btn-sm', onclick: function () {
+      confirmBox(d.sku + ' hatayein?', 'Ye product list se hat jayega (purane orders par asar nahi).', 'Hatao', true).then(function (y) {
+        if (!y) return;
+        api('adminSaveProducts', { remove: [d.sku] }).then(function (r) { if (!r.ok) { toast(r.error, true); return; } setCatalog(r); S.settings.catVer = r.ver; drawProducts(); toast(d.sku + ' hata diya'); });
+      });
+    } }, icon('trash'), 'Product hatao'));
+  });
+}
+
+/* ---------- Excel / CSV ---------- */
+// Column names we understand (any order, any case). Missing columns = untouched.
+var IMPORT_COLS = {
+  sku: [/^SKU/], name: [/^PRODUCT ?NAME/, /^NAME$/, /^PRODUCT$/, /^DESCRIPTION/], cases: [/^CASE ?SIZE/, /^CASE/, /^PCS ?PER ?CASE/],
+  ean: [/^EAN/, /^BARCODE/], l: [/^LENGTH/, /^L$/, /^LEN/], b: [/^BREADTH/, /^WIDTH/, /^B$/, /^W$/], h: [/^HEIGHT/, /^H$/],
+  kg: [/^DEAD ?WEIGHT/, /^WEIGHT/, /^WT/, /^KG/]
+};
+function importProductsFile(f) {
+  busy('File padh rahe hain…');
+  var p = /\.csv$/i.test(f.name) || /csv/.test(f.type) ? f.text().then(parseCsv) : readXlsx(f);
+  p.then(function (rows) { unbusy(); importPreview(planImport(rows), f.name); }, function (e) { unbusy(); toast('File nahi padh paye: ' + (e && e.message || e), true); });
+}
+function planImport(rows) {
+  rows = (rows || []).filter(function (r) { return r && r.some(function (c) { return String(c == null ? '' : c).trim(); }); });
+  if (rows.length < 2) throw new Error('File khali hai');
+  var head = rows[0].map(function (x) { return String(x == null ? '' : x).toUpperCase().replace(/[^A-Z ]/g, ' ').replace(/\s+/g, ' ').trim(); });
+  var col = {};
+  Object.keys(IMPORT_COLS).forEach(function (k) {
+    for (var i = 0; i < head.length; i++) if (IMPORT_COLS[k].some(function (rx) { return rx.test(head[i]); }) && !Object.keys(col).some(function (o) { return col[o] === i; })) { col[k] = i; break; }
+  });
+  if (col.sku == null) throw new Error('"SKU" column nahi mila (pehli row me heading chahiye)');
+  var hasDim = col.l != null || col.b != null || col.h != null || col.kg != null;
+  var by = {}, order = [], bad = [];
+  rows.slice(1).forEach(function (r, ri) {
+    var raw = String(r[col.sku] == null ? '' : r[col.sku]).trim();
+    if (!raw) return;
+    var sku = raw.toUpperCase().replace(/\s+/g, '_');
+    if (!/^[A-Z0-9][A-Z0-9_\-.]{2,39}$/.test(sku)) { bad.push('Row ' + (ri + 2) + ': ' + raw); return; }
+    var o = by[sku];
+    if (!o) { o = by[sku] = { sku: sku, boxes: [], cases: [] }; order.push(sku); }
+    if (col.name != null && String(r[col.name] || '').trim()) o.name = String(r[col.name]).trim();
+    if (col.ean != null && String(r[col.ean] || '').replace(/\D/g, '')) o.ean = String(r[col.ean]).replace(/\.0+$/, '').replace(/\D/g, '');
+    var cc = col.cases != null ? String(r[col.cases] == null ? '' : r[col.cases]).split(/[^\d]+/).map(Number).filter(function (x) { return x > 0; }) : [];
+    cc.forEach(function (x) { if (o.cases.indexOf(x) < 0) o.cases.push(x); });
+    if (hasDim) {
+      var n = function (k) { var v = col[k] != null ? parseFloat(r[col[k]]) : 0; return isFinite(v) && v > 0 ? Math.round(v * 100) / 100 : 0; };
+      var b = { l: n('l'), b: n('b'), h: n('h'), kg: n('kg') };
+      if (cc.length === 1) b.case = cc[0];
+      if (b.l || b.b || b.h || b.kg) o.boxes.push(b);
+    }
+  });
+  var plan = { add: [], change: [], same: 0, bad: bad, hasDim: hasDim, cols: Object.keys(col), cartons: [] };
+  order.forEach(function (sku) {
+    var o = by[sku], cur = product(sku), row = { sku: sku };
+    if (/CART|^B\d_BOX$|_BOX$/.test(sku) && !cur) { plan.cartons.push(sku); return; } // empty cartons live in Box size, not in products
+    if (o.name) row.name = o.name;
+    if (o.ean) row.ean = o.ean;
+    if (o.cases.length) row.cases = o.cases;
+    if (hasDim && o.boxes.length) row.boxes = o.boxes;
+    if (!cur) { plan.add.push(row); return; }
+    var diff = [];
+    if (row.name && row.name !== cur.name) diff.push('naam');
+    if (row.ean && row.ean !== eanOf(sku)) diff.push('EAN');
+    if (row.cases && row.cases.join(',') !== (cur.cases || []).join(',')) diff.push('case ' + (cur.cases || []).join('/') + ' → ' + row.cases.join('/'));
+    if (row.boxes && JSON.stringify(row.boxes) !== JSON.stringify(cur.boxes || [])) diff.push((row.boxes.length) + ' box dimension');
+    if (diff.length) { row._diff = diff; plan.change.push(row); } else plan.same++;
+  });
+  return plan;
+}
+function importPreview(plan, fname) {
+  openSheet(function (sh) {
+    sh.appendChild(h('h2', null, 'Import preview'));
+    sh.appendChild(h('div', { class: 'sh-sub' }, fname + ' · columns: ' + plan.cols.join(', ')));
+    if (plan.cartons.length) sh.appendChild(h('div', { class: 'hint' }, 'Khali carton rows chhod di: ' + plan.cartons.join(', ')));
+    sh.appendChild(h('div', { class: 'imp-k' },
+      h('div', { class: 'ok' }, h('b', null, plan.add.length), h('small', null, 'naye')),
+      h('div', { class: 'warn' }, h('b', null, plan.change.length), h('small', null, 'badlenge')),
+      h('div', null, h('b', null, plan.same), h('small', null, 'same')),
+      plan.bad.length ? h('div', { class: 'err' }, h('b', null, plan.bad.length), h('small', null, 'galat')) : null));
+    var l = h('div', { class: 'imp-list' });
+    plan.add.slice(0, 40).forEach(function (r) { l.appendChild(h('div', { class: 'imp-r add' }, h('b', null, '+ ' + r.sku), h('span', null, [r.name, r.cases ? 'case ' + r.cases.join('/') : '', r.boxes ? r.boxes.length + ' box' : ''].filter(String).join(' · ')))); });
+    plan.change.slice(0, 60).forEach(function (r) { l.appendChild(h('div', { class: 'imp-r ch' }, h('b', null, '~ ' + r.sku), h('span', null, r._diff.join(' · ')))); });
+    plan.bad.slice(0, 10).forEach(function (t) { l.appendChild(h('div', { class: 'imp-r bad' }, h('b', null, '✗'), h('span', null, t))); });
+    sh.appendChild(l);
+    var up = plan.add.concat(plan.change).map(function (r) { var x = Object.assign({}, r); delete x._diff; return x; });
+    var tip = plan.add.some(function (r) { return !r.cases; }) ? h('div', { class: 'hint' }, 'Kuch naye SKU ka case size file me nahi hai — baad me Products me daal dena.') : null;
+    if (tip) sh.appendChild(tip);
+    var go2 = h('button', { class: 'btn btn-p', disabled: !up.length, onclick: function () {
+      go2.disabled = true; busy('Save ho raha hai… 0 / ' + up.length);
+      var i = 0, last = null;
+      (function next() {
+        var part = up.slice(i, i + 150);
+        if (!part.length) { unbusy(); if (last) { setCatalog(last); S.settings.catVer = last.ver; } closeSheet(); drawProducts(); toast('✅ ' + up.length + ' products save ho gaye'); return; }
+        api('adminSaveProducts', { upsert: part }).then(function (r) {
+          if (!r.ok) { unbusy(); go2.disabled = false; toast(r.error, true); return; }
+          last = r; i += part.length; busy('Save ho raha hai… ' + i + ' / ' + up.length); next();
+        });
+      })();
+    } }, icon('check'), up.length ? up.length + ' products save karo' : 'Kuch naya nahi');
+    sh.appendChild(go2);
+    sh.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: closeSheet }, 'Cancel'));
+  });
+}
+function csvCell(v) { v = v == null ? '' : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; }
+// One row per box (same format the import reads back).
+function downloadProductsCsv() {
+  var out = [['SKU', 'PRODUCT NAME', 'CASE SIZE', 'EAN', 'LENGTH', 'BREADTH', 'HEIGHT', 'DEAD WEIGHT']];
+  PRODUCTS.list.forEach(function (p) {
+    var bx = p.boxes && p.boxes.length ? p.boxes : [{}];
+    bx.forEach(function (b) { out.push([p.sku, p.name, b.case || (p.cases || []).join(', '), eanOf(p.sku), b.l || '', b.b || '', b.h || '', b.kg || '']); });
+  });
+  var blob = new Blob(['\ufeff' + out.map(function (r) { return r.map(csvCell).join(','); }).join('\r\n')], { type: 'text/csv' });
+  var a = h('a', { href: URL.createObjectURL(blob), download: 'packproof-products.csv' });
+  document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+function parseCsv(t) {
+  t = String(t || '').replace(/^\ufeff/, '');
+  var rows = [], row = [], cur = '', q = false;
+  for (var i = 0; i < t.length; i++) {
+    var c = t[i];
+    if (q) { if (c === '"') { if (t[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += c; continue; }
+    if (c === '"') q = true;
+    else if (c === ',' || c === ';' || c === '\t') { row.push(cur); cur = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && t[i + 1] === '\n') i++; row.push(cur); rows.push(row); row = []; cur = ''; }
+    else cur += c;
+  }
+  if (cur || row.length) { row.push(cur); rows.push(row); }
+  return rows;
+}
+// Minimal .xlsx reader: unzip (DecompressionStream) + first sheet + shared strings.
+function readXlsx(file) {
+  if (!window.DecompressionStream) return Promise.reject(new Error('Ye browser Excel nahi padh sakta — CSV save karke do'));
+  return file.arrayBuffer().then(function (buf) {
+    var z = unzipIndex(new DataView(buf));
+    var want = function (re) { var k = Object.keys(z).filter(function (n) { return re.test(n); }).sort()[0]; return k ? inflateEntry(buf, z[k]) : Promise.resolve(''); };
+    return Promise.all([want(/^xl\/sharedStrings\.xml$/), want(/^xl\/workbook\.xml$/), want(/^xl\/_rels\/workbook\.xml\.rels$/)]).then(function (a) {
+      var target = 'xl/worksheets/sheet1.xml';
+      try {
+        var wb = new DOMParser().parseFromString(a[1], 'application/xml'), rel = new DOMParser().parseFromString(a[2], 'application/xml');
+        var s1 = wb.getElementsByTagName('sheet')[0], rid = s1 && (s1.getAttribute('r:id') || s1.getAttributeNS('http://schemas.openxmlformats.org/officeDocument/2006/relationships', 'id'));
+        Array.prototype.forEach.call(rel.getElementsByTagName('Relationship'), function (r) { if (r.getAttribute('Id') === rid) { var t = r.getAttribute('Target').replace(/^\//, ''); target = /^xl\//.test(t) ? t : 'xl/' + t; } });
+      } catch (e) {}
+      if (!z[target]) target = Object.keys(z).filter(function (n) { return /^xl\/worksheets\/sheet\d+\.xml$/.test(n); }).sort()[0];
+      if (!target) throw new Error('Sheet nahi mili');
+      return inflateEntry(buf, z[target]).then(function (xml) { return sheetRows(xml, sharedStrings(a[0])); });
+    });
+  });
+}
+function unzipIndex(dv) {
+  var n = dv.byteLength, eocd = -1;
+  for (var i = n - 22; i >= Math.max(0, n - 66000); i--) if (dv.getUint32(i, true) === 0x06054b50) { eocd = i; break; }
+  if (eocd < 0) throw new Error('Ye .xlsx file nahi lagti');
+  var cnt = dv.getUint16(eocd + 10, true), off = dv.getUint32(eocd + 16, true), out = {};
+  var dec = new TextDecoder();
+  for (var k = 0; k < cnt; k++) {
+    if (dv.getUint32(off, true) !== 0x02014b50) break;
+    var method = dv.getUint16(off + 10, true), csize = dv.getUint32(off + 20, true), nlen = dv.getUint16(off + 28, true),
+      xlen = dv.getUint16(off + 30, true), clen = dv.getUint16(off + 32, true), loc = dv.getUint32(off + 42, true);
+    var name = dec.decode(new Uint8Array(dv.buffer, off + 46, nlen));
+    out[name] = { method: method, csize: csize, loc: loc };
+    off += 46 + nlen + xlen + clen;
+  }
+  return out;
+}
+function inflateEntry(buf, e) {
+  var dv = new DataView(buf), l = e.loc;
+  var start = l + 30 + dv.getUint16(l + 26, true) + dv.getUint16(l + 28, true);
+  var data = new Uint8Array(buf, start, e.csize);
+  if (e.method === 0) return Promise.resolve(new TextDecoder().decode(data));
+  var ds = new DecompressionStream('deflate-raw');
+  var w = ds.writable.getWriter(); w.write(data); w.close();
+  return new Response(ds.readable).arrayBuffer().then(function (b) { return new TextDecoder().decode(b); });
+}
+function sharedStrings(xml) {
+  if (!xml) return [];
+  var d = new DOMParser().parseFromString(xml, 'application/xml');
+  return Array.prototype.map.call(d.getElementsByTagName('si'), function (si) {
+    return Array.prototype.map.call(si.getElementsByTagName('t'), function (t) { return t.textContent; }).join('');
+  });
+}
+function colIndex(ref) { var m = /^([A-Z]+)/.exec(ref || ''), n = 0; if (!m) return -1; for (var i = 0; i < m[1].length; i++) n = n * 26 + (m[1].charCodeAt(i) - 64); return n - 1; }
+function sheetRows(xml, ss) {
+  var d = new DOMParser().parseFromString(xml, 'application/xml'), rows = [];
+  Array.prototype.forEach.call(d.getElementsByTagName('row'), function (r) {
+    var out = [], pos = 0;
+    Array.prototype.forEach.call(r.getElementsByTagName('c'), function (c) {
+      var ci = colIndex(c.getAttribute('r')); if (ci < 0) ci = pos; pos = ci + 1;
+      var t = c.getAttribute('t'), v = c.getElementsByTagName('v')[0], val = v ? v.textContent : '';
+      if (t === 's') val = ss[parseInt(val, 10)] || '';
+      else if (t === 'inlineStr') { var is = c.getElementsByTagName('t')[0]; val = is ? is.textContent : ''; }
+      else if (t === 'b') val = val === '1' ? 'TRUE' : 'FALSE';
+      else if (val !== '' && !isNaN(val)) { var num = parseFloat(val); val = Math.abs(num) >= 1e11 ? BigIntSafe(val) : num; }
+      out[ci] = val;
+    });
+    for (var i = 0; i < out.length; i++) if (out[i] === undefined) out[i] = '';
+    rows.push(out);
+  });
+  return rows;
+}
+// EANs stored as numbers ("8.90123456789E12") -> plain digits.
+function BigIntSafe(v) { var n = Number(v); return isFinite(n) ? n.toLocaleString('fullwide', { useGrouping: false }) : v; }
+/* =====================================================================
+ *  DISPATCH CHECK  (role: dispatch / admin)
+ *  DOCs that are packed but have no courier in PI yet (DISPATCH empty or
+ *  "Not Found"). The dispatch person walks the floor, finds each box and
+ *  marks ✓ Mila / ✗ Nahi mila. Every check is logged in the log book.
+ * ===================================================================== */
+S.disp = ls.get('pp5_disp', null); // {wait:{DOC:{pd,a,p,q,n,nf}}, checks:{DOC:{f,by,t,n}}, at, syncedAt}
+SCR.dispatch = {
+  build: function (el) {
+    el.appendChild(topbar('Dispatch check', 'Packed hai · dispatch baaki', function () { go('home', null, true); },
+      h('button', { class: 'ib', 'aria-label': 'Scan', onclick: function () { packScan(onDispatchCode); } }, icon('qr'))));
+    var q = h('input', { class: 'inp', id: 'ds-q', placeholder: 'DOC number / party', autocomplete: 'off', enterkeyhint: 'search' });
+    q.addEventListener('input', drawDispatch);
+    q.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); onDispatchCode(q.value); } });
+    el.appendChild(h('div', { class: 'v5p' },
+      h('div', { id: 'ds-k' }),
+      h('div', { class: 'srch' }, icon('search', 'ico'), q),
+      h('div', { class: 'chips', id: 'ds-f' }),
+      h('div', { id: 'ds-list' })));
+  },
+  show: function () {
+    if (myRole() !== 'dispatch' && !isAdmin()) { go('home'); toast('Dispatch access admin deta hai', true); return; }
+    drawDispatch(); loadDispatch();
+  }
+};
+function loadDispatch() {
+  if (!online()) { toast('Offline — purani list dikha rahe hain', true); return Promise.resolve(); }
+  var r0 = $('ds-sync'); if (r0) r0.classList.add('spinning');
+  return api('getDispatchList').then(function (r) {
+    if (!r.ok) { toast(r.error, true); return; }
+    S.disp = { wait: r.wait || {}, checks: r.checks || {}, at: r.at, syncedAt: Date.now() };
+    ls.set('pp5_disp', S.disp);
+    if (S.screen === 'dispatch') drawDispatch();
+    if (S.screen === 'home') renderHome();
+  });
+}
+function dispList() {
+  var d = S.disp || { wait: {}, checks: {} };
+  return Object.keys(d.wait).map(function (doc) {
+    var w = d.wait[doc]; return { doc: doc, party: w.p, pd: w.pd, age: w.a || 0, qty: w.q, lines: w.n, nf: !!w.nf, chk: d.checks[doc] || null };
+  }).sort(function (a, b) { return (b.age - a.age) || a.doc.localeCompare(b.doc, undefined, { numeric: true }); });
+}
+function drawDispatch() {
+  var all = dispList(), k = clear($('ds-k')), fw = clear($('ds-f')), w = clear($('ds-list'));
+  var found = all.filter(function (x) { return x.chk && x.chk.f; }).length, miss = all.filter(function (x) { return x.chk && !x.chk.f; }).length;
+  k.appendChild(h('div', { class: 'ds-hero' },
+    h('div', null, h('b', null, all.length), h('small', null, 'dispatch baaki')),
+    h('div', { class: 'ok' }, h('b', null, found), h('small', null, 'mila ✓')),
+    h('div', { class: 'err' }, h('b', null, miss), h('small', null, 'nahi mila')),
+    h('button', { class: 'hx-sync', id: 'ds-sync', onclick: function () { loadDispatch(); } }, icon('refresh'), h('span', null, S.disp && S.disp.at ? S.disp.at : ''))));
+  var f = S.dsFilter || 'todo';
+  [['todo', 'Check baaki', all.filter(function (x) { return !x.chk; }).length], ['miss', 'Nahi mila', miss], ['old', '2+ din', all.filter(function (x) { return x.age >= 2; }).length], ['all', 'Sab', all.length]]
+    .forEach(function (x) { fw.appendChild(h('button', { class: 'chip' + (f === x[0] ? ' on' : ''), onclick: function () { S.dsFilter = x[0]; drawDispatch(); } }, x[1] + ' ' + x[2])); });
+  var q = String(($('ds-q') || {}).value || '').trim().toUpperCase();
+  var list = all.filter(function (x) {
+    if (q) return x.doc.indexOf(q) >= 0 || String(x.party).toUpperCase().indexOf(q) >= 0 || x.doc.replace(/\D/g, '').indexOf(q.replace(/\D/g, '') || '§') >= 0;
+    return f === 'all' ? true : f === 'todo' ? !x.chk : f === 'miss' ? x.chk && !x.chk.f : x.age >= 2;
+  });
+  if (!S.disp) { w.appendChild(h('div', { class: 'pk-load' }, h('div', { class: 'spin' }), h('div', null, 'List aa rahi hai…'))); return; }
+  if (!list.length) { w.appendChild(h('div', { class: 'empty' }, h('div', { class: 'big float' }, all.length ? '🔍' : '🎉'), all.length ? 'Is filter me kuch nahi' : 'Sab dispatch ho gaya — kuch baaki nahi')); return; }
+  var l = h('div', { class: 'stagger' });
+  list.slice(0, 300).forEach(function (x) { l.appendChild(dispRow(x)); });
+  w.appendChild(l);
+}
+function dispRow(x) {
+  var st = x.chk ? (x.chk.f ? 'ok' : 'err') : '';
+  return h('div', { class: 'ds-row ' + st, 'data-doc': x.doc },
+    h('div', { class: 'ds-m' },
+      h('div', { class: 'ds-t' }, h('b', null, x.doc), h('span', { class: 'badge ' + (x.age >= 2 ? 'b-err' : x.age === 1 ? 'b-warn' : 'b-ok') }, x.age === 0 ? 'Aaj packed' : x.age + ' din se')),
+      h('div', { class: 'ds-p' }, x.party || '—'),
+      h('div', { class: 'ds-s' }, 'Pack: ' + x.pd + ' · ' + x.lines + ' SKU · ' + fmtQty(x.qty) + ' pcs' + (x.nf ? ' · PI: Not Found' : '')),
+      x.chk ? h('div', { class: 'ds-c' }, (x.chk.f ? '✓ Mila' : '✗ Nahi mila') + ' · ' + x.chk.by + ' ' + x.chk.t + (x.chk.n ? ' · ' + x.chk.n : '')) : null),
+    h('div', { class: 'ds-b' },
+      h('button', { class: 'ds-yes' + (x.chk && x.chk.f ? ' on' : ''), 'aria-label': 'Mila', onclick: function () { dispMark(x.doc, true); } }, icon('check')),
+      h('button', { class: 'ds-no' + (x.chk && !x.chk.f ? ' on' : ''), 'aria-label': 'Nahi mila', onclick: function () { dispMissSheet(x.doc); } }, icon('x'))));
+}
+function dispMissSheet(doc) {
+  openSheet(function (sh) {
+    sh.appendChild(h('h2', null, doc + ' nahi mila?'));
+    sh.appendChild(h('div', { class: 'sh-sub' }, 'Kuch likhna ho to likho (optional).'));
+    var n = h('input', { class: 'inp', placeholder: 'jaise: floor pe nahi hai, galti se dispatch?', maxlength: '120' });
+    sh.appendChild(n);
+    ['Floor pe nahi hai', 'Shayad dispatch ho gaya', 'Box adhura hai'].forEach(function (t) { sh.appendChild(h('button', { class: 'chip', onclick: function () { n.value = t; } }, t)); });
+    sh.appendChild(h('button', { class: 'btn btn-d', onclick: function () { closeSheet(); dispMark(doc, false, n.value); } }, icon('x'), 'Nahi mila — save karo'));
+    sh.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: closeSheet }, 'Cancel'));
+  });
+}
+function dispMark(doc, found, note) {
+  var u = me() || {}, now = new Date();
+  if (!S.disp) return;
+  S.disp.checks[doc] = { f: found ? 1 : 0, by: u.name, t: pad2(now.getHours()) + ':' + pad2(now.getMinutes()), n: note || '' };
+  ls.set('pp5_disp', S.disp); vib(found ? 15 : [40, 30, 40]); beep(found ? 'ok' : 'err');
+  drawDispatch();
+  api('dispatchCheck', doc, !!found, note || '').then(function (r) {
+    if (!r.ok) { toast(r.error, true); return; }
+    S.disp.checks[doc] = r.check; ls.set('pp5_disp', S.disp);
+  });
+}
+function onDispatchCode(code) {
+  var doc = canonDoc(/^\d+$/.test(String(code).trim()) ? S.settings.docPrefix + String(code).trim() : code);
+  if (!doc) return;
+  var q = $('ds-q'); if (q) q.value = '';
+  if (!S.disp || !S.disp.wait[doc]) { packErr(doc + ' list me nahi hai', 'Ye DOC ya to dispatch ho chuka hai, ya abhi pack nahi hua.'); return; }
+  S.dsFilter = 'all'; drawDispatch();
+  var el = document.querySelector('.ds-row[data-doc="' + doc + '"]');
+  if (el) { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit'); }
+  beep('ok'); vib(20);
+}
+// Home for the dispatch role: only what they need.
+function renderDispatchHome(b, u) {
+  var all = dispList(), todo = all.filter(function (x) { return !x.chk; }).length;
+  b.appendChild(h('div', { class: 'hx' },
+    h('div', { class: 'hx-bg' }, h('i', { class: 'b1' }), h('i', { class: 'b2' }), h('i', { class: 'b3' })),
+    h('div', { class: 'hm-hello' },
+      h('button', { class: 'av-ring', onclick: function () { go('profile'); } }, avatar(u, 44)),
+      h('div', { class: 'tx' }, h('div', { class: 'g' }, greet() + ' 👋'), h('div', { class: 'n' }, u.name))),
+    h('div', { class: 'hx-main' },
+      h('div', { class: 'hx-num' }, h('small', null, 'Dispatch baaki'), h('b', null, all.length), h('span', null, todo + ' DOC abhi check karne hain')))));
+  b.appendChild(h('button', { class: 'btn btn-p glow', onclick: function () { go('dispatch'); } }, icon('truck'), 'Dispatch check shuru karo'));
+  b.appendChild(trainingCard(true));
+  b.appendChild(h('div', { class: 'hm-acts stagger' },
+    hmAct('box', 'Box size', 'Dimension / weight', 'c3', function () { go('boxsize'); }),
+    hmAct('qr', 'DOC scan', 'Floor par check', 'c1', function () { go('dispatch'); setTimeout(function () { packScan(onDispatchCode); }, 350); })));
+  if (!S.disp || Date.now() - (S.disp.syncedAt || 0) > 60000) loadDispatch();
+}
+/* =====================================================================
  *  BOOT
  * ===================================================================== */
 function wire() {
   document.addEventListener('click', ripple, true);
   $('lightbox').addEventListener('click', function () { this.className = ''; });
   $('sheetbg').addEventListener('click', closeSheet);
-  var nb = $('bnav').querySelectorAll('button'), ics = ['home', 'box', 'camera', 'cloud', 'clock'];
+  var nb = $('bnav').querySelectorAll('button'), ics = ['home', 'box', 'camera', 'cloud', 'clock', 'truck'];
   for (var i = 0; i < nb.length; i++) {
     nb[i].replaceChild(icon(ics[i]), nb[i].querySelector('svg'));
     nb[i].addEventListener('click', function () {
@@ -5682,7 +7085,9 @@ function boot() {
   applyTheme(ls.get('pp3_theme', 'light'));
   i18nStart();
   wire();
-  var t0 = Date.now(), minSplash = S.sess ? 1500 : 2300;
+  var t0 = Date.now(), minSplash = 1700, fired = false, ready = null;
+  // Tap the splash to skip the logo animation (once the app is ready).
+  $('splash').addEventListener('click', function () { minSplash = 0; if (ready) ready(); });
   var bootRes = null;
   var serverP = hasGAS() && online() ? gs('getBoot', [], 12000).then(function (r) { bootRes = r; }, function () {}) : Promise.resolve();
   DB.open().then(function (ok) {
@@ -5703,7 +7108,8 @@ function boot() {
     return Promise.race([serverP, new Promise(function (r) { setTimeout(r, 6000); })]);
   }).then(function () {
     var wait = Math.max(0, minSplash - (Date.now() - t0));
-    setTimeout(function () {
+    ready = function () {
+      if (fired) return; fired = true;
       if (bootRes && bootRes.ok) {
         S.settings = Object.assign(S.settings, bootRes.settings); ls.set('pp3_settings', S.settings);
         if (bootRes.hasUsers) { S.users = bootRes.users; ls.set('pp3_users', S.users); }
@@ -5713,7 +7119,8 @@ function boot() {
       else if (bootRes && bootRes.ok && !bootRes.hasUsers) go('setup');
       else go('login');
       hideSplash();
-    }, wait);
+    };
+    setTimeout(ready, wait);
   }).catch(function (e) {
     splashMsg('Error: ' + (e && e.message));
     setTimeout(function () { go(S.sess ? 'home' : 'login'); hideSplash(); }, 1500);

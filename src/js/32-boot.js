@@ -5,7 +5,7 @@ function wire() {
   document.addEventListener('click', ripple, true);
   $('lightbox').addEventListener('click', function () { this.className = ''; });
   $('sheetbg').addEventListener('click', closeSheet);
-  var nb = $('bnav').querySelectorAll('button'), ics = ['home', 'box', 'camera', 'cloud', 'clock'];
+  var nb = $('bnav').querySelectorAll('button'), ics = ['home', 'box', 'camera', 'cloud', 'clock', 'truck'];
   for (var i = 0; i < nb.length; i++) {
     nb[i].replaceChild(icon(ics[i]), nb[i].querySelector('svg'));
     nb[i].addEventListener('click', function () {
@@ -47,7 +47,9 @@ function boot() {
   applyTheme(ls.get('pp3_theme', 'light'));
   i18nStart();
   wire();
-  var t0 = Date.now(), minSplash = S.sess ? 1500 : 2300;
+  var t0 = Date.now(), minSplash = 1700, fired = false, ready = null;
+  // Tap the splash to skip the logo animation (once the app is ready).
+  $('splash').addEventListener('click', function () { minSplash = 0; if (ready) ready(); });
   var bootRes = null;
   var serverP = hasGAS() && online() ? gs('getBoot', [], 12000).then(function (r) { bootRes = r; }, function () {}) : Promise.resolve();
   DB.open().then(function (ok) {
@@ -68,7 +70,8 @@ function boot() {
     return Promise.race([serverP, new Promise(function (r) { setTimeout(r, 6000); })]);
   }).then(function () {
     var wait = Math.max(0, minSplash - (Date.now() - t0));
-    setTimeout(function () {
+    ready = function () {
+      if (fired) return; fired = true;
       if (bootRes && bootRes.ok) {
         S.settings = Object.assign(S.settings, bootRes.settings); ls.set('pp3_settings', S.settings);
         if (bootRes.hasUsers) { S.users = bootRes.users; ls.set('pp3_users', S.users); }
@@ -78,7 +81,8 @@ function boot() {
       else if (bootRes && bootRes.ok && !bootRes.hasUsers) go('setup');
       else go('login');
       hideSplash();
-    }, wait);
+    };
+    setTimeout(ready, wait);
   }).catch(function (e) {
     splashMsg('Error: ' + (e && e.message));
     setTimeout(function () { go(S.sess ? 'home' : 'login'); hideSplash(); }, 1500);
