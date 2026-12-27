@@ -16,7 +16,7 @@ SCR.history = {
     function draw() { tab === 'local' ? drawLocalHistory(body, q.value) : drawServerHistory(body, q.value); }
     el._draw = draw;
   },
-  show: function (el) { el._draw(); }
+  show: function (el) { el._draw(); if (online() && S.sess && dispStale()) loadDispatch(); }
 };
 function drawLocalHistory(body, q) {
   clear(body);
@@ -33,7 +33,8 @@ function drawLocalHistory(body, q) {
   groups.slice(0, 120).forEach(function (g) {
     var head = h('div', { style: { display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' } },
       h('div', { style: { flex: 1, minWidth: 0 } }, h('div', { style: { fontWeight: 800 } }, g.kind === 'manifest' ? '📋 ' + g.courier + ' Manifest' : g.kind === 'reship' ? '🔁 Reship · ' + g.doc : g.doc),
-        h('div', { style: { fontSize: '12px', color: 'var(--muted)' } }, (g.party ? g.party + ' · ' : '') + g.items.length + ' photo')));
+        h('div', { style: { fontSize: '12px', color: 'var(--muted)' } }, (g.party ? g.party + ' · ' : '') + g.items.length + ' photo'),
+        g.kind === 'doc' ? dispChip(g.doc) : null));
     if (g.kind === 'doc') {
       head.appendChild(h('button', { class: 'ib', onclick: function () { qrSticker(g.doc); } }, icon('qr')));
       head.appendChild(h('button', { class: 'ib', onclick: function () { waShare(g.doc, g.party, g.items.map(function (x) { return { label: x.label, url: x.url }; })); } }, icon('msg')));

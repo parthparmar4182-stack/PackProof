@@ -163,3 +163,16 @@ body[data-role="dispatch"] .hm-acts{margin-top:12px;}
 .fb-t:active{transform:scale(.97);border-color:var(--brand);}
 .fb-t b{font-size:16px;} .fb-t small{font-size:11.5px;color:var(--muted);line-height:1.25;}
 .us-del{color:var(--err);margin-left:4px;}
+
+/* v5.3 — dispatch status for every packer */
+.ds-chip { display: inline-flex; align-items: center; gap: 4px; margin-top: 6px; font-size: 11px; }
+.ds-chip svg { width: 13px; height: 13px; }
+.ds-none { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--card); color: var(--muted); font-size: 13px; font-weight: 600; margin-bottom: 8px; }
+.ds-none svg { width: 18px; height: 18px; }
+.ds-home { width: 100%; text-align: left; margin-bottom: 14px; display: flex; align-items: center; gap: 12px; padding: 12px 14px; font: inherit; color: inherit; cursor: pointer; }
+.ds-home .ri { flex: none; width: 40px; height: 40px; border-radius: 12px; display: flex; align-items: center; justify-content: center; background: var(--brandSoft); color: var(--brand); }
+.ds-home .ri svg { width: 20px; height: 20px; }
+.ds-home .m { flex: 1; min-width: 0; }
+.ds-home > svg { flex: none; width: 18px; height: 18px; color: var(--muted); }
+.ds-cm { display: flex; align-items: center; }
+.ds-cm img, .ds-cm svg { max-width: 44px; max-height: 32px; }

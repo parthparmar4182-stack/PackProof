@@ -41,7 +41,7 @@ function openSheetUrl(fn) {
   if (w) try { w.document.write('<p style="font-family:sans-serif;padding:20px;color:#666">Sheet khul rahi hai…</p>'); } catch (e) {}
   api(fn).then(function (r) {
     if (r.ok) { if (w) w.location.href = r.url; else openUrl(r.url); }
-    else { toast(r.error, true); if (w) try { w.document.body.innerHTML = '<p style="font-family:sans-serif;padding:20px;color:#c00">' + r.error + '</p>'; } catch (e) {} }
+    else { toast(r.error, true); if (w) try { var pe = w.document.createElement('p'); pe.style.cssText = 'font-family:sans-serif;padding:20px;color:#c00'; pe.textContent = r.error; w.document.body.appendChild(pe); } catch (e) {} }
   });
 }
 function repairFolders() {
