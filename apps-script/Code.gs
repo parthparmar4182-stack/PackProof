@@ -1861,7 +1861,10 @@ function packIndex_(force) {
 function warmPackIndex() {
   if (!settings_().orderSheetId) return;
   var hit = parseInt(C_().get('pidx:hit') || '0', 10);
-  if (!hit || Date.now() - hit > 15 * 60000) return;
+  if (!hit || Date.now() - hit > 15 * 60000) return;   // no phone asked in 15 min: skip (saves trigger quota)
+  var c = C_();
+  if (c.get('pidx:warm')) return;                       // rebuilt < 3 min ago: skip (90 min/day trigger limit)
+  c.put('pidx:warm', '1', 180);
   packIndexPut_(buildPackIndex_());
 }
 function ensurePackTrigger_() {

@@ -166,6 +166,13 @@ t('minute trigger does nothing when no phone asked recently', () => {
   G._cache['pidx:n'] = 'X'; G.warmPackIndex(); assert.strictEqual(G._cache['pidx:n'], 'X');
   G._cache['pidx:n'] = before;
 });
+t('trigger rebuilds at most once per 3 minutes while phones are active', () => {
+  G._cache['pidx:hit'] = String(Date.now()); delete G._cache['pidx:warm'];
+  G.warmPackIndex(); assert.ok(G._cache['pidx:warm'], 'first run rebuilds and sets the throttle');
+  const before = G._cache['pidx:n']; G._cache['pidx:n'] = 'X';
+  G.warmPackIndex(); assert.strictEqual(G._cache['pidx:n'], 'X', 'second run inside 3 min skips');
+  G._cache['pidx:n'] = before;
+});
 t('router exposes v5 functions', () => {
   ['getCatalog', 'adminSaveProducts', 'addNewSku', 'setCourierLogo', 'getDispatchList', 'dispatchCheck'].forEach(fn => {
     const out = JSON.parse(G.doPost({ postData: { contents: JSON.stringify({ fn, args: [] }) } }).getContent());
