@@ -103,6 +103,14 @@ t('pending dispatch list: packed + not dispatched, recent only', () => {
   assert.strictEqual(w.p, 'Packed Waiting'); assert.strictEqual(w.q, 15); assert.strictEqual(w.n, 2); assert.strictEqual(w.a, 2);
   assert.strictEqual(r.wait['DOC-PI-7102'].nf, 1);
 });
+t('photo missing: packed DOC with no photo shows for everyone, logged DOC does not', () => {
+  G._cache && Object.keys(G._cache).filter(k => k.startsWith('pidx')).forEach(k => delete G._cache[k]);
+  const r = G.getNoPhotoList(packer); assert.ok(r.ok, r.error);
+  assert.ok(r.nophoto['DOC-PI-7100'], 'packed 2 days ago, no photo');
+  assert.strictEqual(r.nophoto['DOC-PI-7100'].a, 2);
+  assert.ok(!r.nophoto['DOC-PI-1000'], 'too old');
+  const ix = G.getPackIndex(packer); assert.ok(ix.nophoto['DOC-PI-7100']);
+});
 t('packer sees dispatch status (read-only): baaki + ho gaya with courier', () => {
   const r = G.getDispatchList(packer);
   assert.ok(r.ok, r.error); assert.strictEqual(r.canCheck, false);
@@ -181,8 +189,24 @@ t('trigger rebuilds at most once per 3 minutes while phones are active', () => {
   G.warmPackIndex(); assert.strictEqual(G._cache['pidx:n'], 'X', 'second run inside 3 min skips');
   G._cache['pidx:n'] = before;
 });
+t('messages: packer -> admin, admin reply, other packer cannot see', () => {
+  const other = mk('Golu', 'packer');
+  const s1 = G.sendMessage(packer, 'DOC 7100 ka box chhota hai', null, '7100'); assert.ok(s1.ok, s1.error);
+  assert.strictEqual(s1.msg.d, 'DOC-PI-7100');
+  assert.ok(!G.sendMessage(packer, '   ').ok, 'empty refused');
+  const am = G.getMessages(admin, 0); assert.ok(am.msgs.some(m => m.x === 'DOC 7100 ka box chhota hai'));
+  const tid = s1.msg.t;
+  const rep = G.sendMessage(admin, 'Theek hai, bada box lo', tid); assert.ok(rep.ok, rep.error); assert.strictEqual(rep.msg.t, tid);
+  assert.ok(!G.sendMessage(admin, 'x', 'nope').ok, 'unknown thread');
+  const pm = G.getMessages(packer, 0); assert.strictEqual(pm.msgs.length, 2);
+  assert.strictEqual(G.getMessages(other, 0).msgs.length, 0);
+  assert.strictEqual(G.getMessages(packer, rep.msg.ts).msgs.length, 0, 'since filter');
+  delete G._cache['msgs:n'];  // cache lost -> rebuilt from the Messages sheet
+  assert.strictEqual(G.getMessages(packer, 0).msgs.length, 2);
+  assert.strictEqual(G.sendMessage(packer, 'x'.repeat(900)).msg.x.length, 500);
+});
 t('router exposes v5 functions', () => {
-  ['getCatalog', 'adminSaveProducts', 'addNewSku', 'setCourierLogo', 'getDispatchList', 'dispatchCheck'].forEach(fn => {
+  ['getCatalog', 'adminSaveProducts', 'addNewSku', 'setCourierLogo', 'getDispatchList', 'dispatchCheck', 'sendMessage', 'getMessages', 'getNoPhotoList'].forEach(fn => {
     const out = JSON.parse(G.doPost({ postData: { contents: JSON.stringify({ fn, args: [] }) } }).getContent());
     assert.ok(!/Unknown function/.test(out.error || ''), fn);
   });

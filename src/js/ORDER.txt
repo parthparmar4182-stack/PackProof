@@ -36,4 +36,5 @@
 37-v5-tools.js
 38-admin-products.js
 39-dispatch.js
+40-messages.js
 32-boot.js

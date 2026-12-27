@@ -47,7 +47,8 @@ function apiMap_() {
     logReship: logReship, listReships: listReships, getReshipLogSheetUrl: getReshipLogSheetUrl,
     getPackIndex: getPackIndex, getPackDoc: getPackDoc, submitPack: submitPack,
     getCatalog: getCatalog, adminSaveProducts: adminSaveProducts, addNewSku: addNewSku, setCourierLogo: setCourierLogo,
-    getDispatchList: getDispatchList, dispatchCheck: dispatchCheck };
+    getDispatchList: getDispatchList, dispatchCheck: dispatchCheck,
+    sendMessage: sendMessage, getMessages: getMessages, getNoPhotoList: getNoPhotoList };
 }
 function doPost(e) {
   var out;
@@ -945,6 +946,7 @@ function logDoc(token, docRaw, party) {
       if (rowIdx > 0) sh.getRange(rowIdx, 1, 1, row.length).setValues([row]);
       else sh.appendRow(row);
     });
+    if (cnt.count > 0) clearNoPhoto_(doc);
     return ok_({ count: cnt.count });
   });
 }
@@ -1757,7 +1759,7 @@ function buildPackIndex_() {
   if (tabs.pi && tabs.pi.getLastRow() > 1) {
     var pc = piCols_(headIdx_(tabs.pi));
     if (pc.doc >= 0 && pc.packing >= 0) {
-      var w = Math.max(pc.doc, pc.packing, pc.dispatch, pc.dispatchDate, pc.date) + 1;
+      var w = Math.max(pc.doc, pc.packing, pc.dispatch, pc.dispatchDate, pc.date, pc.uploads, pc.party) + 1;
       tabs.pi.getRange(2, 1, tabs.pi.getLastRow() - 1, w).getValues().forEach(function (r) {
         var d = canonDoc_(r[pc.doc]);
         if (d && /^done$/i.test(String(r[pc.packing]).trim())) done[d] = 1;
@@ -1765,6 +1767,8 @@ function buildPackIndex_() {
           var crr = pc.dispatch >= 0 ? String(r[pc.dispatch] || '').trim() : '';
           var ddv = pc.dispatchDate >= 0 ? r[pc.dispatchDate] : '';
           piInfo[d] = { c: crr, dt: pc.date >= 0 ? parseSheetDate_(r[pc.date]) : null,
+            up: pc.uploads >= 0 && /^yes$/i.test(String(r[pc.uploads]).trim()) ? 1 : 0,
+            p: pc.party >= 0 ? cellStr_(r[pc.party]).slice(0, 60) : '',
             dd: ddv instanceof Date ? fmt_(ddv, 'dd-MM-yyyy') : String(ddv || '').trim().slice(0, 16) };
         }
         // Courier-wise dispatch for today (PI: DISPATCH + DAY DISPATCH, filled by your script).
@@ -1839,7 +1843,17 @@ function buildPackIndex_() {
   wk.forEach(function (d) { if (wait[d].n) w2[d] = wait[d]; });
   st.waitDispatch = Object.keys(w2).length;
   st.sentDocs = nSent;
-  return { ver: String(Date.now()), ts: Date.now(), at: fmt_(new Date(), 'HH:mm'), docs: pending, stats: st, today: Object.keys(packedAt), wait: w2, sent: sent };
+  // Packed in the last NOPHOTO_DAYS_ days but no photo anywhere (PI "Uploads" not Yes and no row in the upload log).
+  var logged = loggedDocs_(), nophoto = {}, nNo = 0, npFrom = new Date(todayD.getTime() - NOPHOTO_DAYS_ * 864e5);
+  Object.keys(done).forEach(function (d) {
+    if (nNo >= NOPHOTO_MAX_ || logged[d]) return;
+    var pi = piInfo[d]; if (pi && pi.up) return;
+    var pd = packDay[d] || (pi && pi.dt) || null; if (!pd || pd < npFrom) return;
+    nophoto[d] = { pd: fmt_(pd, 'dd-MM-yyyy'), a: Math.max(0, Math.round((todayD - pd) / 864e5)), p: pi ? pi.p : '' };
+    nNo++;
+  });
+  st.noPhoto = nNo;
+  return { ver: String(Date.now()), ts: Date.now(), at: fmt_(new Date(), 'HH:mm'), docs: pending, stats: st, today: Object.keys(packedAt), wait: w2, sent: sent, nophoto: nophoto };
 }
 function packIndexGet_() {
   var c = C_(), n = parseInt(c.get('pidx:n') || '0', 10);
@@ -1894,9 +1908,9 @@ function getPackIndex(token, ver) {
     ensurePackTrigger_();
     try { C_().put('pidx:hit', String(Date.now()), 3600); } catch (e) {}
     var idx = packIndex_(false);
-    if (ver && ver === idx.ver) return ok_({ same: true, ver: idx.ver, stats: idx.stats, at: idx.at });
+    if (ver && ver === idx.ver) return ok_({ same: true, ver: idx.ver, stats: idx.stats, at: idx.at, nophoto: idx.nophoto || {} });
     // The "packed, not dispatched" list is only for the Dispatch screen (getDispatchList).
-    return ok_({ ver: idx.ver, ts: idx.ts, at: idx.at, docs: idx.docs, stats: idx.stats, today: idx.today });
+    return ok_({ ver: idx.ver, ts: idx.ts, at: idx.at, docs: idx.docs, stats: idx.stats, today: idx.today, nophoto: idx.nophoto || {} });
   });
 }
 // One DOC, straight from the index (fallback when the phone copy is old).
@@ -2219,5 +2233,96 @@ function dispatchCheck(token, docRaw, found, note) {
       sh.appendRow([fmt_(now, 'dd-MM-yyyy'), fmt_(now, 'HH:mm'), u.name, doc, w ? w.p : '', w ? w.pd : '', found ? 'Mila' : 'Nahi mila', note]);
     } catch (e) {}
     return ok_({ doc: doc, check: checks[doc] });
+  });
+}
+
+
+/* =========================================================================
+ *  v5.4 — PHOTO MISSING + MESSAGES (packer <-> admin)
+ * ========================================================================= */
+var NOPHOTO_DAYS_ = 7, NOPHOTO_MAX_ = 200;
+// DOCs that have at least one photo logged (upload log "Uploads" tab, last 5000 rows).
+function loggedDocs_() {
+  var m = {};
+  try {
+    var id = P_().getProperty('PP_LOG_SHEET_ID'); if (!id) return m;
+    var sh = SpreadsheetApp.openById(id).getSheetByName('Uploads'); if (!sh) return m;
+    var last = sh.getLastRow(); if (last < 2) return m;
+    var from = Math.max(2, last - 4999);
+    sh.getRange(from, 3, last - from + 1, 2).getValues().forEach(function (r) {
+      var d = canonDoc_(r[0]); if (d && (parseInt(r[1], 10) || 0) > 0) m[d] = 1;
+    });
+  } catch (e) {}
+  return m;
+}
+// Remove a DOC from the cached "no photo" list as soon as its photos are logged.
+function clearNoPhoto_(doc) {
+  try {
+    var idx = packIndexGet_();
+    if (idx && idx.nophoto && idx.nophoto[doc]) {
+      delete idx.nophoto[doc]; idx.stats.noPhoto = Object.keys(idx.nophoto).length; idx.ver = String(Date.now());
+      packIndexPut_(idx);
+    }
+  } catch (e) {}
+}
+function getNoPhotoList(token) {
+  return api_(token, false, function () {
+    var idx = packIndex_();
+    return ok_({ nophoto: idx.nophoto || {}, at: idx.at });
+  });
+}
+
+// Messages: one conversation per packer (thread id = packer's user id) with all admins.
+var MSG_HEAD_ = ['Date', 'Time', 'Thread (user id)', 'Thread name', 'From', 'Role', 'Message', 'DOC', 'Id', 'Ts'];
+var MSG_KEEP_ = 400, MSG_MAX_LEN_ = 500;
+function msgSheet_() {
+  var ss = getLogSheet_(), sh = ss.getSheetByName('Messages');
+  if (!sh) { sh = ss.insertSheet('Messages'); sh.getRange(1, 1, 1, MSG_HEAD_.length).setValues([MSG_HEAD_]).setFontWeight('bold'); sh.setFrozenRows(1); }
+  return sh;
+}
+function msgAll_() {
+  var raw = chunkGet_('msgs');
+  if (raw) { try { return JSON.parse(raw); } catch (e) {} }
+  var list = [];
+  try {
+    var sh = msgSheet_(), last = sh.getLastRow();
+    if (last > 1) {
+      var from = Math.max(2, last - MSG_KEEP_ + 1);
+      sh.getRange(from, 1, last - from + 1, MSG_HEAD_.length).getValues().forEach(function (r) {
+        if (!r[8]) return;
+        list.push({ i: String(r[8]), t: String(r[2]), tn: String(r[3]), n: String(r[4]), r: String(r[5]), x: String(r[6]), d: String(r[7] || ''), ts: Number(r[9]) || 0 });
+      });
+    }
+  } catch (e) {}
+  chunkPut_('msgs', JSON.stringify(list), 21600);
+  return list;
+}
+function msgVisible_(u, m) { return u.role === 'admin' || m.t === u.id; }
+function sendMessage(token, text, threadId, docRaw) {
+  return api_(token, false, function (u) {
+    var x = String(text || '').replace(/\r/g, '').trim().slice(0, MSG_MAX_LEN_);
+    if (!x) return fail_('Message khaali hai');
+    var t, tn;
+    if (u.role === 'admin') {
+      var tu = users_().filter(function (y) { return y.id === threadId; })[0];
+      if (!tu) return fail_('Packer nahi mila');
+      t = tu.id; tn = tu.name;
+    } else { t = u.id; tn = u.name; }
+    var doc = docRaw ? (canonDoc_(docRaw) || '') : '';
+    var now = new Date(), m = { i: Utilities.getUuid().slice(0, 12), t: t, tn: tn, n: u.name, r: u.role, x: x, d: doc, ts: now.getTime() };
+    withLock_(15000, function () {
+      var list = msgAll_(); list.push(m);
+      if (list.length > MSG_KEEP_) list = list.slice(list.length - MSG_KEEP_);
+      chunkPut_('msgs', JSON.stringify(list), 21600);
+      try { msgSheet_().appendRow([fmt_(now, 'dd-MM-yyyy'), fmt_(now, 'HH:mm'), t, tn, u.name, u.role, x, doc, m.i, m.ts]); } catch (e) {}
+    });
+    return ok_({ msg: m });
+  });
+}
+function getMessages(token, since) {
+  return api_(token, false, function (u) {
+    var s = Number(since) || 0;
+    var out = msgAll_().filter(function (m) { return m.ts > s && msgVisible_(u, m); });
+    return ok_({ msgs: out.slice(-300), now: Date.now() });
   });
 }

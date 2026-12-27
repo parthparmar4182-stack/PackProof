@@ -16,6 +16,7 @@ function syncPackIndex(force) {
     if (!r.ok) { if (!r.net) toast(r.error, true); return S.pidx; }
     if (r.same && S.pidx) { S.pidx.stats = r.stats; S.pidx.at = r.at; S.pidx.syncedAt = Date.now(); }
     else S.pidx = { ver: r.ver, at: r.at, docs: r.docs || {}, stats: r.stats || {}, today: r.today || [], syncedAt: Date.now() };
+    if (r.nophoto) S.pidx.nophoto = r.nophoto;   // packed DOCs with no photo (v5.4)
     // The server now knows these as packed: forget the local marks.
     Object.keys(S.packDone).forEach(function (d) { if (!S.pidx.docs[d] || Date.now() - S.packDone[d].at > 864e5) delete S.packDone[d]; });
     ls.set('pp4_packdone', S.packDone);

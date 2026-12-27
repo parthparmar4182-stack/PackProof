@@ -25,7 +25,7 @@ function applyRoleUI() {
   }
   nav.style.setProperty('--nn', n);
 }
-var DISPATCH_OK = { home: 1, dispatch: 1, profile: 1, boxsize: 1 };
+var DISPATCH_OK = { home: 1, dispatch: 1, profile: 1, boxsize: 1, messages: 1 };
 function roleAllows(name) { return myRole() !== 'dispatch' || !!DISPATCH_OK[name] || !S.sess; }
 
 /* ---------- Box size search ---------- */
