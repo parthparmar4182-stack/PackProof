@@ -6,7 +6,11 @@
  * ===================================================================== */
 SCR.pack = {
   build: function (el) {
-    el.appendChild(topbar('Pack', null, function () { go('home', null, true); },
+    el.appendChild(topbar('Pack', null, function () {
+      // Back from the box step goes to the SKU list of the same DOC; otherwise Home. Nothing is lost (saved in S.ui).
+      var p = pk(); if (p && p.step === 'box') { p.step = 'verify'; saveUI(); renderPack(); window.scrollTo(0, 0); return; }
+      go('home', null, true);
+    },
       h('button', { class: 'ib', 'aria-label': 'Scan', onclick: function () { packScan(); } }, icon('qr'))));
     el.appendChild(h('div', { id: 'pk-body' }));
   },
@@ -36,6 +40,7 @@ function packTouched(p) { return Object.keys(p.counts || {}).length > 0 || p.ste
 
 /* ---------- main render ---------- */
 function renderPack() {
+  if (deferRender(renderPack)) return;
   var b = clear($('pk-body'));
   var p = pk();
   if (!p || !p.doc) { renderPackPicker(b); return; }
@@ -354,6 +359,7 @@ function setBoxes(p, n) {
 }
 function renderPackBox() {
   var w = $('pk-box'); if (!w) return;
+  if (deferRender(renderPackBox)) return;   // finger is on a slide: refresh after it
   var p = pk(); clear(w);
   p.full = p.full || {};
   var need = p.boxes || 1;
@@ -368,22 +374,45 @@ function renderPackBox() {
     h('div', { class: 'sl' }, 'Kitne box?', h('small', null, 'Number type karo ya − / +')),
     h('button', { 'aria-label': 'Kam', onclick: function () { setBoxes(p, need - 1); renderPackBox(); } }, '−'), num,
     h('button', { 'aria-label': 'Zyada', onclick: function () { setBoxes(p, need + 1); renderPackBox(); } }, '+')));
-  // one row per box
-  var nPh = 0, nFull = 0, pending = [];
+  // Summary first (always on top, so it never goes down below a long list of boxes).
+  var nPh = 0, nFull = 0, pending = [], fullList = [], phList = [];
+  for (var i = 1; i <= need; i++) {
+    var bj = boxPhoto(p, i);
+    if (bj) { nPh++; phList.push({ n: i, j: bj }); } else if (p.full[i]) { nFull++; fullList.push(i); } else pending.push(i);
+  }
+  var pct = Math.round((nPh + nFull) / need * 100);
+  w.appendChild(h('div', { class: 'bx-sum' + (pending.length ? '' : ' ok'), id: 'bx-sum' },
+    h('div', { class: 'bx-sum-h' }, h('b', null, pending.length ? (nPh + nFull) + ' / ' + need + ' box ho gaye' : '✅ Saare ' + need + ' box ho gaye'),
+      h('span', null, pending.length ? pending.length + ' baaki' : 'Ab checklist photo')),
+    h('div', { class: 'bx-bar' }, h('i', { style: 'width:' + pct + '%' })),
+    h('div', { class: 'bx-sum-c' },
+      h('span', null, '📷 ' + nPh + ' photo'), h('span', null, '✓ ' + nFull + ' full box'), h('span', null, '⏳ ' + pending.length + ' baaki'))));
   var list = h('div', { class: 'bxl' });
-  for (var i = 1; i <= need; i++) (function (n) {
-    var j = boxPhoto(p, n), full = !j && p.full[n];
-    if (j) nPh++; else if (full) nFull++; else pending.push(n);
-    var row = h('div', { class: 'bxr ' + (j ? 'ph' : full ? 'full' : 'todo') },
-      j ? h('img', { class: 'bxr-th', src: thumbURL(j), alt: '' }) : full && full !== 1 && prodImgSrc(full) ? prodThumb(full, 46) : h('span', { class: 'bxr-th ic' }, full ? icon('check') : icon('box')),
-      h('div', { class: 'bxr-m' }, h('b', null, 'BOX ' + n + (full && full !== 1 ? ' · ' + (skuParts(full).size || '') : '')),
-        h('small', null, j ? (j.status === 'done' ? '☁ Photo upload ho gayi' : '📷 Photo · upload ho rahi hai') : full ? '✓ Full box' + (full !== 1 ? ' — ' + ((product(full) || {}).name || full) : '') + ' · photo nahi' : 'Photo ya swipe baaki')));
-    if (full) row.appendChild(h('button', { class: 'bxr-undo', onclick: function () { delete p.full[n]; saveUI(); renderPackBox(); } }, '↩'));
-    list.appendChild(row);
-    if (!j && !full) list.appendChild(slideBar('Full box hai → swipe karo (photo nahi)', function () { pickFullBoxSku(p, [n]); }));
-  })(i);
+  // Boxes with a photo: small thumbnails in one line.
+  if (phList.length) {
+    var strip = h('div', { class: 'bx-ph' });
+    phList.forEach(function (x) {
+      strip.appendChild(h('div', { class: 'bx-pt' }, h('img', { src: thumbURL(x.j), alt: '' }), h('b', null, 'BOX ' + x.n), h('small', null, x.j.status === 'done' ? '☁' : '⏳')));
+    });
+    list.appendChild(strip);
+  }
+  // Full boxes: one compact line (a big order can have 50+), tap to see / undo / pick product.
+  if (fullList.length) {
+    list.appendChild(h('button', { class: 'bxr full bx-fl', onclick: function () { fullBoxSheet(p); } },
+      h('span', { class: 'bxr-th ic' }, icon('check')),
+      h('div', { class: 'bxr-m' }, h('b', null, fullList.length + ' full box (photo nahi)'), h('small', null, boxRanges(fullList) + ' · tap: badlo / product')),
+      h('span', { class: 'bxr-undo' }, '›')));
+  }
+  // Pending boxes: one row + slide each. Big order: only the next few, the rest in one slide.
+  var SHOW = 6;
+  pending.slice(0, SHOW).forEach(function (n) {
+    list.appendChild(h('div', { class: 'bxr todo', id: 'bxr-' + n }, h('span', { class: 'bxr-th ic' }, icon('box')),
+      h('div', { class: 'bxr-m' }, h('b', null, 'BOX ' + n), h('small', null, 'Photo lo ya full box ho to swipe karo'))));
+    list.appendChild(slideBar('BOX ' + n + ' full hai → swipe', function () { markFull(p, [n]); }));
+  });
+  if (pending.length > SHOW) list.appendChild(h('div', { class: 'bx-more' }, '+ ' + (pending.length - SHOW) + ' aur box (' + boxRanges(pending.slice(SHOW)) + ')'));
   w.appendChild(list);
-  if (pending.length > 1) w.appendChild(slideBar('Baaki ' + pending.length + ' box full hain → ek swipe', function () { pickFullBoxSku(p, pending); }, 'all'));
+  if (pending.length > 1) w.appendChild(slideBar('Baaki saare ' + pending.length + ' box full hain → ek swipe', function () { markFull(p, pending.slice()); }, 'all'));
   var nxt = nextPendingBox(p);
   w.appendChild(h('button', { class: 'capbig', onclick: function () { packShoot(); } }, h('div', { class: 'cc' }, icon('camera')),
     h('b', null, nxt <= need ? 'BOX ' + nxt + ' ki photo lo' : 'Aur box ki photo'), h('small', null, nPh + ' photo · ' + nFull + ' full box · ' + need + ' total')));
@@ -414,24 +443,87 @@ function renderPackBox() {
   w.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: function () { p.step = 'verify'; saveUI(); renderPack(); } }, icon('back'), 'SKU list par wapas'));
 }
 // Slide-to-confirm bar (drag the knob to the right end).
+// While a finger is on it, screen refreshes (upload status etc.) wait — they used to
+// rebuild the list mid-slide and the slide "jumped back".
+S.sliding = 0;
 function slideBar(label, onDone, cls) {
   var knob = h('span', { class: 'sb-k' }, '»'), fill = h('i', { class: 'sb-f' });
   var bar = h('div', { class: 'sb' + (cls ? ' ' + cls : ''), role: 'button', 'aria-label': label }, fill, h('span', { class: 'sb-t' }, label), knob);
-  var x0 = 0, dx = 0, max = 0, on = false, id = null;
-  knob.addEventListener('pointerdown', function (e) { on = true; id = e.pointerId; x0 = e.clientX; max = bar.clientWidth - knob.offsetWidth - 8; bar.classList.add('drag'); try { knob.setPointerCapture(id); } catch (er) {} e.preventDefault(); });
-  knob.addEventListener('pointermove', function (e) {
+  var x0 = 0, dx = 0, max = 0, on = false, id = null, fired = false;
+  var start = function (e) {
+    if (on || fired || (e.button != null && e.button > 0)) return;
+    on = true; id = e.pointerId; x0 = e.clientX; max = Math.max(40, bar.clientWidth - knob.offsetWidth - 8); dx = 0;
+    S.sliding++; S.slideAt = Date.now(); bar.classList.add('drag'); try { bar.setPointerCapture(id); } catch (er) {} e.preventDefault();
+  };
+  knob.addEventListener('pointerdown', start);
+  bar.addEventListener('pointerdown', function (e) { if (e.target !== knob) start(e); });
+  bar.addEventListener('pointermove', function (e) {
     if (!on || e.pointerId !== id) return;
     dx = Math.max(0, Math.min(max, e.clientX - x0));
     knob.style.transform = 'translateX(' + dx + 'px)'; fill.style.width = (dx + knob.offsetWidth) + 'px';
+    if (dx >= max) end(e);   // reached the end: done, even before the finger lifts
   });
-  var end = function () {
-    if (!on) return; on = false; bar.classList.remove('drag');
-    if (dx >= max * 0.82) { bar.classList.add('ok'); knob.style.transform = 'translateX(' + max + 'px)'; setTimeout(onDone, 160); }
-    else { knob.style.transform = ''; fill.style.width = ''; }
+  var end = function (e) {
+    if (!on || (e && e.pointerId != null && e.pointerId !== id)) return;
+    on = false; S.sliding = Math.max(0, S.sliding - 1); bar.classList.remove('drag');
+    try { bar.releasePointerCapture(id); } catch (er) {}
+    // A cancelled touch (phone took the gesture) still counts if it was mostly across.
+    var need = e && e.type === 'pointercancel' ? 0.6 : 0.75;
+    if (dx >= max * need) { fired = true; bar.classList.add('ok'); knob.style.transform = 'translateX(' + max + 'px)'; vib(12); setTimeout(function () { onDone(); flushDeferredRender(); }, 140); }
+    else { knob.style.transform = ''; fill.style.width = ''; flushDeferredRender(); }
     dx = 0;
   };
-  knob.addEventListener('pointerup', end); knob.addEventListener('pointercancel', end);
+  bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
+  bar.addEventListener('lostpointercapture', function (e) { if (on) end(e); });
   return bar;
+}
+var deferredRender = null;
+function deferRender(fn) {
+  if (S.sliding > 0 && Date.now() - (S.slideAt || 0) > 15000) S.sliding = 0;   // safety: never block refresh for long
+  if (S.sliding > 0) { deferredRender = fn; clearTimeout(deferRender.t); deferRender.t = setTimeout(function () { S.sliding = 0; flushDeferredRender(); }, 15000); return true; }
+  return false;
+}
+function flushDeferredRender() { if (S.sliding > 0 || !deferredRender) return; var f = deferredRender; deferredRender = null; f(); }
+// "1-3, 5, 8-12"
+function boxRanges(l) {
+  var out = [], a = null, b = null;
+  l.forEach(function (n) { if (a == null) { a = b = n; } else if (n === b + 1) b = n; else { out.push(a === b ? a : a + '-' + b); a = b = n; } });
+  if (a != null) out.push(a === b ? a : a + '-' + b);
+  var t = out.join(', '); return t.length > 40 ? t.slice(0, 38) + '…' : t;
+}
+// Swipe = box added straight away (no question). Product of a full box is optional (tap the full box line).
+function markFull(p, boxes) {
+  var o = pendingOrder(p.doc), lines = o ? packLines(o.order) : [];
+  var guess = lines.length === 1 ? lines[0].sku : 1;
+  boxes.forEach(function (n) { if (!p.full[n] && !boxPhoto(p, n)) p.full[n] = guess; });
+  saveUI(); vib(15); beep('ok');
+  toast(boxes.length > 1 ? boxes.length + ' full box jud gaye' : 'BOX ' + boxes[0] + ' full box jud gaya');
+  renderPackBox();
+  // Keep the eye on what is next: the next pending box, else the summary + checklist.
+  requestAnimationFrame(function () {
+    var nx = nextPendingBox(p), el = $('bxr-' + nx) || $('bx-sum');
+    if (el) el.scrollIntoView({ block: el.id === 'bx-sum' ? 'start' : 'center', behavior: 'smooth' });
+  });
+}
+function fullBoxSheet(p) {
+  var o = pendingOrder(p.doc), lines = o ? packLines(o.order) : [];
+  openSheet(function (sh) {
+    var l = Object.keys(p.full).map(Number).filter(function (n) { return p.full[n] && n <= (p.boxes || 1); }).sort(function (a, b) { return a - b; });
+    sh.appendChild(h('h2', null, l.length + ' full box'));
+    sh.appendChild(h('div', { class: 'sh-sub' }, 'Galti se swipe hua ho to ↩ dabao. Product chunna zaroori nahi.'));
+    if (lines.length > 1) sh.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: function () { closeSheet(); pickFullBoxSku(p, l); } }, icon('boxes'), 'Saare full box ka product chuno'));
+    var w = h('div', { class: 'fb-list' });
+    l.forEach(function (n) {
+      var f = p.full[n];
+      w.appendChild(h('div', { class: 'list-row' },
+        f !== 1 && prodImgSrc(f) ? prodThumb(f, 40) : h('div', { class: 'ri' }, icon('check')),
+        h('div', { class: 'm' }, h('div', { class: 't' }, 'BOX ' + n), h('div', { class: 's' }, f !== 1 ? ((product(f) || {}).name || f) : 'Full box')),
+        lines.length > 1 ? h('button', { class: 'ib', 'aria-label': 'Product', onclick: function () { closeSheet(); pickFullBoxSku(p, [n]); } }, icon('boxes')) : null,
+        h('button', { class: 'ib', 'aria-label': 'Hatao', onclick: function () { delete p.full[n]; saveUI(); closeSheet(); renderPackBox(); if (Object.keys(p.full).length) fullBoxSheet(p); } }, '↩')));
+    });
+    sh.appendChild(w);
+    sh.appendChild(h('button', { class: 'btn btn-p', onclick: closeSheet }, 'Theek hai'));
+  });
 }
 function packShoot() {
   var p = pk(), o = pendingOrder(p.doc), party = o ? o.order.p : '';
