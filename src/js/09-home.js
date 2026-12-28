@@ -39,7 +39,7 @@ function renderHome() {
     h('div', { class: 'hx-main' },
       h('div', { class: 'hx-ring' }, ring, h('div', { class: 'hx-pct' }, h('b', { id: 'hx-pct' }, '0'), h('small', null, '% aaj'))),
       h('div', { class: 'hx-num' }, h('small', null, 'Pending Qty'), h('b', { id: 'hx-pq' }, '0'), h('span', { id: 'hx-pd' }, 'Sheet load ho rahi hai…'),
-        h('button', { class: 'hx-sync', id: 'hm-sync', onclick: function () { this.classList.add('spinning'); syncPackIndex(true).then(drawHomeOverview); } },
+        h('button', { class: 'hx-sync', id: 'hm-sync', onclick: function () { this.classList.add('spinning'); syncPackIndex(false, true).then(drawHomeOverview); } },
           icon('refresh'), h('span', { id: 'hm-at' }, '')))),
     h('div', { class: 'hx-pills', id: 'hm-kpis' })));
   b._ring = ring;
@@ -140,7 +140,7 @@ function drawHomeOverview() {
       h('div', { class: 'hm-agel' }, h('span', { class: 'a0' }, 'Aaj ' + a0), h('span', { class: 'a1' }, 'Kal ' + a1), h('span', { class: 'a2' }, '2+ din ' + a2), h('span', { class: 'mut' }, tot2 + ' DOC'))));
   }
   var pn = $('hm-pn'); if (pn) pn.textContent = list.length ? list.length + '' : '';
-  var at = $('hm-at'); if (at) at.textContent = S.pidx ? 'Sync ' + (S.pidx.at || '') : '';
+  var at = $('hm-at'); if (at) { var sa = S.pidx && S.pidx.syncedAt ? new Date(S.pidx.syncedAt) : null; at.textContent = sa ? 'Sync ' + pad2(sa.getHours()) + ':' + pad2(sa.getMinutes()) + ':' + pad2(sa.getSeconds()) : ''; }
   var sb = $('hm-sync'); if (sb) sb.classList.remove('spinning');
   var srch = document.querySelector('#home-body .hm-search');
   drawPendList(srch ? srch.value : '');

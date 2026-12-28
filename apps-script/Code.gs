@@ -1758,7 +1758,22 @@ function AUTHORIZE_ONCE() {
  *  tab before anything is written, then marks the DOC Done.
  * ========================================================================= */
 var PACK_INDEX_TTL_ = 21600;   // cache life (6 h); a 1-minute trigger keeps it fresh
-var PACK_FRESH_MS_ = 120000;   // older than this (and no trigger ran) = rebuild on request
+var PACK_FRESH_MS_ = 15000;     // phones sync every 15 s: index younger than this = answer from cache
+var PACK_MAX_AGE_MS_ = 600000;  // never trust a copy older than 10 min (dates, "aaj / kal")
+var PACK_MOD_SLACK_MS_ = 90000; // Drive's "last edited" time can lag a little: rebuild if the sheet changed near / after the build
+function contentVer_(str) {
+  try { return Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.MD5, str, Utilities.Charset.UTF_8)).slice(0, 16); }
+  catch (e) { return String(Date.now()); }
+}
+// When was the order sheet last edited? Cheap Drive call, cached 10 s so many phones = one call.
+function sheetModAt_() {
+  var c = C_(), k = 'pidx:mod', v = c.get(k);
+  if (v) return parseInt(v, 10) || 0;
+  var t = 0;
+  try { t = DriveApp.getFileById(settings_().orderSheetId).getLastUpdated().getTime(); } catch (e) { t = 0; }
+  try { c.put(k, String(t), 10); } catch (e) {}
+  return t;
+}
 var PACK_CHUNK_ = 90000;       // CacheService value limit is 100 KB
 
 function tabByName_(ss, want) {
@@ -1799,6 +1814,7 @@ function tailRows_(sh, ncols, maxRows) {
 }
 // Reads DATA + PI + PACKING once and returns the compact index.
 function buildPackIndex_() {
+  var t0 = Date.now();
   var s = settings_();
   var ss = SpreadsheetApp.openById(s.orderSheetId);
   var tabs = packTabs_(ss);
@@ -1903,7 +1919,9 @@ function buildPackIndex_() {
     nNo++;
   });
   st.noPhoto = nNo;
-  return { ver: String(Date.now()), ts: Date.now(), at: fmt_(new Date(), 'HH:mm'), docs: pending, stats: st, today: Object.keys(packedAt), wait: w2, sent: sent, nophoto: nophoto };
+  var todayList = Object.keys(packedAt);
+  // ver changes only when the list itself changes, so phones get a tiny "same" reply most of the time.
+  return { ver: contentVer_(JSON.stringify([pending, todayList])), ts: t0, at: fmt_(new Date(), 'HH:mm'), docs: pending, stats: st, today: todayList, wait: w2, sent: sent, nophoto: nophoto };
 }
 function packIndexGet_() {
   var c = C_(), n = parseInt(c.get('pidx:n') || '0', 10);
@@ -1920,13 +1938,25 @@ function packIndexPut_(idx, ttl) {
 function packIndex_(force) {
   if (!force) {
     var hit = packIndexGet_();
-    // Fresh copy (the minute trigger rewrites it) = answer straight from cache, no sheet read.
-    if (hit && (!hit.ts || Date.now() - hit.ts < PACK_FRESH_MS_)) return hit;
-    if (hit) { try { var lk = LockService.getScriptLock(); if (!lk.tryLock(10)) return hit; lk.releaseLock(); } catch (e) { return hit; } }
+    if (hit && hit.ts) {
+      var age = Date.now() - hit.ts;
+      // Fresh copy = answer straight from cache, no sheet read.
+      if (age < PACK_FRESH_MS_) return hit;
+      // Older: read the sheet again only if someone edited it since (cheap check).
+      if (age < PACK_MAX_AGE_MS_) { var mod = sheetModAt_(); if (mod && mod < hit.ts - PACK_MOD_SLACK_MS_) return hit; }
+    } else if (hit) return hit;
+    if (hit) {
+      // One phone rebuilds; the others get the current copy meanwhile (no pile-up of sheet reads).
+      try { if (C_().get('pidx:building')) return hit; } catch (e) {}
+      try { var lk = LockService.getScriptLock(); if (!lk.tryLock(10)) return hit; lk.releaseLock(); } catch (e) { return hit; }
+    }
   }
-  var idx = buildPackIndex_();
-  packIndexPut_(idx);
-  return idx;
+  try { C_().put('pidx:building', '1', 60); } catch (e) {}
+  try {
+    var idx = buildPackIndex_();
+    packIndexPut_(idx);
+    return idx;
+  } finally { try { C_().remove('pidx:building'); } catch (e) {} }
 }
 // Time trigger (every minute): rebuilds the index in the background so a
 // phone's request never waits for the sheet to be read.
@@ -1953,11 +1983,15 @@ function ensurePackTrigger_() {
 }
 
 // Whole pending index (phones keep it locally). `ver` = what the phone has.
-function getPackIndex(token, ver) {
+function getPackIndex(token, ver, fresh) {
   return api_(token, false, function () {
     ensurePackTrigger_();
-    try { C_().put('pidx:hit', String(Date.now()), 3600); } catch (e) {}
-    var idx = packIndex_(false);
+    var c = C_();
+    try { c.put('pidx:hit', String(Date.now()), 3600); } catch (e) {}
+    // "Sync" button: read the sheet now (at most once per 10 s for everyone).
+    var now = !!fresh && !c.get('pidx:fresh');
+    if (now) { try { c.put('pidx:fresh', '1', 10); c.remove('pidx:mod'); } catch (e) {} }
+    var idx = packIndex_(now);
     if (ver && ver === idx.ver) return ok_({ same: true, ver: idx.ver, stats: idx.stats, at: idx.at, nophoto: idx.nophoto || {} });
     // The "packed, not dispatched" list is only for the Dispatch screen (getDispatchList).
     return ok_({ ver: idx.ver, ts: idx.ts, at: idx.at, docs: idx.docs, stats: idx.stats, today: idx.today, nophoto: idx.nophoto || {} });

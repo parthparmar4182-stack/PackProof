@@ -7,11 +7,12 @@ S.pidx = ls.get('pp4_pidx', null);           // {ver, at, docs:{DOC:{p,d,t,a,l:[
 S.packDone = ls.get('pp4_packdone', {});      // DOC -> {at, by} packed from THIS phone (until the server agrees)
 var PIDX = { busy: null, last: 0, listeners: [] };
 function onPackIndex(fn) { PIDX.listeners.push(fn); }
-function syncPackIndex(force) {
+// force: full list (after login). fresh: "Sync" button — server reads the sheet now.
+function syncPackIndex(force, fresh) {
   if (!online() || !hasGAS() || !S.sess) return Promise.resolve(S.pidx);
   if (PIDX.busy) return PIDX.busy;
-  if (!force && Date.now() - PIDX.last < 20000) return Promise.resolve(S.pidx);
-  PIDX.busy = api('getPackIndex', S.pidx && !force ? S.pidx.ver : '').then(function (r) {
+  if (!force && !fresh && Date.now() - PIDX.last < 12000) return Promise.resolve(S.pidx);
+  PIDX.busy = api('getPackIndex', S.pidx && !force ? S.pidx.ver : '', !!fresh).then(function (r) {
     PIDX.busy = null; PIDX.last = Date.now();
     if (!r.ok) {
       // Sheet problem must never block photos: say it once in a while, keep everything else working.
