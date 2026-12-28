@@ -106,10 +106,18 @@ function settings_() {
   if (s.reshipSheetId == null) s.reshipSheetId = '';
   return s;
 }
+// Training videos: up to 5, each {t: title, u: https link}. Old setups had one trainingUrl.
+var TRAINING_MAX_ = 5;
+function trainings_(s) {
+  if (Array.isArray(s.trainings)) return s.trainings;
+  var u = s.trainingUrl == null ? DEFAULT_TRAINING_URL_ : s.trainingUrl;
+  return u ? [{ t: 'Product guide video', u: u }] : [];
+}
 function publicSettings_() {
   var s = settings_();
   return { docPrefix: s.docPrefix, hasOrderSheet: !!s.orderSheetId, version: APP_VERSION, allowGallery: !!s.allowGallery,
     requireScan: !!s.requireScan, eans: s.eans || {}, trainingUrl: s.trainingUrl == null ? DEFAULT_TRAINING_URL_ : s.trainingUrl,
+    trainings: trainings_(s),
     checklist: Array.isArray(s.checklist) ? s.checklist : DEFAULT_CHECKLIST_.slice(), catVer: P_().getProperty('PP_CAT_VER') || '0' };
 }
 
@@ -1570,6 +1578,23 @@ function adminSaveSettings(token, data) {
       var tu = String(data.trainingUrl).trim();
       if (tu && !/^https:\/\/[^\s]{6,400}$/.test(tu)) return fail_('Video link https:// se shuru hona chahiye');
       s.trainingUrl = tu;
+      // An older phone that only knows one link: keep the video list in step with it.
+      if (data.trainings == null && Array.isArray(s.trainings)) {
+        if (!tu) s.trainings = [];
+        else if (!s.trainings.length || s.trainings[0].u !== tu) s.trainings = [{ t: (s.trainings[0] && s.trainings[0].t) || 'Product guide video', u: tu }].concat(s.trainings.slice(1));
+      }
+    }
+    if (data.trainings != null) {
+      if (!Array.isArray(data.trainings)) return fail_('Video list galat hai');
+      var tl = [];
+      for (var ti = 0; ti < data.trainings.length && tl.length < TRAINING_MAX_; ti++) {
+        var tv = data.trainings[ti] || {}, tuu = String(tv.u || '').trim(), ttt = String(tv.t || '').replace(/\s+/g, ' ').trim().slice(0, 60);
+        if (!tuu) continue;
+        if (!/^https:\/\/[^\s]{6,400}$/.test(tuu)) return fail_('Video ' + (ti + 1) + ' ka link https:// se shuru hona chahiye');
+        tl.push({ t: ttt || ('Training video ' + (tl.length + 1)), u: tuu });
+      }
+      s.trainings = tl;
+      s.trainingUrl = tl.length ? tl[0].u : '';   // older phones still see the first video
     }
     if (data.checklist != null) {
       var cl = (Array.isArray(data.checklist) ? data.checklist : []).map(function (x) { return String(x || '').replace(/\s+/g, ' ').trim().slice(0, 80); }).filter(String).slice(0, 10);
