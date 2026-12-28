@@ -48,7 +48,7 @@ function apiMap_() {
     getPackIndex: getPackIndex, getPackDoc: getPackDoc, submitPack: submitPack,
     getCatalog: getCatalog, adminSaveProducts: adminSaveProducts, addNewSku: addNewSku, setCourierLogo: setCourierLogo,
     getDispatchList: getDispatchList, dispatchCheck: dispatchCheck,
-    sendMessage: sendMessage, getMessages: getMessages, getNoPhotoList: getNoPhotoList };
+    sendMessage: sendMessage, getMessages: getMessages, getNoPhotoList: getNoPhotoList, getMsgPeople: getMsgPeople };
 }
 function doPost(e) {
   var out;
@@ -2350,13 +2350,20 @@ function sendMessage(token, text, threadId, docRaw) {
       t = tu.id; tn = tu.name;
     } else { t = u.id; tn = u.name; }
     var doc = docRaw ? (canonDoc_(docRaw) || '') : '';
-    var now = new Date(), m = { i: Utilities.getUuid().slice(0, 12), t: t, tn: tn, n: u.name, r: u.role, x: x, d: doc, ts: now.getTime() };
+    var now = new Date(), m = { i: Utilities.getUuid().slice(0, 12), t: t, tn: tn, u: u.id, n: u.name, r: u.role, x: x, d: doc, ts: now.getTime() };
     withLock_(15000, function () {
       var list = msgAll_(); list.push(m);
       if (list.length > MSG_KEEP_) list = list.slice(list.length - MSG_KEEP_);
       chunkPut_('msgs', JSON.stringify(list), 21600);   // cache only — gone after 6 h
     });
     return ok_({ msg: m });
+  });
+}
+// Names + profile photos for the chat. Admin: everyone. Packer / dispatch: self + admins.
+function getMsgPeople(token) {
+  return api_(token, false, function (u) {
+    var list = users_().filter(function (y) { return u.role === 'admin' || y.id === u.id || y.role === 'admin'; });
+    return ok_({ people: list.map(function (y) { var p = publicUser_(y); return { id: p.id, name: p.name, gender: p.gender, role: p.role, color: p.color, photo: p.photo }; }) });
   });
 }
 function getMessages(token, since) {

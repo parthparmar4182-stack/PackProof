@@ -1,6 +1,6 @@
 // PackProof service worker: app opens even without internet (app shell cache).
 // Network-first, so every new GitHub push reaches phones on next open.
-const CACHE = 'packproof-v5.5';
+const CACHE = 'packproof-v5.6';
 const SHELL = ['./', 'index.html', 'config.js', 'manifest.webmanifest', 'icons/icon-192.png', 'icons/icon-512.png',
   'assets/fonts/DMSans-var.woff', 'assets/fonts/Montserrat-var.woff',
   'assets/couriers/amazon.webp', 'assets/couriers/delhivery.webp', 'assets/couriers/bluedart.webp', 'assets/couriers/dtdc.webp',
