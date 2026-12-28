@@ -1578,6 +1578,11 @@ function adminSaveSettings(token, data) {
       var tu = String(data.trainingUrl).trim();
       if (tu && !/^https:\/\/[^\s]{6,400}$/.test(tu)) return fail_('Video link https:// se shuru hona chahiye');
       s.trainingUrl = tu;
+      // An older phone that only knows one link: keep the video list in step with it.
+      if (data.trainings == null && Array.isArray(s.trainings)) {
+        if (!tu) s.trainings = [];
+        else if (!s.trainings.length || s.trainings[0].u !== tu) s.trainings = [{ t: (s.trainings[0] && s.trainings[0].t) || 'Product guide video', u: tu }].concat(s.trainings.slice(1));
+      }
     }
     if (data.trainings != null) {
       if (!Array.isArray(data.trainings)) return fail_('Video list galat hai');

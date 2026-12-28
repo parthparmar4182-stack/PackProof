@@ -309,6 +309,8 @@ t('training videos: up to 5 with names, old phones still get the first link', ()
   assert.ok(!G.adminSaveSettings(packer, { trainings: [] }).ok, 'packer cannot change');
   const six = Array.from({ length: 7 }, (_, i) => ({ t: 'V' + i, u: 'https://drive.google.com/file/d/' + i + 'xxxxxx/view' }));
   assert.ok(G.adminSaveSettings(admin, { trainings: six }).ok); assert.strictEqual(G.publicSettings_().trainings.length, 5, 'max 5');
+  assert.ok(G.adminSaveSettings(admin, { trainingUrl: 'https://drive.google.com/file/d/OLDPHONE/view' }).ok, 'old phone saves one link');
+  assert.strictEqual(G.publicSettings_().trainings[0].u, 'https://drive.google.com/file/d/OLDPHONE/view'); assert.strictEqual(G.publicSettings_().trainings.length, 5, 'rest kept');
   assert.ok(G.adminSaveSettings(admin, { trainings: [] }).ok); assert.strictEqual(G.publicSettings_().trainings.length, 0); assert.strictEqual(G.publicSettings_().trainingUrl, '');
 });
 t('router exposes v5 functions', () => {
