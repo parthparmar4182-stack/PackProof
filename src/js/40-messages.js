@@ -13,6 +13,29 @@
 ls.set('pp5_msgs', null);   // never keep message text on the phone
 S.msgs = { list: [], since: 0, seen: ls.get('pp5_msg_seen', {}) };
 var MSG = { busy: null, timer: null, open: '' };
+// People in the chat (name + DP). Kept in memory only, refreshed every 10 min.
+S.msgPeople = {}; MSG.pplAt = 0;
+function loadMsgPeople(force) {
+  if (!S.sess || (!force && Date.now() - MSG.pplAt < 600000)) return Promise.resolve();
+  MSG.pplAt = Date.now();
+  var fill = function (l) { (l || []).forEach(function (x) { S.msgPeople[x.id] = x; }); if (S.screen === 'messages') drawMessages(); };
+  return api('getMsgPeople').then(function (r) {
+    if (r.ok) { fill(r.people); return; }
+    // Older server: admin can still use the users list.
+    if (isAdmin()) return api('adminListUsers').then(function (r2) { if (r2.ok) { S.usersCache = r2.users; fill(r2.users); } });
+    MSG.pplAt = Date.now() - 540000;   // retry in a minute
+  });
+}
+// Who wrote this message: by id (new messages), else packer = thread owner, else admin by name.
+function msgPerson(x) {
+  var P = S.msgPeople, id = x.u || (x.r !== 'admin' ? x.t : '');
+  if (id && P[id]) return P[id];
+  var byName = Object.keys(P).map(function (k) { return P[k]; }).filter(function (y) { return y.name === x.n; })[0];
+  if (byName) return byName;
+  var u = me(); if (u && (x.u === u.id || (!x.u && x.n === u.name))) return u;
+  return { id: id, name: x.n || (x.r === 'admin' ? 'Admin' : 'Packer'), role: x.r, gender: 'm' };
+}
+function personOf(id, name) { return S.msgPeople[id] || { id: id, name: name || 'Packer', gender: 'm' }; }
 // Only the "last read" times are kept (no text). Message list stays in memory.
 function msgSave() {
   if (S.msgs.list.length > 400) S.msgs.list = S.msgs.list.slice(-400);
@@ -82,7 +105,7 @@ SCR.messages = {
   },
   show: function (el, params) {
     MSG.open = isAdmin() ? (params && params.thread) || '' : myThread();
-    drawMessages(); syncMessages(); msgLoop();
+    loadMsgPeople(); drawMessages(); syncMessages(); msgLoop();
   }
 };
 function drawMessages() {
@@ -97,9 +120,9 @@ function drawMsgThreads(b) {
   var l = h('div', { class: 'stagger' });
   ts.forEach(function (t) {
     l.appendChild(h('button', { class: 'list-row msg-th' + (t.unread ? ' un' : ''), onclick: function () { MSG.open = t.id; drawMessages(); } },
-      h('div', { class: 'ri' }, icon('user')),
-      h('div', { class: 'm' }, h('div', { class: 't' }, t.name || 'Packer'),
-        h('div', { class: 's' }, (t.last.r === 'admin' ? 'Aap: ' : '') + t.last.x)),
+      h('div', { class: 'msg-av' }, avatar(personOf(t.id, t.name), 44)),
+      h('div', { class: 'm' }, h('div', { class: 't' }, (personOf(t.id, t.name).name) || t.name || 'Packer'),
+        h('div', { class: 's' }, (t.last.r === 'admin' ? (t.last.n || 'Admin') + ': ' : '') + t.last.x)),
       h('div', { class: 'msg-meta' }, h('small', null, msgTime(t.last.ts)), t.unread ? h('b', { class: 'msg-cnt' }, t.unread) : null)));
   });
   b.appendChild(l);
@@ -111,21 +134,35 @@ function msgTime(ts) {
 }
 function drawMsgChat(b, t) {
   var list = S.msgs.list.filter(function (x) { return x.t === t; });
-  var name = isAdmin() ? ((list[0] && list[0].tn) || (findUserName(t)) || 'Packer') : 'Admin';
-  b.appendChild(h('div', { class: 'msg-hd' }, icon(isAdmin() ? 'user' : 'users'), h('b', null, name)));
+  var hd = h('div', { class: 'msg-hd' });
+  if (isAdmin()) {
+    var pu = personOf(t, (list[0] && list[0].tn) || findUserName(t));
+    hd.appendChild(h('div', { class: 'msg-av' }, avatar(pu, 40)));
+    hd.appendChild(h('div', { class: 'm' }, h('b', null, pu.name || 'Packer'), h('small', null, roleLabel(pu.role || 'packer'))));
+  } else {
+    var ads = Object.keys(S.msgPeople).map(function (k) { return S.msgPeople[k]; }).filter(function (y) { return y.role === 'admin' && y.active !== false; });
+    var st = h('div', { class: 'msg-avs' });
+    (ads.length ? ads.slice(0, 3) : [{ name: 'Admin', gender: 'm', color: '#1FA38A' }]).forEach(function (a) { st.appendChild(avatar(a, 36)); });
+    hd.appendChild(st);
+    hd.appendChild(h('div', { class: 'm' }, h('b', null, 'Admin'), h('small', null, ads.length ? ads.map(function (a) { return a.name; }).join(', ') : 'Sabhi admin ye chat dekhte hain')));
+  }
+  b.appendChild(hd);
   var box = h('div', { class: 'msg-list' });
   box.appendChild(h('div', { class: 'msg-note' }, icon('lock'), 'Messages kahin save nahi hote — 6 ghante baad apne aap mit jaate hain.'));
   if (!list.length) box.appendChild(h('div', { class: 'empty' }, isAdmin() ? 'Pehla message likho' : 'Koi dikkat, sawaal ya DOC ki baat? Admin ko yahan likho.'));
-  var lastDay = '';
+  var lastDay = '', lastWho = '';
   list.forEach(function (x) {
     var day = new Date(x.ts).toDateString();
-    if (day !== lastDay) { box.appendChild(h('div', { class: 'msg-day' }, day === new Date().toDateString() ? 'Aaj' : msgTime(x.ts).split(' ')[0])); lastDay = day; }
-    var mine = isAdmin() ? x.r === 'admin' : x.r !== 'admin';
-    box.appendChild(h('div', { class: 'msg ' + (mine ? 'me' : 'them') },
-      !mine || isAdmin() ? h('div', { class: 'msg-n2' }, x.n) : null,
+    if (day !== lastDay) { box.appendChild(h('div', { class: 'msg-day' }, day === new Date().toDateString() ? 'Aaj' : msgTime(x.ts).split(' ')[0])); lastDay = day; lastWho = ''; }
+    var u0 = me() || {}, mine = x.u ? x.u === u0.id : (isAdmin() ? x.r === 'admin' && x.n === u0.name : x.r !== 'admin');
+    var who = msgPerson(x), wk = (x.u || x.n || '') + '|' + x.r, first = wk !== lastWho; lastWho = wk;
+    var bub = h('div', { class: 'msg ' + (mine ? 'me' : 'them') },
+      !mine && first ? h('div', { class: 'msg-n2' }, (who.name || x.n) + (x.r === 'admin' ? ' · Admin' : '')) : null,
       h('div', { class: 'msg-x' }, x.x),
       x.d ? h('button', { class: 'msg-doc', onclick: function () { go('pack', { doc: x.d }); } }, icon('box'), x.d) : null,
-      h('div', { class: 'msg-t' }, msgTime(x.ts) + (x.pending ? ' · bhej rahe…' : x.err ? ' · ❌ nahi gaya' : ''))));
+      h('div', { class: 'msg-t' }, msgTime(x.ts) + (x.pending ? ' · bhej rahe…' : x.err ? ' · ❌ nahi gaya' : '')));
+    // Their messages: DP + name on the left (first of a group), so you know who wrote.
+    box.appendChild(mine ? bub : h('div', { class: 'msg-line' + (first ? '' : ' cont') }, h('div', { class: 'msg-av sm' }, first ? avatar(who, 32) : null), bub));
   });
   b.appendChild(box);
   // composer
@@ -145,7 +182,7 @@ function msgSend(t, text, docRaw) {
   if (!online()) { toast('Internet nahi hai — message baad me bhejo', true); return; }
   var doc = String(docRaw || '').trim();
   if (doc) doc = canonDoc(/^\d+$/.test(doc) ? S.settings.docPrefix + doc : doc) || '';
-  var u = me() || {}, tmp = { i: 'tmp' + Date.now(), t: t, tn: isAdmin() ? findUserName(t) : u.name, n: u.name, r: u.role, x: text.slice(0, 500), d: doc, ts: Date.now(), pending: 1 };
+  var u = me() || {}, tmp = { i: 'tmp' + Date.now(), t: t, tn: isAdmin() ? findUserName(t) : u.name, u: u.id, n: u.name, r: u.role, x: text.slice(0, 500), d: doc, ts: Date.now(), pending: 1 };
   S.msgs.list.push(tmp); drawMessages();
   api('sendMessage', text, isAdmin() ? t : null, doc).then(function (r) {
     var k = S.msgs.list.indexOf(tmp);
@@ -161,14 +198,14 @@ function msgNewThreadSheet() {
   api('adminListUsers').then(function (r) {
     unbusy();
     if (!r.ok) { toast(r.error, true); return; }
-    S.usersCache = r.users;
+    S.usersCache = r.users; r.users.forEach(function (x) { if (!S.msgPeople[x.id]) S.msgPeople[x.id] = x; });
     var others = r.users.filter(function (x) { return x.role !== 'admin' && x.active !== false; });
     openSheet(function (sh) {
       sh.appendChild(h('h2', null, 'Kisko message bhejna hai?'));
       if (!others.length) sh.appendChild(h('div', { class: 'sh-sub' }, 'Abhi koi packer nahi hai.'));
       others.forEach(function (x) {
         sh.appendChild(h('button', { class: 'list-row', onclick: function () { closeSheet(); MSG.open = x.id; drawMessages(); } },
-          h('div', { class: 'ri' }, icon('user')), h('div', { class: 'm' }, h('div', { class: 't' }, x.name), h('div', { class: 's' }, roleLabel(x.role))), icon('chev')));
+          h('div', { class: 'msg-av' }, avatar(x, 40)), h('div', { class: 'm' }, h('div', { class: 't' }, x.name), h('div', { class: 's' }, roleLabel(x.role))), icon('chev')));
       });
       sh.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: closeSheet }, 'Cancel'));
     });

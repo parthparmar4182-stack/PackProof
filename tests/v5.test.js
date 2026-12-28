@@ -221,6 +221,13 @@ t('messages: packer -> admin, admin reply, other packer cannot see', () => {
   const rep = G.sendMessage(admin, 'Theek hai, bada box lo', tid); assert.ok(rep.ok, rep.error); assert.strictEqual(rep.msg.t, tid);
   assert.ok(!G.sendMessage(admin, 'x', 'nope').ok, 'unknown thread');
   const pm = G.getMessages(packer, 0); assert.strictEqual(pm.msgs.length, 2);
+  assert.ok(rep.msg.u && s1.msg.u && rep.msg.u !== s1.msg.u, 'sender id on each message');
+  const pp = G.getMsgPeople(packer); assert.ok(pp.ok, pp.error);
+  assert.ok(pp.people.some(x => x.id === rep.msg.u && x.role === 'admin' && x.name === 'Rahul'), 'packer sees admin name');
+  assert.ok(pp.people.some(x => x.id === s1.msg.u), 'and self');
+  assert.ok(!pp.people.some(x => x.name === 'Golu'), 'not other packers');
+  assert.ok(pp.people.every(x => !('pin' in x) && !('pinHash' in x) && !('token' in x)), 'no secrets');
+  assert.ok(G.getMsgPeople(admin).people.some(x => x.name === 'Golu'), 'admin sees everyone');
   assert.strictEqual(G.getMessages(other, 0).msgs.length, 0);
   assert.strictEqual(G.getMessages(packer, rep.msg.ts).msgs.length, 0, 'since filter');
   // Not saved anywhere: no 'Messages' tab in any sheet, and messages older than 6 h are gone.
@@ -265,7 +272,7 @@ t('photos upload even when the order sheet is NOT connected / not shared', () =>
   } finally { P.setProperty('PP_SETTINGS', keep); Object.keys(G._cache).filter(k => k.startsWith('pidx')).forEach(k => delete G._cache[k]); }
 });
 t('router exposes v5 functions', () => {
-  ['getCatalog', 'adminSaveProducts', 'addNewSku', 'setCourierLogo', 'getDispatchList', 'dispatchCheck', 'sendMessage', 'getMessages', 'getNoPhotoList'].forEach(fn => {
+  ['getCatalog', 'adminSaveProducts', 'addNewSku', 'setCourierLogo', 'getDispatchList', 'dispatchCheck', 'sendMessage', 'getMessages', 'getNoPhotoList', 'getMsgPeople'].forEach(fn => {
     const out = JSON.parse(G.doPost({ postData: { contents: JSON.stringify({ fn, args: [] }) } }).getContent());
     assert.ok(!/Unknown function/.test(out.error || ''), fn);
   });

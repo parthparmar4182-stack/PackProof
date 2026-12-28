@@ -24,7 +24,7 @@ function startSession(r, pin) {
 }
 function logout(silent, forget) {
   S.sess = null; ls.set('pp3_sess', null); S.ov = null;
-  S.msgs = { list: [], since: 0, seen: {} }; ls.set('pp5_msg_seen', null); ls.set('pp5_msg_nt', null); clearTimeout(MSG.timer); // next user on this phone must not see these chats
+  S.msgs = { list: [], since: 0, seen: {} }; ls.set('pp5_msg_seen', null); ls.set('pp5_msg_nt', null); clearTimeout(MSG.timer); S.msgPeople = {}; MSG.pplAt = 0; // next user on this phone must not see these chats
   if (forget) ls.set('pp3_last', null);
   $('bnav').className = '';
   go('login');
