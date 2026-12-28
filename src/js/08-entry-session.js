@@ -53,9 +53,14 @@ function enterApp(restore) {
 }
 function afterLogin() {
   syncPackIndex(true).then(function () { if (S.screen === 'home') drawHomeOverview(); if (S.screen === 'pack') renderPack(); });
+  // Auto sync every 15 s while the app is open (any screen). Small "same" reply when nothing changed.
   if (!PIDX.timer) PIDX.timer = setInterval(function () {
-    if (S.sess && !document.hidden) syncPackIndex(false).then(function () { if (S.screen === 'home') drawHomeOverview(); });
-  }, 30000);
+    if (!S.sess || document.hidden) return;
+    syncPackIndex(false).then(function () {
+      if (S.screen === 'home') drawHomeOverview();   // pack screen is not redrawn under the packer's hands
+      if (S.screen === 'dispatch' && typeof loadDispatch === 'function') loadDispatch();
+    });
+  }, 15000);
   packReminderLoop();
   updateBell();
   if (S.justJoined) {

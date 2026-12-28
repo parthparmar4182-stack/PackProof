@@ -21,6 +21,7 @@ function wire() {
   window.addEventListener('offline', function () { updateNet(); onJobsChanged(); });
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) {
+      if (S.sess) syncPackIndex(false).then(function () { if (S.screen === 'home') drawHomeOverview(); });   // fresh list as soon as the app is back
       // Coming back after screen-off / switching apps: anything that was
       // mid-upload when the OS froze us is simply retried (server de-dupes).
       S.jobs.forEach(function (j) {

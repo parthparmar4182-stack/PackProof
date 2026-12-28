@@ -2795,9 +2795,14 @@ function enterApp(restore) {
 }
 function afterLogin() {
   syncPackIndex(true).then(function () { if (S.screen === 'home') drawHomeOverview(); if (S.screen === 'pack') renderPack(); });
+  // Auto sync every 15 s while the app is open (any screen). Small "same" reply when nothing changed.
   if (!PIDX.timer) PIDX.timer = setInterval(function () {
-    if (S.sess && !document.hidden) syncPackIndex(false).then(function () { if (S.screen === 'home') drawHomeOverview(); });
-  }, 30000);
+    if (!S.sess || document.hidden) return;
+    syncPackIndex(false).then(function () {
+      if (S.screen === 'home') drawHomeOverview();   // pack screen is not redrawn under the packer's hands
+      if (S.screen === 'dispatch' && typeof loadDispatch === 'function') loadDispatch();
+    });
+  }, 15000);
   packReminderLoop();
   updateBell();
   if (S.justJoined) {
@@ -3039,7 +3044,7 @@ function renderHome() {
     h('div', { class: 'hx-main' },
       h('div', { class: 'hx-ring' }, ring, h('div', { class: 'hx-pct' }, h('b', { id: 'hx-pct' }, '0'), h('small', null, '% aaj'))),
       h('div', { class: 'hx-num' }, h('small', null, 'Pending Qty'), h('b', { id: 'hx-pq' }, '0'), h('span', { id: 'hx-pd' }, 'Sheet load ho rahi hai…'),
-        h('button', { class: 'hx-sync', id: 'hm-sync', onclick: function () { this.classList.add('spinning'); syncPackIndex(true).then(drawHomeOverview); } },
+        h('button', { class: 'hx-sync', id: 'hm-sync', onclick: function () { this.classList.add('spinning'); syncPackIndex(false, true).then(drawHomeOverview); } },
           icon('refresh'), h('span', { id: 'hm-at' }, '')))),
     h('div', { class: 'hx-pills', id: 'hm-kpis' })));
   b._ring = ring;
@@ -3140,7 +3145,7 @@ function drawHomeOverview() {
       h('div', { class: 'hm-agel' }, h('span', { class: 'a0' }, 'Aaj ' + a0), h('span', { class: 'a1' }, 'Kal ' + a1), h('span', { class: 'a2' }, '2+ din ' + a2), h('span', { class: 'mut' }, tot2 + ' DOC'))));
   }
   var pn = $('hm-pn'); if (pn) pn.textContent = list.length ? list.length + '' : '';
-  var at = $('hm-at'); if (at) at.textContent = S.pidx ? 'Sync ' + (S.pidx.at || '') : '';
+  var at = $('hm-at'); if (at) { var sa = S.pidx && S.pidx.syncedAt ? new Date(S.pidx.syncedAt) : null; at.textContent = sa ? 'Sync ' + pad2(sa.getHours()) + ':' + pad2(sa.getMinutes()) + ':' + pad2(sa.getSeconds()) : ''; }
   var sb = $('hm-sync'); if (sb) sb.classList.remove('spinning');
   var srch = document.querySelector('#home-body .hm-search');
   drawPendList(srch ? srch.value : '');
@@ -5802,11 +5807,12 @@ S.pidx = ls.get('pp4_pidx', null);           // {ver, at, docs:{DOC:{p,d,t,a,l:[
 S.packDone = ls.get('pp4_packdone', {});      // DOC -> {at, by} packed from THIS phone (until the server agrees)
 var PIDX = { busy: null, last: 0, listeners: [] };
 function onPackIndex(fn) { PIDX.listeners.push(fn); }
-function syncPackIndex(force) {
+// force: full list (after login). fresh: "Sync" button — server reads the sheet now.
+function syncPackIndex(force, fresh) {
   if (!online() || !hasGAS() || !S.sess) return Promise.resolve(S.pidx);
   if (PIDX.busy) return PIDX.busy;
-  if (!force && Date.now() - PIDX.last < 20000) return Promise.resolve(S.pidx);
-  PIDX.busy = api('getPackIndex', S.pidx && !force ? S.pidx.ver : '').then(function (r) {
+  if (!force && !fresh && Date.now() - PIDX.last < 12000) return Promise.resolve(S.pidx);
+  PIDX.busy = api('getPackIndex', S.pidx && !force ? S.pidx.ver : '', !!fresh).then(function (r) {
     PIDX.busy = null; PIDX.last = Date.now();
     if (!r.ok) {
       // Sheet problem must never block photos: say it once in a while, keep everything else working.
@@ -7667,6 +7673,7 @@ function wire() {
   window.addEventListener('offline', function () { updateNet(); onJobsChanged(); });
   document.addEventListener('visibilitychange', function () {
     if (!document.hidden) {
+      if (S.sess) syncPackIndex(false).then(function () { if (S.screen === 'home') drawHomeOverview(); });   // fresh list as soon as the app is back
       // Coming back after screen-off / switching apps: anything that was
       // mid-upload when the OS froze us is simply retried (server de-dupes).
       S.jobs.forEach(function (j) {

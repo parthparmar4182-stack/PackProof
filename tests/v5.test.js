@@ -271,6 +271,32 @@ t('photos upload even when the order sheet is NOT connected / not shared', () =>
     assert.ok(G.getMessages(packer, 0).ok, 'messages work without sheet');
   } finally { P.setProperty('PP_SETTINGS', keep); Object.keys(G._cache).filter(k => k.startsWith('pidx')).forEach(k => delete G._cache[k]); }
 });
+t('15 s sync: cache answer, sheet re-read only when edited, Sync button reads now', () => {
+  const keep = G.sheetModAt_;
+  try {
+    const clear = () => Object.keys(G._cache).filter(k => k.startsWith('pidx')).forEach(k => delete G._cache[k]);
+    clear();
+    const a = G.getPackIndex(packer, ''); assert.ok(a.ok, a.error);
+    const b = G.getPackIndex(packer, a.ver); assert.strictEqual(b.same, true, 'nothing changed: tiny reply');
+    // 20 s old copy, sheet not edited since long before: no sheet read
+    let idx = G.packIndexGet_(); const ts0 = idx.ts - 20000; idx.ts = ts0; G.packIndexPut_(idx);
+    G.sheetModAt_ = () => ts0 - 300000;
+    G.getPackIndex(packer, a.ver); assert.strictEqual(G.packIndexGet_().ts, ts0, 'not rebuilt');
+    // sheet edited just now: rebuilt on the next sync
+    G.sheetModAt_ = () => Date.now();
+    const c = G.getPackIndex(packer, a.ver); assert.ok(c.ok); assert.ok(G.packIndexGet_().ts > ts0, 'rebuilt after edit');
+    assert.strictEqual(c.same, true, 'same content -> same ver (no big download)');
+    // Sync button: rebuild now even if fresh, once per 10 s
+    G.sheetModAt_ = () => 1;
+    const t1 = G.packIndexGet_().ts; idx = G.packIndexGet_(); idx.ts = t1 - 1; G.packIndexPut_(idx);
+    G.getPackIndex(packer, a.ver, true); const t2 = G.packIndexGet_().ts; assert.ok(t2 >= t1, 'fresh rebuild');
+    idx = G.packIndexGet_(); idx.ts = t2 - 1; G.packIndexPut_(idx);
+    G.getPackIndex(packer, a.ver, true); assert.strictEqual(G.packIndexGet_().ts, t2 - 1, 'second press within 10 s uses cache');
+    // older than 10 min: always rebuilt
+    idx = G.packIndexGet_(); idx.ts = Date.now() - 700000; G.packIndexPut_(idx);
+    G.getPackIndex(packer, a.ver); assert.ok(Date.now() - G.packIndexGet_().ts < 5000, 'max age');
+  } finally { G.sheetModAt_ = keep; }
+});
 t('router exposes v5 functions', () => {
   ['getCatalog', 'adminSaveProducts', 'addNewSku', 'setCourierLogo', 'getDispatchList', 'dispatchCheck', 'sendMessage', 'getMessages', 'getNoPhotoList', 'getMsgPeople'].forEach(fn => {
     const out = JSON.parse(G.doPost({ postData: { contents: JSON.stringify({ fn, args: [] }) } }).getContent());
