@@ -1461,6 +1461,9 @@ button.bx-fl{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointe
 .trn-er{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--bg2);}
 .trn-en{display:flex;align-items:center;justify-content:space-between;}
 .trn-en b{font-size:13px;}
+button.trn{width:100%;font:inherit;text-align:left;cursor:pointer;}
+.trn-n{flex:none;min-width:26px;height:26px;padding:0 8px;border-radius:13px;background:var(--accent);color:#fff;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center;}
+#sheet .trn{margin:0 0 8px;}
 </style>
 </head>
 <body data-theme="light" data-palette="emerald">
@@ -6791,9 +6794,21 @@ function trainingRow(v, compact, sub) {
 function trainingCard(compact) {
   var l = trainingList(); if (!l.length) return null;
   if (l.length === 1) return trainingRow(l[0], compact, 'Naye ho? Pehle ye video dekho — Drive me khulega');
-  var w = h('div', { class: 'trn-box' + (compact ? ' sm' : '') }, h('div', { class: 'trn-h' }, '🎬 Training videos (' + l.length + ')', h('small', null, 'Naye ho? Ye dekho')));
-  l.forEach(function (v, i) { w.appendChild(trainingRow(v, true, 'Video ' + (i + 1) + ' · Drive me khulega')); });
-  return w;
+  // Several videos: ONE card on screen; tap it to see the list.
+  return h('button', { class: 'trn trn-multi' + (compact ? ' sm' : ''), onclick: trainingSheet },
+    h('span', { class: 'trn-i' }, h('i', { class: 'trn-play' })),
+    h('span', { class: 'trn-t' }, h('b', null, 'Training videos'), h('small', null, l.length + ' video · Naye ho? Tap karke dekho')),
+    h('span', { class: 'trn-n' }, String(l.length)),
+    icon('chev', 'chev'));
+}
+function trainingSheet() {
+  var l = trainingList();
+  openSheet(function (sh) {
+    sh.appendChild(h('h2', null, '🎬 Training videos'));
+    sh.appendChild(h('div', { class: 'sh-sub' }, 'Video par tap karo — Drive me khulega.'));
+    l.forEach(function (v, i) { sh.appendChild(trainingRow(v, true, 'Video ' + (i + 1) + ' · Drive me khulega')); });
+    sh.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: closeSheet }, 'Band karo'));
+  });
 }
 function myRole() { var u = me(); return (u && u.role) || 'packer'; }
 // Bottom bar per role. Dispatch: Home + Dispatch. Others: normal 5 tabs.

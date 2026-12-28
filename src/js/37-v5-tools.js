@@ -21,9 +21,21 @@ function trainingRow(v, compact, sub) {
 function trainingCard(compact) {
   var l = trainingList(); if (!l.length) return null;
   if (l.length === 1) return trainingRow(l[0], compact, 'Naye ho? Pehle ye video dekho — Drive me khulega');
-  var w = h('div', { class: 'trn-box' + (compact ? ' sm' : '') }, h('div', { class: 'trn-h' }, '🎬 Training videos (' + l.length + ')', h('small', null, 'Naye ho? Ye dekho')));
-  l.forEach(function (v, i) { w.appendChild(trainingRow(v, true, 'Video ' + (i + 1) + ' · Drive me khulega')); });
-  return w;
+  // Several videos: ONE card on screen; tap it to see the list.
+  return h('button', { class: 'trn trn-multi' + (compact ? ' sm' : ''), onclick: trainingSheet },
+    h('span', { class: 'trn-i' }, h('i', { class: 'trn-play' })),
+    h('span', { class: 'trn-t' }, h('b', null, 'Training videos'), h('small', null, l.length + ' video · Naye ho? Tap karke dekho')),
+    h('span', { class: 'trn-n' }, String(l.length)),
+    icon('chev', 'chev'));
+}
+function trainingSheet() {
+  var l = trainingList();
+  openSheet(function (sh) {
+    sh.appendChild(h('h2', null, '🎬 Training videos'));
+    sh.appendChild(h('div', { class: 'sh-sub' }, 'Video par tap karo — Drive me khulega.'));
+    l.forEach(function (v, i) { sh.appendChild(trainingRow(v, true, 'Video ' + (i + 1) + ' · Drive me khulega')); });
+    sh.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: closeSheet }, 'Band karo'));
+  });
 }
 function myRole() { var u = me(); return (u && u.role) || 'packer'; }
 // Bottom bar per role. Dispatch: Home + Dispatch. Others: normal 5 tabs.

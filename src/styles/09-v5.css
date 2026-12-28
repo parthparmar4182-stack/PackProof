@@ -272,3 +272,6 @@ button.bx-fl{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointe
 .trn-er{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--bg2);}
 .trn-en{display:flex;align-items:center;justify-content:space-between;}
 .trn-en b{font-size:13px;}
+button.trn{width:100%;font:inherit;text-align:left;cursor:pointer;}
+.trn-n{flex:none;min-width:26px;height:26px;padding:0 8px;border-radius:13px;background:var(--accent);color:#fff;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:center;}
+#sheet .trn{margin:0 0 8px;}
