@@ -1337,7 +1337,7 @@ body[data-role="dispatch"] .hm-acts{margin-top:12px;}
 .bxr.full .bxr-th.ic{background:var(--ok);color:#fff;}
 .bxr-m{flex:1;min-width:0;} .bxr-m b{display:block;font-size:15px;} .bxr-m small{font-size:12px;color:var(--muted);font-weight:700;}
 .bxr-undo{border:0;background:var(--bg2);width:38px;height:38px;border-radius:12px;font-size:18px;font-weight:900;color:var(--muted);}
-.sb{position:relative;height:50px;border-radius:25px;background:color-mix(in srgb,var(--ok) 12%,var(--bg2));overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:pan-y;margin:0 0 4px;}
+.sb{position:relative;height:54px;border-radius:25px;background:color-mix(in srgb,var(--ok) 12%,var(--bg2));overflow:hidden;user-select:none;-webkit-user-select:none;touch-action:pan-y;margin:0 0 4px;}
 .sb.all{background:color-mix(in srgb,var(--brand) 14%,var(--bg2));margin:4px 0 10px;}
 .sb-f{position:absolute;left:0;top:0;bottom:0;width:0;background:color-mix(in srgb,var(--ok) 35%,transparent);border-radius:25px;}
 .sb.drag .sb-f{transition:none;} .sb .sb-f{transition:width .25s;}
@@ -1420,6 +1420,20 @@ button.ck-need { cursor: pointer; }
 .ck-i { flex: none; width: 42px; height: 42px; border-radius: 12px; background: var(--err, #e5484d); color: #fff; display: flex; align-items: center; justify-content: center; }
 .ck-i svg { width: 22px; height: 22px; }
 .ck-row { margin: 10px 0; }
+
+/* v5.5 — box step: summary on top, compact full boxes */
+.bx-sum{position:sticky;top:calc(env(safe-area-inset-top,0px) + 62px);z-index:5;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:12px 14px;margin:10px 0;box-shadow:0 6px 18px rgba(0,0,0,.06);}
+.bx-sum.ok{border-color:color-mix(in srgb,var(--ok) 55%,var(--line));background:color-mix(in srgb,var(--ok) 8%,var(--card));}
+.bx-sum-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;} .bx-sum-h b{font-size:15.5px;} .bx-sum-h span{font-size:12.5px;font-weight:800;color:var(--muted);}
+.bx-bar{height:8px;border-radius:6px;background:var(--bg2);overflow:hidden;margin:8px 0;} .bx-bar i{display:block;height:100%;background:var(--ok);border-radius:6px;transition:width .35s;}
+.bx-sum-c{display:flex;gap:12px;flex-wrap:wrap;font-size:12.5px;font-weight:800;color:var(--muted);}
+.bx-ph{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;-webkit-overflow-scrolling:touch;}
+.bx-pt{flex:none;width:72px;text-align:center;} .bx-pt img{width:72px;height:72px;border-radius:14px;object-fit:cover;display:block;border:1px solid var(--line);}
+.bx-pt b{display:block;font-size:11.5px;margin-top:3px;} .bx-pt small{font-size:11px;color:var(--muted);}
+button.bx-fl{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer;}
+.bx-more{text-align:center;font-size:12.5px;font-weight:800;color:var(--muted);padding:6px 0;}
+.fb-list{max-height:52vh;overflow:auto;margin:8px 0;}
+.bx-fl .bxr-undo{display:flex;align-items:center;justify-content:center;font-size:24px;line-height:1;flex:none;}
 </style>
 </head>
 <body data-theme="light" data-palette="emerald">
@@ -2642,6 +2656,41 @@ function jobsFor(filter) { return S.jobs.filter(filter); }
 function draftsOf(group, doc) {
   return S.jobs.filter(function (j) { return j.status === 'draft' && mineJob(j) && j.group === group && (doc == null || j.doc === doc); });
 }
+
+/* ---------------------------------------------------------------------
+ *  PHONE BACK BUTTON
+ *  Back goes back inside the app (photo viewer → camera → sheet → screen's
+ *  own Back → Home). Only on Home, a second Back within 2 s closes the app.
+ *  One extra history entry is kept as a "guard"; after each Back it is put again.
+ * ------------------------------------------------------------------- */
+var BACK = { armed: false, exitAt: 0, t: null };
+function backArm() {
+  if (BACK.armed) return;
+  try { history.pushState({ pp: 1 }, '', location.pathname + location.hash); BACK.armed = true; } catch (e) {}
+}
+function appBack() {
+  var lb = $('lightbox'); if (lb && lb.classList.contains('show')) { lb.className = ''; return true; }
+  if ($('cam') && $('cam').classList.contains('show')) { closeCamera(false); return true; }
+  if ($('sheet') && $('sheet').classList.contains('show')) { closeSheet(); return true; }
+  if ($('busy') && $('busy').className === 'show') return true;          // work in progress: stay
+  var name = S.screen;
+  if (!name || name === 'home' || name === 'login' || name === 'setup' || !S.sess) return false;
+  var bb = document.querySelector('.screen.active .top .ib[aria-label="Back"]');
+  if (bb) { bb.click(); return true; }
+  go(NAV_SCREENS[name] && NAV_SCREENS[name] !== name ? NAV_SCREENS[name] : 'home', null, true);
+  return true;
+}
+window.addEventListener('popstate', function () {
+  BACK.armed = false;
+  if (appBack()) { backArm(); return; }
+  // Home (or login): ask for a second Back to close.
+  if (Date.now() - BACK.exitAt < 2000) { try { history.back(); } catch (e) {} return; }
+  BACK.exitAt = Date.now();
+  toast('App band karne ke liye dobara Back dabao');
+  clearTimeout(BACK.t); BACK.t = setTimeout(backArm, 2000);
+});
+// Arm on the first touch too (some phones ignore pushState before a user gesture).
+document.addEventListener('pointerdown', function () { backArm(); }, { passive: true, capture: true });
 /* =====================================================================
  *  THEME — light/dark + colour palette (v5: emerald, sunset, midnight, ocean)
  * ===================================================================== */
@@ -5807,7 +5856,11 @@ function findPackDoc(doc) {
  * ===================================================================== */
 SCR.pack = {
   build: function (el) {
-    el.appendChild(topbar('Pack', null, function () { go('home', null, true); },
+    el.appendChild(topbar('Pack', null, function () {
+      // Back from the box step goes to the SKU list of the same DOC; otherwise Home. Nothing is lost (saved in S.ui).
+      var p = pk(); if (p && p.step === 'box') { p.step = 'verify'; saveUI(); renderPack(); window.scrollTo(0, 0); return; }
+      go('home', null, true);
+    },
       h('button', { class: 'ib', 'aria-label': 'Scan', onclick: function () { packScan(); } }, icon('qr'))));
     el.appendChild(h('div', { id: 'pk-body' }));
   },
@@ -5837,6 +5890,7 @@ function packTouched(p) { return Object.keys(p.counts || {}).length > 0 || p.ste
 
 /* ---------- main render ---------- */
 function renderPack() {
+  if (deferRender(renderPack)) return;
   var b = clear($('pk-body'));
   var p = pk();
   if (!p || !p.doc) { renderPackPicker(b); return; }
@@ -6155,6 +6209,7 @@ function setBoxes(p, n) {
 }
 function renderPackBox() {
   var w = $('pk-box'); if (!w) return;
+  if (deferRender(renderPackBox)) return;   // finger is on a slide: refresh after it
   var p = pk(); clear(w);
   p.full = p.full || {};
   var need = p.boxes || 1;
@@ -6169,22 +6224,45 @@ function renderPackBox() {
     h('div', { class: 'sl' }, 'Kitne box?', h('small', null, 'Number type karo ya − / +')),
     h('button', { 'aria-label': 'Kam', onclick: function () { setBoxes(p, need - 1); renderPackBox(); } }, '−'), num,
     h('button', { 'aria-label': 'Zyada', onclick: function () { setBoxes(p, need + 1); renderPackBox(); } }, '+')));
-  // one row per box
-  var nPh = 0, nFull = 0, pending = [];
+  // Summary first (always on top, so it never goes down below a long list of boxes).
+  var nPh = 0, nFull = 0, pending = [], fullList = [], phList = [];
+  for (var i = 1; i <= need; i++) {
+    var bj = boxPhoto(p, i);
+    if (bj) { nPh++; phList.push({ n: i, j: bj }); } else if (p.full[i]) { nFull++; fullList.push(i); } else pending.push(i);
+  }
+  var pct = Math.round((nPh + nFull) / need * 100);
+  w.appendChild(h('div', { class: 'bx-sum' + (pending.length ? '' : ' ok'), id: 'bx-sum' },
+    h('div', { class: 'bx-sum-h' }, h('b', null, pending.length ? (nPh + nFull) + ' / ' + need + ' box ho gaye' : '✅ Saare ' + need + ' box ho gaye'),
+      h('span', null, pending.length ? pending.length + ' baaki' : 'Ab checklist photo')),
+    h('div', { class: 'bx-bar' }, h('i', { style: 'width:' + pct + '%' })),
+    h('div', { class: 'bx-sum-c' },
+      h('span', null, '📷 ' + nPh + ' photo'), h('span', null, '✓ ' + nFull + ' full box'), h('span', null, '⏳ ' + pending.length + ' baaki'))));
   var list = h('div', { class: 'bxl' });
-  for (var i = 1; i <= need; i++) (function (n) {
-    var j = boxPhoto(p, n), full = !j && p.full[n];
-    if (j) nPh++; else if (full) nFull++; else pending.push(n);
-    var row = h('div', { class: 'bxr ' + (j ? 'ph' : full ? 'full' : 'todo') },
-      j ? h('img', { class: 'bxr-th', src: thumbURL(j), alt: '' }) : full && full !== 1 && prodImgSrc(full) ? prodThumb(full, 46) : h('span', { class: 'bxr-th ic' }, full ? icon('check') : icon('box')),
-      h('div', { class: 'bxr-m' }, h('b', null, 'BOX ' + n + (full && full !== 1 ? ' · ' + (skuParts(full).size || '') : '')),
-        h('small', null, j ? (j.status === 'done' ? '☁ Photo upload ho gayi' : '📷 Photo · upload ho rahi hai') : full ? '✓ Full box' + (full !== 1 ? ' — ' + ((product(full) || {}).name || full) : '') + ' · photo nahi' : 'Photo ya swipe baaki')));
-    if (full) row.appendChild(h('button', { class: 'bxr-undo', onclick: function () { delete p.full[n]; saveUI(); renderPackBox(); } }, '↩'));
-    list.appendChild(row);
-    if (!j && !full) list.appendChild(slideBar('Full box hai → swipe karo (photo nahi)', function () { pickFullBoxSku(p, [n]); }));
-  })(i);
+  // Boxes with a photo: small thumbnails in one line.
+  if (phList.length) {
+    var strip = h('div', { class: 'bx-ph' });
+    phList.forEach(function (x) {
+      strip.appendChild(h('div', { class: 'bx-pt' }, h('img', { src: thumbURL(x.j), alt: '' }), h('b', null, 'BOX ' + x.n), h('small', null, x.j.status === 'done' ? '☁' : '⏳')));
+    });
+    list.appendChild(strip);
+  }
+  // Full boxes: one compact line (a big order can have 50+), tap to see / undo / pick product.
+  if (fullList.length) {
+    list.appendChild(h('button', { class: 'bxr full bx-fl', onclick: function () { fullBoxSheet(p); } },
+      h('span', { class: 'bxr-th ic' }, icon('check')),
+      h('div', { class: 'bxr-m' }, h('b', null, fullList.length + ' full box (photo nahi)'), h('small', null, boxRanges(fullList) + ' · tap: badlo / product')),
+      h('span', { class: 'bxr-undo' }, '›')));
+  }
+  // Pending boxes: one row + slide each. Big order: only the next few, the rest in one slide.
+  var SHOW = 6;
+  pending.slice(0, SHOW).forEach(function (n) {
+    list.appendChild(h('div', { class: 'bxr todo', id: 'bxr-' + n }, h('span', { class: 'bxr-th ic' }, icon('box')),
+      h('div', { class: 'bxr-m' }, h('b', null, 'BOX ' + n), h('small', null, 'Photo lo ya full box ho to swipe karo'))));
+    list.appendChild(slideBar('BOX ' + n + ' full hai → swipe', function () { markFull(p, [n]); }));
+  });
+  if (pending.length > SHOW) list.appendChild(h('div', { class: 'bx-more' }, '+ ' + (pending.length - SHOW) + ' aur box (' + boxRanges(pending.slice(SHOW)) + ')'));
   w.appendChild(list);
-  if (pending.length > 1) w.appendChild(slideBar('Baaki ' + pending.length + ' box full hain → ek swipe', function () { pickFullBoxSku(p, pending); }, 'all'));
+  if (pending.length > 1) w.appendChild(slideBar('Baaki saare ' + pending.length + ' box full hain → ek swipe', function () { markFull(p, pending.slice()); }, 'all'));
   var nxt = nextPendingBox(p);
   w.appendChild(h('button', { class: 'capbig', onclick: function () { packShoot(); } }, h('div', { class: 'cc' }, icon('camera')),
     h('b', null, nxt <= need ? 'BOX ' + nxt + ' ki photo lo' : 'Aur box ki photo'), h('small', null, nPh + ' photo · ' + nFull + ' full box · ' + need + ' total')));
@@ -6215,24 +6293,87 @@ function renderPackBox() {
   w.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: function () { p.step = 'verify'; saveUI(); renderPack(); } }, icon('back'), 'SKU list par wapas'));
 }
 // Slide-to-confirm bar (drag the knob to the right end).
+// While a finger is on it, screen refreshes (upload status etc.) wait — they used to
+// rebuild the list mid-slide and the slide "jumped back".
+S.sliding = 0;
 function slideBar(label, onDone, cls) {
   var knob = h('span', { class: 'sb-k' }, '»'), fill = h('i', { class: 'sb-f' });
   var bar = h('div', { class: 'sb' + (cls ? ' ' + cls : ''), role: 'button', 'aria-label': label }, fill, h('span', { class: 'sb-t' }, label), knob);
-  var x0 = 0, dx = 0, max = 0, on = false, id = null;
-  knob.addEventListener('pointerdown', function (e) { on = true; id = e.pointerId; x0 = e.clientX; max = bar.clientWidth - knob.offsetWidth - 8; bar.classList.add('drag'); try { knob.setPointerCapture(id); } catch (er) {} e.preventDefault(); });
-  knob.addEventListener('pointermove', function (e) {
+  var x0 = 0, dx = 0, max = 0, on = false, id = null, fired = false;
+  var start = function (e) {
+    if (on || fired || (e.button != null && e.button > 0)) return;
+    on = true; id = e.pointerId; x0 = e.clientX; max = Math.max(40, bar.clientWidth - knob.offsetWidth - 8); dx = 0;
+    S.sliding++; S.slideAt = Date.now(); bar.classList.add('drag'); try { bar.setPointerCapture(id); } catch (er) {} e.preventDefault();
+  };
+  knob.addEventListener('pointerdown', start);
+  bar.addEventListener('pointerdown', function (e) { if (e.target !== knob) start(e); });
+  bar.addEventListener('pointermove', function (e) {
     if (!on || e.pointerId !== id) return;
     dx = Math.max(0, Math.min(max, e.clientX - x0));
     knob.style.transform = 'translateX(' + dx + 'px)'; fill.style.width = (dx + knob.offsetWidth) + 'px';
+    if (dx >= max) end(e);   // reached the end: done, even before the finger lifts
   });
-  var end = function () {
-    if (!on) return; on = false; bar.classList.remove('drag');
-    if (dx >= max * 0.82) { bar.classList.add('ok'); knob.style.transform = 'translateX(' + max + 'px)'; setTimeout(onDone, 160); }
-    else { knob.style.transform = ''; fill.style.width = ''; }
+  var end = function (e) {
+    if (!on || (e && e.pointerId != null && e.pointerId !== id)) return;
+    on = false; S.sliding = Math.max(0, S.sliding - 1); bar.classList.remove('drag');
+    try { bar.releasePointerCapture(id); } catch (er) {}
+    // A cancelled touch (phone took the gesture) still counts if it was mostly across.
+    var need = e && e.type === 'pointercancel' ? 0.6 : 0.75;
+    if (dx >= max * need) { fired = true; bar.classList.add('ok'); knob.style.transform = 'translateX(' + max + 'px)'; vib(12); setTimeout(function () { onDone(); flushDeferredRender(); }, 140); }
+    else { knob.style.transform = ''; fill.style.width = ''; flushDeferredRender(); }
     dx = 0;
   };
-  knob.addEventListener('pointerup', end); knob.addEventListener('pointercancel', end);
+  bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
+  bar.addEventListener('lostpointercapture', function (e) { if (on) end(e); });
   return bar;
+}
+var deferredRender = null;
+function deferRender(fn) {
+  if (S.sliding > 0 && Date.now() - (S.slideAt || 0) > 15000) S.sliding = 0;   // safety: never block refresh for long
+  if (S.sliding > 0) { deferredRender = fn; clearTimeout(deferRender.t); deferRender.t = setTimeout(function () { S.sliding = 0; flushDeferredRender(); }, 15000); return true; }
+  return false;
+}
+function flushDeferredRender() { if (S.sliding > 0 || !deferredRender) return; var f = deferredRender; deferredRender = null; f(); }
+// "1-3, 5, 8-12"
+function boxRanges(l) {
+  var out = [], a = null, b = null;
+  l.forEach(function (n) { if (a == null) { a = b = n; } else if (n === b + 1) b = n; else { out.push(a === b ? a : a + '-' + b); a = b = n; } });
+  if (a != null) out.push(a === b ? a : a + '-' + b);
+  var t = out.join(', '); return t.length > 40 ? t.slice(0, 38) + '…' : t;
+}
+// Swipe = box added straight away (no question). Product of a full box is optional (tap the full box line).
+function markFull(p, boxes) {
+  var o = pendingOrder(p.doc), lines = o ? packLines(o.order) : [];
+  var guess = lines.length === 1 ? lines[0].sku : 1;
+  boxes.forEach(function (n) { if (!p.full[n] && !boxPhoto(p, n)) p.full[n] = guess; });
+  saveUI(); vib(15); beep('ok');
+  toast(boxes.length > 1 ? boxes.length + ' full box jud gaye' : 'BOX ' + boxes[0] + ' full box jud gaya');
+  renderPackBox();
+  // Keep the eye on what is next: the next pending box, else the summary + checklist.
+  requestAnimationFrame(function () {
+    var nx = nextPendingBox(p), el = $('bxr-' + nx) || $('bx-sum');
+    if (el) el.scrollIntoView({ block: el.id === 'bx-sum' ? 'start' : 'center', behavior: 'smooth' });
+  });
+}
+function fullBoxSheet(p) {
+  var o = pendingOrder(p.doc), lines = o ? packLines(o.order) : [];
+  openSheet(function (sh) {
+    var l = Object.keys(p.full).map(Number).filter(function (n) { return p.full[n] && n <= (p.boxes || 1); }).sort(function (a, b) { return a - b; });
+    sh.appendChild(h('h2', null, l.length + ' full box'));
+    sh.appendChild(h('div', { class: 'sh-sub' }, 'Galti se swipe hua ho to ↩ dabao. Product chunna zaroori nahi.'));
+    if (lines.length > 1) sh.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: function () { closeSheet(); pickFullBoxSku(p, l); } }, icon('boxes'), 'Saare full box ka product chuno'));
+    var w = h('div', { class: 'fb-list' });
+    l.forEach(function (n) {
+      var f = p.full[n];
+      w.appendChild(h('div', { class: 'list-row' },
+        f !== 1 && prodImgSrc(f) ? prodThumb(f, 40) : h('div', { class: 'ri' }, icon('check')),
+        h('div', { class: 'm' }, h('div', { class: 't' }, 'BOX ' + n), h('div', { class: 's' }, f !== 1 ? ((product(f) || {}).name || f) : 'Full box')),
+        lines.length > 1 ? h('button', { class: 'ib', 'aria-label': 'Product', onclick: function () { closeSheet(); pickFullBoxSku(p, [n]); } }, icon('boxes')) : null,
+        h('button', { class: 'ib', 'aria-label': 'Hatao', onclick: function () { delete p.full[n]; saveUI(); closeSheet(); renderPackBox(); if (Object.keys(p.full).length) fullBoxSheet(p); } }, '↩')));
+    });
+    sh.appendChild(w);
+    sh.appendChild(h('button', { class: 'btn btn-p', onclick: closeSheet }, 'Theek hai'));
+  });
 }
 function packShoot() {
   var p = pk(), o = pendingOrder(p.doc), party = o ? o.order.p : '';

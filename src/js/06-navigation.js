@@ -92,3 +92,38 @@ function jobsFor(filter) { return S.jobs.filter(filter); }
 function draftsOf(group, doc) {
   return S.jobs.filter(function (j) { return j.status === 'draft' && mineJob(j) && j.group === group && (doc == null || j.doc === doc); });
 }
+
+/* ---------------------------------------------------------------------
+ *  PHONE BACK BUTTON
+ *  Back goes back inside the app (photo viewer → camera → sheet → screen's
+ *  own Back → Home). Only on Home, a second Back within 2 s closes the app.
+ *  One extra history entry is kept as a "guard"; after each Back it is put again.
+ * ------------------------------------------------------------------- */
+var BACK = { armed: false, exitAt: 0, t: null };
+function backArm() {
+  if (BACK.armed) return;
+  try { history.pushState({ pp: 1 }, '', location.pathname + location.hash); BACK.armed = true; } catch (e) {}
+}
+function appBack() {
+  var lb = $('lightbox'); if (lb && lb.classList.contains('show')) { lb.className = ''; return true; }
+  if ($('cam') && $('cam').classList.contains('show')) { closeCamera(false); return true; }
+  if ($('sheet') && $('sheet').classList.contains('show')) { closeSheet(); return true; }
+  if ($('busy') && $('busy').className === 'show') return true;          // work in progress: stay
+  var name = S.screen;
+  if (!name || name === 'home' || name === 'login' || name === 'setup' || !S.sess) return false;
+  var bb = document.querySelector('.screen.active .top .ib[aria-label="Back"]');
+  if (bb) { bb.click(); return true; }
+  go(NAV_SCREENS[name] && NAV_SCREENS[name] !== name ? NAV_SCREENS[name] : 'home', null, true);
+  return true;
+}
+window.addEventListener('popstate', function () {
+  BACK.armed = false;
+  if (appBack()) { backArm(); return; }
+  // Home (or login): ask for a second Back to close.
+  if (Date.now() - BACK.exitAt < 2000) { try { history.back(); } catch (e) {} return; }
+  BACK.exitAt = Date.now();
+  toast('App band karne ke liye dobara Back dabao');
+  clearTimeout(BACK.t); BACK.t = setTimeout(backArm, 2000);
+});
+// Arm on the first touch too (some phones ignore pushState before a user gesture).
+document.addEventListener('pointerdown', function () { backArm(); }, { passive: true, capture: true });
