@@ -297,6 +297,20 @@ t('15 s sync: cache answer, sheet re-read only when edited, Sync button reads no
     G.getPackIndex(packer, a.ver); assert.ok(Date.now() - G.packIndexGet_().ts < 5000, 'max age');
   } finally { G.sheetModAt_ = keep; }
 });
+t('training videos: up to 5 with names, old phones still get the first link', () => {
+  assert.strictEqual(JSON.stringify(G.publicSettings_().trainings.map(v => v.u)), JSON.stringify([G.publicSettings_().trainingUrl]), 'old single link shows as a list of 1');
+  const r = G.adminSaveSettings(admin, { trainings: [{ t: ' Box  pack ', u: 'https://drive.google.com/file/d/AAA/view' }, { t: '', u: 'https://drive.google.com/file/d/BBB/view' }, { t: 'empty', u: '' }] });
+  assert.ok(r.ok, r.error);
+  const ps = G.publicSettings_();
+  assert.strictEqual(ps.trainings.length, 2, 'empty row dropped');
+  assert.strictEqual(ps.trainings[0].t, 'Box pack'); assert.strictEqual(ps.trainings[1].t, 'Training video 2');
+  assert.strictEqual(ps.trainingUrl, 'https://drive.google.com/file/d/AAA/view', 'first link for old phones');
+  assert.ok(!G.adminSaveSettings(admin, { trainings: [{ t: 'x', u: 'javascript:alert(1)' }] }).ok, 'bad link refused');
+  assert.ok(!G.adminSaveSettings(packer, { trainings: [] }).ok, 'packer cannot change');
+  const six = Array.from({ length: 7 }, (_, i) => ({ t: 'V' + i, u: 'https://drive.google.com/file/d/' + i + 'xxxxxx/view' }));
+  assert.ok(G.adminSaveSettings(admin, { trainings: six }).ok); assert.strictEqual(G.publicSettings_().trainings.length, 5, 'max 5');
+  assert.ok(G.adminSaveSettings(admin, { trainings: [] }).ok); assert.strictEqual(G.publicSettings_().trainings.length, 0); assert.strictEqual(G.publicSettings_().trainingUrl, '');
+});
 t('router exposes v5 functions', () => {
   ['getCatalog', 'adminSaveProducts', 'addNewSku', 'setCourierLogo', 'getDispatchList', 'dispatchCheck', 'sendMessage', 'getMessages', 'getNoPhotoList', 'getMsgPeople'].forEach(fn => {
     const out = JSON.parse(G.doPost({ postData: { contents: JSON.stringify({ fn, args: [] }) } }).getContent());

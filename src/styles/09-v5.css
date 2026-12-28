@@ -262,3 +262,13 @@ button.bx-fl{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointe
 .list-row > svg, .np-card > svg, .msg-th > svg { width: 18px; height: 18px; flex: none; color: var(--muted); }
 .list-row .msg-av { flex: none; }
 #sheet .list-row .m .t { font-size: 15px; }
+
+/* v5.8 — several training videos */
+.trn-box{margin:12px 0;padding:10px 10px 4px;border-radius:20px;background:color-mix(in srgb,var(--accent) 8%,var(--card));border:1px solid color-mix(in srgb,var(--accent) 25%,var(--line));}
+.trn-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-weight:800;font-size:14.5px;padding:2px 4px 8px;}
+.trn-h small{font-size:12px;color:var(--muted);font-weight:700;}
+.trn-box .trn{margin:0 0 6px;}
+.trn-ed{display:flex;flex-direction:column;gap:8px;margin:6px 0 12px;}
+.trn-er{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--bg2);}
+.trn-en{display:flex;align-items:center;justify-content:space-between;}
+.trn-en b{font-size:13px;}

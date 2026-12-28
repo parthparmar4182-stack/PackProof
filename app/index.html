@@ -1451,6 +1451,16 @@ button.bx-fl{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointe
 .list-row > svg, .np-card > svg, .msg-th > svg { width: 18px; height: 18px; flex: none; color: var(--muted); }
 .list-row .msg-av { flex: none; }
 #sheet .list-row .m .t { font-size: 15px; }
+
+/* v5.8 — several training videos */
+.trn-box{margin:12px 0;padding:10px 10px 4px;border-radius:20px;background:color-mix(in srgb,var(--accent) 8%,var(--card));border:1px solid color-mix(in srgb,var(--accent) 25%,var(--line));}
+.trn-h{display:flex;align-items:baseline;justify-content:space-between;gap:8px;font-weight:800;font-size:14.5px;padding:2px 4px 8px;}
+.trn-h small{font-size:12px;color:var(--muted);font-weight:700;}
+.trn-box .trn{margin:0 0 6px;}
+.trn-ed{display:flex;flex-direction:column;gap:8px;margin:6px 0 12px;}
+.trn-er{display:flex;flex-direction:column;gap:6px;padding:10px;border:1px solid var(--line);border-radius:14px;background:var(--bg2);}
+.trn-en{display:flex;align-items:center;justify-content:space-between;}
+.trn-en b{font-size:13px;}
 </style>
 </head>
 <body data-theme="light" data-palette="emerald">
@@ -5032,7 +5042,7 @@ SCR.admin = {
       ['drive', '#1FA38A', 'Storage (Google Drive)', 'Drive bhar gayi? Naya folder / dusra account jodo', function () { go('storage'); }],
       ['sheet', '#2E7D32', 'Order Sheet & App Settings', 'Sheet, DOC-PI- prefix, Reship folder, gallery rule', function () { go('sheetcfg'); }],
       ['boxes', '#0F766E', 'Products (Master data)', 'SKU, naam, case size, dimension, EAN, photo · Excel import', function () { go('products'); }],
-      ['listcheck', '#D97706', 'Training video (+ optional checklist)', 'Naye logon ka video link · checklist abhi OFF hai', packSettingsSheet]
+      ['listcheck', '#D97706', 'Training videos (+ optional checklist)', 'Naye logon ke liye 5 tak video · checklist abhi OFF hai', packSettingsSheet]
     ]);
     menu('Dispatch', [
       ['truck', '#7C3AED', 'Dispatch check', 'Packed hai par dispatch nahi hua — floor par check', function () { go('dispatch'); }]
@@ -6766,12 +6776,24 @@ function prettyCourier(n) {
  *  · Admin: box checklist + video link
  * ===================================================================== */
 function trainingUrl() { var u = S.settings && S.settings.trainingUrl; return u == null ? 'https://drive.google.com/file/d/1y7Rkf2tyX1VkUO9c3fL6pfJk-leVhr_i/view?usp=sharing' : u; }
-function trainingCard(compact) {
-  var u = trainingUrl(); if (!u) return null;
-  return h('a', { class: 'trn' + (compact ? ' sm' : ''), href: u, target: '_blank', rel: 'noopener' },
+// All training videos (admin can add up to 5). Older server: just the one link.
+function trainingList() {
+  var l = S.settings && S.settings.trainings;
+  if (Array.isArray(l)) return l.filter(function (x) { return x && x.u; });
+  var u = trainingUrl(); return u ? [{ t: 'Product guide video', u: u }] : [];
+}
+function trainingRow(v, compact, sub) {
+  return h('a', { class: 'trn' + (compact ? ' sm' : ''), href: v.u, target: '_blank', rel: 'noopener' },
     h('span', { class: 'trn-i' }, h('i', { class: 'trn-play' })),
-    h('span', { class: 'trn-t' }, h('b', null, 'Product guide video'), h('small', null, 'Naye ho? Pehle ye video dekho — Drive me khulega')),
+    h('span', { class: 'trn-t' }, h('b', null, v.t || 'Training video'), h('small', null, sub || 'Drive me khulega')),
     icon('chev', 'chev'));
+}
+function trainingCard(compact) {
+  var l = trainingList(); if (!l.length) return null;
+  if (l.length === 1) return trainingRow(l[0], compact, 'Naye ho? Pehle ye video dekho — Drive me khulega');
+  var w = h('div', { class: 'trn-box' + (compact ? ' sm' : '') }, h('div', { class: 'trn-h' }, '🎬 Training videos (' + l.length + ')', h('small', null, 'Naye ho? Ye dekho')));
+  l.forEach(function (v, i) { w.appendChild(trainingRow(v, true, 'Video ' + (i + 1) + ' · Drive me khulega')); });
+  return w;
 }
 function myRole() { var u = me(); return (u && u.role) || 'packer'; }
 // Bottom bar per role. Dispatch: Home + Dispatch. Others: normal 5 tabs.
@@ -6837,7 +6859,7 @@ function boxSizeCard(p) {
 function packSettingsSheet() {
   var pts = packChecklist().slice();
   openSheet(function (sh) {
-    sh.appendChild(h('h2', null, 'Training video & checklist'));
+    sh.appendChild(h('h2', null, 'Training videos & checklist'));
     sh.appendChild(h('div', { class: 'sh-sub' }, 'Checklist abhi OFF hai (khali). Kabhi zaroorat ho to points add karo — packer ko Complete se pehle tick karna hoga (max 10).'));
     var list = h('div', { class: 'ck-ed' });
     function draw() {
@@ -6852,18 +6874,36 @@ function packSettingsSheet() {
     }
     draw();
     sh.appendChild(list);
-    sh.appendChild(h('label', { class: 'lb' }, 'Training video link (Google Drive)'));
-    var vu = h('input', { class: 'inp', value: trainingUrl(), placeholder: 'https://drive.google.com/file/d/…/view', inputmode: 'url' });
-    sh.appendChild(vu);
+    // Training videos: title + link, up to 5.
+    var vids = trainingList().map(function (v) { return { t: v.t, u: v.u }; });
+    if (!vids.length) vids.push({ t: '', u: '' });
+    sh.appendChild(h('label', { class: 'lb' }, 'Training videos (Google Drive link) — max 5'));
+    var vl = h('div', { class: 'trn-ed' });
+    function drawV() {
+      clear(vl);
+      vids.forEach(function (v, i) {
+        var ti = h('input', { class: 'inp', value: v.t || '', maxlength: '60', placeholder: 'Naam, jaise: Box kaise pack kare' });
+        var ui = h('input', { class: 'inp', value: v.u || '', inputmode: 'url', placeholder: 'https://drive.google.com/file/d/…/view' });
+        ti.addEventListener('input', function () { v.t = ti.value; });
+        ui.addEventListener('input', function () { v.u = ui.value; });
+        vl.appendChild(h('div', { class: 'trn-er' }, h('div', { class: 'trn-en' }, h('b', null, 'Video ' + (i + 1)),
+          h('button', { class: 'ib', 'aria-label': 'Hatao', onclick: function () { vids.splice(i, 1); drawV(); } }, icon('trash'))), ti, ui));
+      });
+      if (vids.length < 5) vl.appendChild(h('button', { class: 'btn btn-g btn-sm', onclick: function () { vids.push({ t: '', u: '' }); drawV(); } }, icon('plus'), 'Video add karo'));
+    }
+    drawV();
+    sh.appendChild(vl);
     var save = h('button', { class: 'btn btn-p', onclick: function () {
       var clean = pts.map(function (x) { return String(x || '').trim(); }).filter(String);
-      var url = vu.value.trim();
-      if (url && !/^https:\/\//.test(url)) { toast('Link https:// se shuru hona chahiye', true); return; }
+      var tl = vids.map(function (v) { return { t: String(v.t || '').trim(), u: String(v.u || '').trim() }; }).filter(function (v) { return v.u; });
+      for (var k = 0; k < tl.length; k++) if (!/^https:\/\//.test(tl[k].u)) { toast('Video ' + (k + 1) + ' ka link https:// se shuru hona chahiye', true); return; }
       save.disabled = true;
-      api('adminSaveSettings', { checklist: clean, trainingUrl: url }).then(function (r) {
+      api('adminSaveSettings', { checklist: clean, trainings: tl, trainingUrl: tl.length ? tl[0].u : '' }).then(function (r) {
         save.disabled = false;
         if (!r.ok) { toast(r.error, true); return; }
-        S.settings.checklist = r.settings.checklist || clean; S.settings.trainingUrl = url; ls.set('pp3_settings', S.settings);
+        S.settings.checklist = r.settings.checklist || clean;
+        S.settings.trainings = r.settings.trainings || tl; S.settings.trainingUrl = r.settings.trainingUrl != null ? r.settings.trainingUrl : (tl.length ? tl[0].u : '');
+        ls.set('pp3_settings', S.settings);
         closeSheet(); toast('✅ Save ho gaya — sab phones par lagega');
       });
     } }, icon('check'), 'Save karo');
