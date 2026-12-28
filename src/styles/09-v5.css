@@ -257,3 +257,8 @@ button.bx-fl{width:100%;text-align:left;font:inherit;color:inherit;cursor:pointe
 .msg-line.cont { margin-top: -2px; }
 .msg-th .msg-av { margin-right: 2px; }
 .msg.them .msg-n2 { color: var(--brand); opacity: 1; font-size: 12px; }
+
+/* v5.6.1 — chevron in list rows was unsized (giant arrow, name pushed out) */
+.list-row > svg, .np-card > svg, .msg-th > svg { width: 18px; height: 18px; flex: none; color: var(--muted); }
+.list-row .msg-av { flex: none; }
+#sheet .list-row .m .t { font-size: 15px; }
