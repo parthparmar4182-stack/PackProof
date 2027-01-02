@@ -61,7 +61,7 @@ function userSheet(u, draft, pinDraft) {
       } }));
     });
     var role = h('div', { class: 'seg' });
-    [['packer', 'Packer'], ['dispatch', 'Dispatch'], ['admin', 'Admin']].forEach(function (x) {
+    [['packer', 'Packer'], ['dispatch', 'Dispatch'], ['auditor', 'Auditor'], ['admin', 'Admin']].forEach(function (x) {
       role.appendChild(h('button', { class: (d.role || 'packer') === x[0] ? 'on' : '', onclick: function () {
         d.role = x[0]; Array.prototype.forEach.call(role.children, function (c) { c.className = ''; }); this.className = 'on';
         if (roleHint) roleHint.textContent = ROLE_HINT[d.role];
@@ -103,7 +103,7 @@ function userSheet(u, draft, pinDraft) {
 }
 
 var ROLE_HINT = { packer: 'Packing, photo, manifest, reship', dispatch: 'Sirf Home + Dispatch check: packed par dispatch baaki DOC floor par check karega', admin: 'Sab kuch + settings' };
-function roleLabel(r) { return r === 'admin' ? 'ADMIN' : r === 'dispatch' ? 'DISPATCH' : 'PACKER'; }
+function roleLabel(r) { return r === 'admin' ? 'ADMIN' : r === 'dispatch' ? 'DISPATCH' : r === 'auditor' ? 'AUDITOR' : 'PACKER'; }
 
 // Admin: remove any packer in one tap (their phone is logged out at once; photos stay in Drive).
 function removeUserConfirm(u) {

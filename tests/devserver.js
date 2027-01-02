@@ -6,7 +6,19 @@ const raw = fs.readFileSync(process.argv[2] || process.env.ORDER_EXPORT, 'utf8')
 function parseCSV(text){const rows=[];let row=[],cur='',q=false;for(let i=0;i<text.length;i++){const c=text[i];if(q){if(c==='"'){if(text[i+1]==='"'){cur+='"';i++;}else q=false;}else cur+=c;}else if(c==='"')q=true;else if(c===','){row.push(cur);cur='';}else if(c==='\n'){row.push(cur);rows.push(row);row=[];cur='';}else if(c!=='\r')cur+=c;}if(cur||row.length){row.push(cur);rows.push(row);}return rows;}
 const tabs={};let name=null,buf=[];raw.split('\n').forEach(l=>{const m=l.match(/^## Sheet name: (.*)$/);if(m){if(name)tabs[name]=buf.join('\n');name=m[1];buf=[];}else buf.push(l);});tabs[name]=buf.join('\n');
 const sheets=Object.keys(tabs).map(n=>({name:n,rows:parseCSV(tabs[n].trim()).map(r=>r.map(v=>(/^\d+(\.\d+)?$/.test(v)?Number(v):v)))}));
-const env = makeEnv({ email: 'main@gmail.com', books: { '1Pz10Hhzkq4PMxvW58x1XHJGuXyXAJeWqs4mvU5Kg3rY': { name: 'Orders', sheets } } });
+// Inventory (Uniware export) for the audit: FG + MM tabs, built from the order SKUs.
+const INV_HEAD = ['Sku Code', 'Item Name', 'Shelf', 'Batch', 'Type', 'Available (ATP)', 'Batch Expiry', 'Vendor Batch Number'];
+const dataTab = sheets.find(x => x.name.trim().toUpperCase() === 'DATA'), seenSku = {}, fg = [INV_HEAD];
+(dataTab ? dataTab.rows.slice(1) : []).forEach(r => { const sku = String(r[5] || '').trim(); if (!sku || seenSku[sku]) return; seenSku[sku] = 1;
+  const n = Object.keys(seenSku).length, shelf = 'OD_' + String(Math.ceil(n / 3)).padStart(2, '0');
+  fg.push([sku, r[4], shelf, 'BA00' + (1700 + n), 'GOOD_INVENTORY', String(100 + n * 7), '31-07-2028', 'BD' + (500 + n)]);
+  if (n % 4 === 0) fg.push([sku, r[4], shelf, 'BA00' + (1800 + n), 'GOOD_INVENTORY', String(20 + n), '31-01-2028', 'BD' + (600 + n)]); });
+fg.push(['DTDG_FCW_BEST_70G', 'Bad row', 'OD_99', 'BA009999', 'BAD_INVENTORY', '9', '', '']);
+const mm = [INV_HEAD.concat(['Image', 'Pendency on all channels']), ['DT_UMBRELLA', 'DERMATOUCH 2 Fold Umbrella', 'MM_04', 'BA001500', 'GOOD_INVENTORY', '823', '30-06-2040', 'DT_UMBRELLA', '', '0'],
+  ['DT_DUFFLE_BAG', 'DERMATOUCH Duffle Bag', 'MM_05', 'BA000657', 'GOOD_INVENTORY', '340', '30-04-2050', 'DT_DUFFLE_BAG', '', '5']];
+const env = makeEnv({ email: 'main@gmail.com', mod: { '1GVsrWS5Dy9Rrto14sUxX6AGMd0kmJieL43RsbHegALk': () => new Date(Date.now() - 5 * 3600e3) }, books: { '1Pz10Hhzkq4PMxvW58x1XHJGuXyXAJeWqs4mvU5Kg3rY': { name: 'Orders', sheets },
+  '1GVsrWS5Dy9Rrto14sUxX6AGMd0kmJieL43RsbHegALk': { name: 'Inventory', sheets: [{ name: 'FG', rows: fg }, { name: 'MM', rows: mm }] } } });
+env.DriveApp._Folder('ManifestsNew', 'root', '1lEARdb4zZYYvfSrBcezB_MZlXBb7WWWz');
 env.DriveApp._Folder('PackProof', 'root', '1G_JU-uXmXW0j4--Y4lpvQj0QuE2a7S3H');
 env.DriveApp._Folder('OldPackProof', 'root', '1BYUgAle1KvALY7P1Puw_oaW1u1yjhS-Y');
 env.DriveApp._Folder('Manifests', 'root', '1lYBPLSyTCgCdHoZhU6T2AUS6Kqk3H8wV');

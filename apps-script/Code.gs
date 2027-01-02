@@ -14,12 +14,16 @@
  *           Execute as: Me      Who has access: Anyone
  ****************************************************************************/
 
-var APP_VERSION = '5.0.0';
+var APP_VERSION = '6.0.0';
 // All PackProof photos go into this Drive folder (manifests in its "Courier Manifests" subfolder).
 var DEFAULT_FOLDER_ID = '1G_JU-uXmXW0j4--Y4lpvQj0QuE2a7S3H';
 var OLD_FOLDER_ID = '1BYUgAle1KvALY7P1Puw_oaW1u1yjhS-Y';
 var DEFAULT_MANIFEST_FOLDER_ID = '1lYBPLSyTCgCdHoZhU6T2AUS6Kqk3H8wV';
 var DEFAULT_ORDER_SHEET_ID = '1Pz10Hhzkq4PMxvW58x1XHJGuXyXAJeWqs4mvU5Kg3rY';
+// v6: every courier manifest goes to this one folder (date / courier inside). Admin can change it.
+var DEFAULT_MANIFEST_DRIVE_ID = '1lEARdb4zZYYvfSrBcezB_MZlXBb7WWWz';
+// v6: Uniware inventory export (FG / MM / PM tabs). The audit only READS it.
+var DEFAULT_INVENTORY_SHEET_ID = '1GVsrWS5Dy9Rrto14sUxX6AGMd0kmJieL43RsbHegALk';
 var DEFAULT_DOC_PREFIX = 'DOC-PI-';
 var TOKEN_DAYS = 365; // phones stay signed in (revoke = regenerate the user's link)
 
@@ -48,16 +52,49 @@ function apiMap_() {
     getPackIndex: getPackIndex, getPackDoc: getPackDoc, submitPack: submitPack,
     getCatalog: getCatalog, adminSaveProducts: adminSaveProducts, addNewSku: addNewSku, setCourierLogo: setCourierLogo,
     getDispatchList: getDispatchList, dispatchCheck: dispatchCheck,
-    sendMessage: sendMessage, getMessages: getMessages, getNoPhotoList: getNoPhotoList, getMsgPeople: getMsgPeople };
+    sendMessage: sendMessage, getMessages: getMessages, getNoPhotoList: getNoPhotoList, getMsgPeople: getMsgPeople,
+    getServerSpeed: getServerSpeed, adminPhotoMissing: adminPhotoMissing,
+    auditHome: auditHome, auditStart: auditStart, auditGet: auditGet, auditSave: auditSave, auditSubmit: auditSubmit,
+    auditReport: auditReport, auditClose: auditClose, auditCancel: auditCancel };
 }
 function doPost(e) {
-  var out;
+  var out, t0 = Date.now(), name = '';
   try {
     var req = JSON.parse(e.postData.contents);
+    name = String(req.fn || '');
     var fn = apiMap_()[req.fn];
     out = fn ? fn.apply(null, req.args || []) : fail_('Unknown function: ' + req.fn);
   } catch (err) { out = fail_((err && err.message) || String(err)); }
+  speedNote_(name, Date.now() - t0, out && out.ok === false && /busy/i.test(String(out.error || '')));
   return json_(out);
+}
+
+/* Server speed meter: how long each function takes, per hour, in the cache
+ * (no sheet). Approximate: two requests ending at the same moment can count once. */
+var SPEED_SKIP_ = { getServerSpeed: 1 };
+function speedKey_(d) { return 'spd:' + fmt_(d || new Date(), 'yyyyMMddHH'); }
+function speedNote_(fn, ms, busy) {
+  if (!fn || SPEED_SKIP_[fn] || !apiMap_()[fn]) return;
+  try {
+    var c = C_(), k = speedKey_(), m = {};
+    try { m = JSON.parse(c.get(k) || '{}') || {}; } catch (e) { m = {}; }
+    var x = m[fn] || [0, 0, 0, 0];   // [count, total ms, busy errors, slowest ms]
+    x[0]++; x[1] += ms; if (busy) x[2]++; if (ms > x[3]) x[3] = ms;
+    m[fn] = x;
+    c.put(k, JSON.stringify(m), 7200);
+  } catch (e) {}
+}
+function getServerSpeed(token) {
+  return api_(token, true, function () {
+    var c = C_(), now = new Date(), prev = new Date(now.getTime() - 3600000);
+    function read(d) { try { return JSON.parse(c.get(speedKey_(d)) || '{}') || {}; } catch (e) { return {}; } }
+    var a = read(prev), b = read(now), all = {};
+    [a, b].forEach(function (m) { Object.keys(m).forEach(function (f) {
+      var x = all[f] || [0, 0, 0, 0], y = m[f]; x[0] += y[0]; x[1] += y[1]; x[2] += y[2]; x[3] = Math.max(x[3], y[3]); all[f] = x; }); });
+    var rows = Object.keys(all).map(function (f) { var x = all[f]; return { fn: f, n: x[0], avg: Math.round(x[1] / Math.max(1, x[0])), busy: x[2], max: x[3] }; });
+    rows.sort(function (p, q) { return q.n * q.avg - p.n * p.avg; });
+    return ok_({ rows: rows, from: fmt_(prev, 'HH:00'), to: fmt_(now, 'HH:mm') });
+  });
 }
 
 /* =========================================================================
@@ -104,6 +141,8 @@ function settings_() {
   if (s.statusTab == null) s.statusTab = '';
   if (s.reshipFolderId == null) s.reshipFolderId = '';
   if (s.reshipSheetId == null) s.reshipSheetId = '';
+  if (s.manifestDriveId == null) s.manifestDriveId = DEFAULT_MANIFEST_DRIVE_ID;   // '' = old place (storage / Courier Manifests)
+  if (s.inventorySheetId == null) s.inventorySheetId = DEFAULT_INVENTORY_SHEET_ID;
   return s;
 }
 // Training videos: up to 5, each {t: title, u: https link}. Old setups had one trainingUrl.
@@ -157,7 +196,16 @@ var AVATAR_COLORS_ = ['#1FA38A', '#E07A5F', '#3D5A80', '#8E6CCF', '#D4A017', '#C
 
 // Users live in Script Properties. One property holds max ~9 KB (~25 users),
 // so the list is split over PP_USERS_0..N when it grows (50+ users fine).
+// Every request checks the login, so the list is kept in the server cache for
+// 2 min. saveUsers_ clears it at once, and every change reads the real list (usersRead_).
+var USERS_TTL_ = 120;
 function users_() {
+  try { var hit = chunkGet_('users'); if (hit) return JSON.parse(hit) || []; } catch (e) {}
+  var list = usersRead_();
+  try { chunkPut_('users', JSON.stringify(list), USERS_TTL_); } catch (e) {}
+  return list;
+}
+function usersRead_() {
   var P = P_(), n = parseInt(P.getProperty('PP_USERS_N') || '0', 10);
   if (!n) return getJSON_('PP_USERS', []) || [];
   var parts = [];
@@ -165,6 +213,11 @@ function users_() {
   try { return JSON.parse(parts.join('')) || []; } catch (e) { return getJSON_('PP_USERS', []) || []; }
 }
 function saveUsers_(list) {
+  try { C_().remove('users:n'); } catch (e) {}
+  saveUsersProps_(list);
+  try { C_().remove('users:n'); } catch (e) {}
+}
+function saveUsersProps_(list) {
   var P = P_(), str = JSON.stringify(list), CH = 8000;
   if (str.length <= CH) {
     P.setProperty('PP_USERS', str);
@@ -193,9 +246,12 @@ function saveAvatar_(id, dataUrl) {
 function setMyAvatar(token, dataUrl) {
   return api_(token, false, function (u) { saveAvatar_(u.id, dataUrl || ''); return ok_({ user: publicUser_(u) }); });
 }
+var SECRET_MEMO_ = '';
 function secret_() {
+  if (SECRET_MEMO_) return SECRET_MEMO_;
   var s = P_().getProperty('PP_SECRET');
   if (!s) { s = Utilities.getUuid() + Utilities.getUuid(); P_().setProperty('PP_SECRET', s); }
+  SECRET_MEMO_ = s;
   return s;
 }
 function hashPin_(pin, salt) {
@@ -240,7 +296,7 @@ function getBoot() {
 function setupFirstAdmin(name, gender, pin) {
   try {
     return withLock_(15000, function () {
-      if (users_().length) return fail_('Admin pehle se bana hua hai — login karo');
+      if (usersRead_().length) return fail_('Admin pehle se bana hua hai — login karo');
       name = cleanName_(name);
       if (!name) return fail_('Naam likho');
       if (!validPin_(pin)) return fail_('PIN 4 digit ka hona chahiye');
@@ -287,7 +343,7 @@ function newInviteCode_() { return Utilities.getUuid().replace(/-/g, '').slice(0
 function adminInvite(token, userId, regenerate) {
   return api_(token, true, function () {
     return withLock_(15000, function () {
-      var list = users_();
+      var list = usersRead_();
       var u = list.filter(function (x) { return x.id === userId; })[0];
       if (!u) return fail_('User nahi mila');
       if (!u.inv || regenerate) {
@@ -318,7 +374,7 @@ function changeMyPin(token, oldPin, newPin) {
   return api_(token, false, function (me) {
     if (!validPin_(newPin)) return fail_('Naya PIN 4 digit ka hona chahiye');
     return withLock_(15000, function () {
-      var list = users_();
+      var list = usersRead_();
       var u = list.filter(function (x) { return x.id === me.id; })[0];
       if (hashPin_(String(oldPin), u.salt) !== u.pin) return fail_('Purana PIN galat hai');
       u.salt = Utilities.getUuid(); u.pin = hashPin_(newPin, u.salt); u.tv = (u.tv || 0) + 1;
@@ -336,7 +392,7 @@ function adminListUsers(token) {
 function adminSaveUser(token, data) {
   return api_(token, true, function (me) {
     return withLock_(15000, function () {
-      var list = users_();
+      var list = usersRead_();
       var name = cleanName_(data && data.name);
       if (!name) return fail_('Naam likho');
       var dup = list.filter(function (x) { return x.name.toLowerCase() === name.toLowerCase() && x.id !== data.id; })[0];
@@ -351,7 +407,7 @@ function adminSaveUser(token, data) {
           color: AVATAR_COLORS_[list.length % AVATAR_COLORS_.length] };
         list.push(u);
       }
-      var newRole = data.role === 'admin' ? 'admin' : data.role === 'dispatch' ? 'dispatch' : 'packer';
+      var newRole = data.role === 'admin' ? 'admin' : data.role === 'dispatch' ? 'dispatch' : data.role === 'auditor' ? 'auditor' : 'packer';
       var newActive = data.active !== false;
       if (u.id === me.id && (newRole !== 'admin' || !newActive)) return fail_('Aap khud ko admin se hata/disable nahi kar sakte');
       u.name = name;
@@ -375,7 +431,7 @@ function adminDeleteUser(token, id) {
   return api_(token, true, function (me) {
     if (id === me.id) return fail_('Aap khud ko delete nahi kar sakte');
     return withLock_(15000, function () {
-      var list = users_().filter(function (x) { return x.id !== id; });
+      var list = usersRead_().filter(function (x) { return x.id !== id; });
       if (!list.some(function (x) { return x.role === 'admin' && x.active !== false; })) return fail_('Kam se kam ek admin chahiye');
       saveUsers_(list);
       P_().deleteProperty('PP_AV_' + id);
@@ -417,6 +473,13 @@ function targetById_(id) { return targets_().filter(function (x) { return x.id =
 function activeTarget_() {
   var t = targets_();
   return t.filter(function (x) { return x.status === 'active'; })[0] || null;
+}
+// Said once an hour at most, so a broken folder doesn't fill the event list.
+function manifestFolderAlert_(err) {
+  var c = C_();
+  if (c.get('mfalert')) return;
+  c.put('mfalert', '1', 3600);
+  storageEvent_('Manifest folder me save nahi hua (' + String(err).slice(0, 120) + '). Manifest purani jagah (Storage > Courier Manifests) me save hua. Folder ko ' + myEmail_() + ' ke saath Editor share karo.');
 }
 function storageEvent_(msg) {
   var ev = getJSON_('PP_STORAGE_EVENTS', []) || [];
@@ -649,7 +712,20 @@ function uploadPhoto(token, d) {
       if (!courier) return fail_('Courier select karo');
       var dateLbl = resolveManifestDate_(d.dateStr);
       var mName = String(d.filename || ('Manifest-' + fmt_(new Date(), 'HHmmss'))).slice(0, 80);
-      res = saveWithFailover_(function () { return { base: 'manifest', parts: [dateLbl, courier] }; }, mName, mime, d.b64, true, '');
+      res = null;
+      var mfId = settings_().manifestDriveId;
+      if (mfId) {
+        // The manifest folder: date / courier inside it.
+        try {
+          var mr = T_save_({ id: 'manifest', kind: 'folder', folderId: mfId }, { base: 'root', parts: [dateLbl, courier] }, mName, mime, d.b64, true, '');
+          mr.target = 'Manifest folder'; mr.targetId = 'manifest';
+          res = ok_(mr);
+        } catch (e) {
+          // Folder not shared / deleted / full: save in the old place so nothing is lost, and tell the admin.
+          manifestFolderAlert_((e && e.message) || String(e));
+        }
+      }
+      if (!res) res = saveWithFailover_(function () { return { base: 'manifest', parts: [dateLbl, courier] }; }, mName, mime, d.b64, true, '');
       if (res.ok) {
         try { bumpManifestStats_(courier, u.id); } catch (e) {}
         try { logManifestRow_(courier, u.name, res.url, dateLbl); } catch (e) {}
@@ -981,20 +1057,37 @@ function logDoc(token, docRaw, party) {
     if (!party) { try { party = orderInfo_(doc).party; } catch (e) {} }
     var at = activeTarget_();
     var sh = getLogSheet_().getSheetByName('Uploads');
-    withLock_(20000, function () {
-      var row = [new Date(), u.name, doc, cnt.count, cnt.folderUrl || '', party || '', at ? at.label : '', cnt.checklist ? 'Yes' : 'No'];
-      var last = sh.getLastRow(), rowIdx = -1;
-      if (last > 1) {
-        var f = sh.getRange(2, 3, last - 1, 1).createTextFinder(doc).matchEntireCell(true).findNext();
-        if (f) rowIdx = f.getRow();
+    var row = [new Date(), u.name, doc, cnt.count, cnt.folderUrl || '', party || '', at ? at.label : '', cnt.checklist ? 'Yes' : 'No'];
+    // Find the DOC's row OUTSIDE the lock (the slow part), so packers don't wait in line.
+    var seen = sh.getLastRow(), rowIdx = logRowOf_(sh, doc, seen);
+    if (rowIdx > 0) sh.getRange(rowIdx, 1, 1, row.length).setValues([row]);   // same DOC again: update its row
+    else withLock_(20000, function () {
+      // Inside the lock only look at rows added after our search, then append.
+      var last = sh.getLastRow(), r2 = -1;
+      if (last > seen) {
+        var f = sh.getRange(seen + 1, 3, last - seen, 1).createTextFinder(doc).matchEntireCell(true).findNext();
+        if (f) r2 = f.getRow();
       }
-      if (rowIdx > 0) sh.getRange(rowIdx, 1, 1, row.length).setValues([row]);
-      else sh.appendRow(row);
+      if (r2 > 0) sh.getRange(r2, 1, 1, row.length).setValues([row]);
+      else { sh.appendRow(row); r2 = sh.getLastRow(); }
+      try { C_().put('lrow:' + doc, String(r2), 21600); } catch (e) {}
     });
     if (cnt.count > 0 && cnt.checklist) clearNoPhoto_(doc);
     // A DOC is complete only with its checklist photo; photos are saved either way.
     return ok_({ count: cnt.count, checklist: !!cnt.checklist });
   });
+}
+// Row of a DOC in the Uploads tab: remembered in cache (checked before use), else searched.
+function logRowOf_(sh, doc, last) {
+  if (last < 2) return -1;
+  try {
+    var r = parseInt(C_().get('lrow:' + doc) || '0', 10);
+    if (r >= 2 && r <= last && canonDoc_(sh.getRange(r, 3).getValue()) === doc) return r;
+  } catch (e) {}
+  var f = sh.getRange(2, 3, last - 1, 1).createTextFinder(doc).matchEntireCell(true).findNext();
+  var row = f ? f.getRow() : -1;
+  if (row > 0) { try { C_().put('lrow:' + doc, String(row), 21600); } catch (e) {} }
+  return row;
 }
 function getLogSheetUrl(token) {
   return api_(token, false, function () { return ok_({ url: getLogSheet_().getUrl() }); });
@@ -1566,6 +1659,21 @@ function adminSaveSettings(token, data) {
       }
       s.reshipFolderId = rf;
     }
+    if (data.manifestFolder != null) {
+      var mf = extractDriveId_(data.manifestFolder);
+      if (data.manifestFolder && !mf) return fail_('Manifest folder ka link sahi nahi hai');
+      if (mf) {
+        try { var mff = DriveApp.getFolderById(mf); var mp = mff.createFile('pp-test.txt', 'ok'); mp.setTrashed(true); }
+        catch (e) { return fail_('Manifest folder me likh nahi pa rahe — ' + myEmail_() + ' ko is folder ka Editor banao'); }
+      }
+      s.manifestDriveId = mf;
+    }
+    if (data.inventorySheet != null) {
+      var inv = extractDriveId_(data.inventorySheet);
+      if (data.inventorySheet && !inv) return fail_('Inventory sheet ka link sahi nahi hai');
+      if (inv) { try { SpreadsheetApp.openById(inv).getName(); } catch (e) { return fail_('Inventory sheet open nahi hui — ' + myEmail_() + ' ke saath Viewer share karo'); } }
+      s.inventorySheetId = inv;
+    }
     if (data.reshipSheet != null) {
       var rs = extractDriveId_(data.reshipSheet);
       if (data.reshipSheet && !rs) return fail_('Reship sheet ka link sahi nahi hai');
@@ -1603,7 +1711,7 @@ function adminSaveSettings(token, data) {
     setJSON_('PP_SETTINGS', s);
     if ([s.orderSheetId, s.dataTab, s.piTab, s.packingTab].join('|') !== oldPack) {
       // New sheet / tabs: throw away the old pending list so every phone reloads from the new sheet.
-      C_().remove('pidx:n');
+      C_().remove('pidx:n'); C_().remove('pidx:meta');
       try { packIndexPut_(buildPackIndex_()); } catch (e) {}
     }
     return ok_({ settings: s });
@@ -1757,7 +1865,7 @@ function adminNewRelayKey(token) {
  *  PIN). It sets PIN 1234 for every admin. Change it right after login.
  * ========================================================================= */
 function RESET_ADMIN_PIN_TO_1234() {
-  var list = users_();
+  var list = usersRead_();
   list.forEach(function (u) { if (u.role === 'admin') { u.salt = Utilities.getUuid(); u.pin = hashPin_('1234', u.salt); u.tv = (u.tv || 0) + 1; u.active = true; } });
   saveUsers_(list);
   Logger.log('Admin PIN reset to 1234 for: ' + list.filter(function (u) { return u.role === 'admin'; }).map(function (u) { return u.name; }).join(', '));
@@ -1951,24 +2059,37 @@ function buildPackIndex_() {
 function packIndexGet_() {
   var c = C_(), n = parseInt(c.get('pidx:n') || '0', 10);
   if (!n) return null;
-  var parts = [];
-  for (var i = 0; i < n; i++) { var p = c.get('pidx:' + i); if (p == null) return null; parts.push(p); }
+  var keys = [], parts = [];
+  for (var i = 0; i < n; i++) keys.push('pidx:' + i);
+  var got = c.getAll ? c.getAll(keys) : null;
+  for (var j = 0; j < n; j++) { var p = got ? got[keys[j]] : c.get(keys[j]); if (p == null) return null; parts.push(p); }
   try { return JSON.parse(parts.join('')); } catch (e) { return null; }
+}
+// Small copy of the index head (ver, time, stats, no-photo list). A phone whose
+// list is the same gets its reply from this alone: the big list is not read.
+function packMeta_(idx) { return { ver: idx.ver, ts: idx.ts, at: idx.at, stats: idx.stats, nophoto: idx.nophoto || {} }; }
+function packMetaGet_() {
+  try { var m = C_().get('pidx:meta'); return m ? JSON.parse(m) : null; } catch (e) { return null; }
 }
 function packIndexPut_(idx, ttl) {
   var c = C_(), json = JSON.stringify(idx), n = Math.ceil(json.length / PACK_CHUNK_) || 1;
   for (var i = 0; i < n; i++) c.put('pidx:' + i, json.slice(i * PACK_CHUNK_, (i + 1) * PACK_CHUNK_), (ttl || PACK_INDEX_TTL_) + 30);
   c.put('pidx:n', String(n), ttl || PACK_INDEX_TTL_);
+  try { var mj = JSON.stringify(packMeta_(idx)); if (mj.length < PACK_CHUNK_) c.put('pidx:meta', mj, ttl || PACK_INDEX_TTL_); else c.remove('pidx:meta'); } catch (e) {}
+}
+// Is a copy built at `ts` still good enough to answer from?
+function packFreshEnough_(ts) {
+  var age = Date.now() - ts;
+  if (age < PACK_FRESH_MS_) return true;   // fresh: no sheet read
+  // Older: read the sheet again only if someone edited it since (cheap check).
+  if (age < PACK_MAX_AGE_MS_) { var mod = sheetModAt_(); if (mod && mod < ts - PACK_MOD_SLACK_MS_) return true; }
+  return false;
 }
 function packIndex_(force) {
   if (!force) {
     var hit = packIndexGet_();
     if (hit && hit.ts) {
-      var age = Date.now() - hit.ts;
-      // Fresh copy = answer straight from cache, no sheet read.
-      if (age < PACK_FRESH_MS_) return hit;
-      // Older: read the sheet again only if someone edited it since (cheap check).
-      if (age < PACK_MAX_AGE_MS_) { var mod = sheetModAt_(); if (mod && mod < hit.ts - PACK_MOD_SLACK_MS_) return hit; }
+      if (packFreshEnough_(hit.ts)) return hit;
     } else if (hit) return hit;
     if (hit) {
       // One phone rebuilds; the others get the current copy meanwhile (no pile-up of sheet reads).
@@ -2008,19 +2129,34 @@ function ensurePackTrigger_() {
 }
 
 // Whole pending index (phones keep it locally). `ver` = what the phone has.
-function getPackIndex(token, ver, fresh) {
-  return api_(token, false, function () {
+// msgSince (optional): new chat messages come in the same reply (one request, not two).
+function getPackIndex(token, ver, fresh, msgSince) {
+  return api_(token, false, function (u) {
     ensurePackTrigger_();
     var c = C_();
     try { c.put('pidx:hit', String(Date.now()), 3600); } catch (e) {}
     // "Sync" button: read the sheet now (at most once per 10 s for everyone).
     var now = !!fresh && !c.get('pidx:fresh');
     if (now) { try { c.put('pidx:fresh', '1', 10); c.remove('pidx:mod'); } catch (e) {} }
+    // Nothing changed (most 15-second polls): answer from the small head only.
+    if (ver && !now) {
+      var m = packMetaGet_();
+      if (m && m.ts && m.ver === ver && packFreshEnough_(m.ts)) return ok_(syncExtra_(u, { same: true, ver: m.ver, stats: m.stats, at: m.at, nophoto: m.nophoto || {} }, msgSince));
+    }
     var idx = packIndex_(now);
-    if (ver && ver === idx.ver) return ok_({ same: true, ver: idx.ver, stats: idx.stats, at: idx.at, nophoto: idx.nophoto || {} });
+    if (ver && ver === idx.ver) return ok_(syncExtra_(u, { same: true, ver: idx.ver, stats: idx.stats, at: idx.at, nophoto: idx.nophoto || {} }, msgSince));
     // The "packed, not dispatched" list is only for the Dispatch screen (getDispatchList).
-    return ok_({ ver: idx.ver, ts: idx.ts, at: idx.at, docs: idx.docs, stats: idx.stats, today: idx.today, nophoto: idx.nophoto || {} });
+    return ok_(syncExtra_(u, { ver: idx.ver, ts: idx.ts, at: idx.at, docs: idx.docs, stats: idx.stats, today: idx.today, nophoto: idx.nophoto || {} }, msgSince));
   });
+}
+function syncExtra_(u, out, msgSince) {
+  if (msgSince == null || msgSince === '') return out;
+  try {
+    var s = Number(msgSince) || 0;
+    out.msgs = msgAll_().filter(function (m) { return m.ts > s && msgVisible_(u, m); }).slice(-300);
+    out.msgNow = Date.now();
+  } catch (e) {}
+  return out;
 }
 // One DOC, straight from the index (fallback when the phone copy is old).
 function getPackDoc(token, docRaw) {
@@ -2079,12 +2215,17 @@ function submitPack(token, p) {
     Object.keys(got).forEach(function (k) { if (!(k in need)) bad.push(k + ': is DOC me nahi hai'); });
     if (bad.length) return fail_('Qty match nahi hui — ' + bad.slice(0, 4).join(' · '), 'MISMATCH');
     // 3) Mark Done (PI) + log (PACKING). Idempotent: already Done = ok.
+    // The PACKING search (slow, whole column) runs before the lock; inside the
+    // lock only the rows added since are checked, so packers don't queue.
+    var packSeen = tabs.packing ? tabs.packing.getLastRow() : 0;
+    var packHad = tabs.packing ? findDocRow_(tabs.packing, 1, doc) >= 0 : false;
+    var piRow = (tabs.pi && s.writePI) ? findDocRow_(tabs.pi, piCols_(headIdx_(tabs.pi)).doc, doc) : -1;
     var res = withLock_(25000, function () {
       var now = new Date(), already = false;
       // PI is normally filled by its own script (it reads the PACKING tab), so
       // PackProof only writes PI when the admin turns "writePI" on.
       if (tabs.pi && s.writePI) {
-        var pc = piCols_(headIdx_(tabs.pi)), r = findDocRow_(tabs.pi, pc.doc, doc);
+        var pc = piCols_(headIdx_(tabs.pi)), r = piRow > 0 ? piRow : findDocRow_(tabs.pi, pc.doc, doc);
         if (r > 0) {
           if (pc.packing >= 0) {
             var cur = String(tabs.pi.getRange(r, pc.packing + 1).getValue()).trim();
@@ -2104,12 +2245,18 @@ function submitPack(token, p) {
           if (pc.uploads >= 0) row[pc.uploads] = p.photos ? 'Yes' : 'No';
           if (pc.boxes >= 0) row[pc.boxes] = boxes;
           var nr = tabs.pi.getLastRow() + 1;
+          ensureRows_(tabs.pi, nr);
           tabs.pi.getRange(nr, 1, 1, w).setNumberFormat('@').setValues([row]);
         }
       }
-      if (tabs.packing && findDocRow_(tabs.packing, 1, doc) >= 0) already = true;
+      var packNow = tabs.packing ? tabs.packing.getLastRow() : 0, inNew = false;
+      if (tabs.packing && !packHad && packNow > packSeen) {
+        inNew = !!tabs.packing.getRange(packSeen + 1, 2, packNow - packSeen, 1).createTextFinder(doc).matchEntireCell(true).findNext();
+      }
+      if (tabs.packing && (packHad || inNew)) already = true;
       else if (tabs.packing) {
-        var pr = tabs.packing.getLastRow() + 1;
+        var pr = packNow + 1;
+        ensureRows_(tabs.packing, pr);
         tabs.packing.getRange(pr, 1, 1, 2).setNumberFormat('@').setValues([[packDateStr_(now), doc]]);
       }
       return { already: already };
@@ -2141,7 +2288,7 @@ function logPackAudit_(u, doc, party, p, boxes) {
   var ss = getLogSheet_(), sh = ss.getSheetByName('Pack Log');
   if (!sh) { sh = ss.insertSheet('Pack Log'); sh.setFrozenRows(1); }
   if (sh.getLastRow() === 0 || sh.getLastColumn() < PACKLOG_HEAD_.length) sh.getRange(1, 1, 1, PACKLOG_HEAD_.length).setValues([PACKLOG_HEAD_]).setFontWeight('bold');
-  var now = new Date(), d = fmt_(now, 'dd-MM-yyyy'), t = fmt_(now, 'HH:mm');
+  var now = new Date(), d = fmt_(now, 'dd-MM-yyyy'), t = fmt_(now, 'HH:mm:ss');   // seconds: the audit needs "packed before / after"
   var mode = p.mode === 'swipe' ? 'Swipe' : 'Normal';
   var ck = (Array.isArray(p.checklist) ? p.checklist : []).map(function (x) { return '✓ ' + String(x).slice(0, 80); }).join(' | ');
   var mins = p.secs ? Math.round(parseFloat(p.secs) / 6) / 10 : '';
@@ -2149,7 +2296,11 @@ function logPackAudit_(u, doc, party, p, boxes) {
     return [d, t, u.name, doc, party, String(l.sku || '').toUpperCase(), parseFloat(l.qty) || 0, parseInt(l.scans, 10) || 0, l.manual ? 'Yes' : 'No', boxes, mode, ck, mins, parseInt(p.photos, 10) || 0, parseInt(p.fullBoxes, 10) || 0];
   });
   // Lock: two packers finishing at the same second must not write the same rows.
-  if (rows.length) withLock_(20000, function () { sh.getRange(sh.getLastRow() + 1, 1, rows.length, PACKLOG_HEAD_.length).setValues(rows); });
+  if (rows.length) withLock_(20000, function () { var r0 = sh.getLastRow() + 1; ensureRows_(sh, r0 + rows.length - 1); sh.getRange(r0, 1, rows.length, PACKLOG_HEAD_.length).setValues(rows); });
+}
+// Writing below the sheet's last row fails, so add rows first (in blocks of 500).
+function ensureRows_(sh, need) {
+  try { var max = sh.getMaxRows(); if (need > max) sh.insertRowsAfter(max, need - max + 500); } catch (e) {}
 }
 
 /* =========================================================================
@@ -2370,6 +2521,112 @@ function loggedDocs_() {
   });
   return m;
 }
+/* =========================================================================
+ *  v6 — PHOTO MISSING REPORT (admin, any date range)
+ *  Packed (PACKING tab / PI "Done") between two dates, but PackProof has no
+ *  photo (or no checklist photo) for it. PI "Uploads" = Yes also counts as a
+ *  photo (older app). Written to the "Photo Missing" tab of the Upload Log book.
+ * ========================================================================= */
+var PM_MAX_ = 5000, PM_HEAD_ = ['DOC', 'Party', 'Pack date', 'Courier', 'Dispatch date', 'Kya missing', 'Packer', 'Din'];
+function loggedDocsAll_() {
+  var m = {}, books = [];
+  try { var id = P_().getProperty('PP_LOG_SHEET_ID'); if (id) books.push(SpreadsheetApp.openById(id)); } catch (e) {}
+  var pv = prevLogBook_(); if (pv) books.push(pv);
+  books.forEach(function (ss) {
+    try {
+      var sh = ss.getSheetByName('Uploads'); if (!sh) return;
+      var last = sh.getLastRow(); if (last < 2) return;
+      var wide = sh.getLastColumn() >= 8;
+      sh.getRange(2, 3, last - 1, wide ? 6 : 2).getValues().forEach(function (r) {
+        var d = canonDoc_(r[0]); if (!d || (parseInt(r[1], 10) || 0) <= 0) return;
+        var noCk = wide && /^no$/i.test(String(r[5]).trim());
+        if (!noCk) m[d] = 1; else if (m[d] !== 1) m[d] = 'ck';
+      });
+    } catch (e) {}
+  });
+  return m;
+}
+function packersByDoc_() {
+  var m = {};
+  try {
+    var id = P_().getProperty('PP_LOG_SHEET_ID'); if (!id) return m;
+    var sh = SpreadsheetApp.openById(id).getSheetByName('Pack Log'); if (!sh) return m;
+    tailRows_(sh, 4, 200000).forEach(function (r) { var d = canonDoc_(r[3]); if (d && r[2]) m[d] = String(r[2]).slice(0, 40); });
+  } catch (e) {}
+  return m;
+}
+function isoDay_(s) {
+  var m = String(s || '').match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null;
+}
+function photoMissing_(from, to) {
+  var s = settings_(), ss = SpreadsheetApp.openById(s.orderSheetId), tabs = packTabs_(ss);
+  var piInfo = {}, packDay = {}, done = {};
+  if (tabs.pi && tabs.pi.getLastRow() > 1) {
+    var pc = piCols_(headIdx_(tabs.pi));
+    if (pc.doc >= 0) {
+      var w = Math.max(pc.doc, pc.packing, pc.dispatch, pc.dispatchDate, pc.date, pc.uploads, pc.party) + 1;
+      tailRows_(tabs.pi, w, SCAN_PI_ROWS_).forEach(function (r) {
+        var d = canonDoc_(r[pc.doc]); if (!d) return;
+        if (pc.packing >= 0 && /^done$/i.test(String(r[pc.packing]).trim())) done[d] = 1;
+        var ddv = pc.dispatchDate >= 0 ? r[pc.dispatchDate] : '';
+        piInfo[d] = { c: pc.dispatch >= 0 ? String(r[pc.dispatch] || '').trim().slice(0, 30) : '',
+          dt: pc.date >= 0 ? parseSheetDate_(r[pc.date]) : null,
+          up: pc.uploads >= 0 && /^yes$/i.test(String(r[pc.uploads]).trim()) ? 1 : 0,
+          p: pc.party >= 0 ? cellStr_(r[pc.party]).slice(0, 60) : '',
+          dd: ddv instanceof Date ? fmt_(ddv, 'dd-MM-yyyy') : String(ddv || '').trim().slice(0, 16) };
+      });
+    }
+  }
+  if (tabs.packing && tabs.packing.getLastRow() > 1) {
+    tailRows_(tabs.packing, 2, SCAN_PI_ROWS_).forEach(function (r) {
+      var d = canonDoc_(r[1]); if (!d) return;
+      done[d] = 1; var pdt = parseSheetDate_(r[0]); if (pdt) packDay[d] = pdt;
+    });
+  }
+  var logged = loggedDocsAll_(), packers = packersByDoc_(), rows = [], today = new Date(), more = false;
+  today = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  var end = new Date(to.getTime() + 864e5 - 1), nDone = 0;
+  Object.keys(done).forEach(function (d) {
+    var pi = piInfo[d], pd = packDay[d] || (pi && pi.dt) || null;
+    if (!pd || pd < from || pd > end) return;
+    nDone++;
+    if (logged[d] === 1) return;
+    if (pi && pi.up && logged[d] !== 'ck') return;
+    if (rows.length >= PM_MAX_) { more = true; return; }
+    rows.push({ doc: d, party: pi ? pi.p : '', pd: fmt_(pd, 'dd-MM-yyyy'), t: pd.getTime(), c: pi ? pi.c : '', dd: pi ? pi.dd : '',
+      miss: logged[d] === 'ck' ? 'checklist' : 'photo', by: packers[d] || '', a: Math.max(0, Math.round((today - pd) / 864e5)) });
+  });
+  rows.sort(function (a, b) { return a.t - b.t || a.doc.localeCompare(b.doc); });
+  return { rows: rows, packed: nDone, more: more };
+}
+function adminPhotoMissing(token, fromIso, toIso, writeSheet) {
+  return api_(token, true, function () {
+    var from = isoDay_(fromIso), to = isoDay_(toIso);
+    if (!from || !to) return fail_('Tareekh sahi nahi hai');
+    if (to < from) { var x = from; from = to; to = x; }
+    if (to - from > 400 * 864e5) return fail_('Ek baar me 400 din tak ka report');
+    var key = 'pm:' + fmt_(from, 'yyyyMMdd') + ':' + fmt_(to, 'yyyyMMdd'), hit = writeSheet ? null : chunkGet_(key);
+    var res = hit ? JSON.parse(hit) : photoMissing_(from, to);
+    if (!hit) { try { chunkPut_(key, JSON.stringify(res), 120); } catch (e) {} }
+    var url = '';
+    if (writeSheet) {
+      var ss = getLogSheet_(), sh = ss.getSheetByName('Photo Missing') || ss.insertSheet('Photo Missing');
+      sh.clear();
+      sh.getRange(1, 1, 1, 1).setValue('Photo missing · pack date ' + fmt_(from, 'dd-MM-yyyy') + ' se ' + fmt_(to, 'dd-MM-yyyy') + ' · ' + res.rows.length + ' DOC · bana ' + fmt_(new Date(), 'dd-MM-yyyy HH:mm')).setFontWeight('bold');
+      sh.getRange(2, 1, 1, PM_HEAD_.length).setValues([PM_HEAD_]).setFontWeight('bold');
+      if (res.rows.length) {
+        ensureRows_(sh, res.rows.length + 2);
+        sh.getRange(3, 1, res.rows.length, PM_HEAD_.length).setNumberFormat('@').setValues(res.rows.map(function (r) {
+          return [r.doc, r.party, r.pd, r.c, r.dd, r.miss === 'checklist' ? 'Sirf checklist nahi' : 'Photo nahi', r.by, String(r.a)]; }));
+      }
+      sh.setFrozenRows(2);
+      url = ss.getUrl() + '#gid=' + sh.getSheetId();
+    }
+    return ok_({ rows: res.rows, packed: res.packed, more: res.more, url: url, from: fmt_(from, 'dd-MM-yyyy'), to: fmt_(to, 'dd-MM-yyyy') });
+  });
+}
+
 // Remove a DOC from the cached "no photo" list as soon as its photos are logged.
 function clearNoPhoto_(doc) {
   try {
@@ -2430,5 +2687,457 @@ function getMessages(token, since) {
     var s = Number(since) || 0;
     var out = msgAll_().filter(function (m) { return m.ts > s && msgVisible_(u, m); });
     return ok_({ msgs: out.slice(-300), now: Date.now() });
+  });
+}
+
+/* =========================================================================
+ *  v6 — INVENTORY AUDIT (phone)
+ *  - Reads the Uniware inventory sheet (FG / MM / PM tab). NEVER writes to it.
+ *  - Auditor counts shelf by shelf (Shelf + SKU + Batch). Blind: no Expected while counting.
+ *  - Expected (per SKU, at the moment a SKU was counted):
+ *        with "Pendency" column:  ATP + Pendency − packed after the sheet update
+ *        without (FG today):      ATP + pending orders (made before the sheet update)
+ *                                 + packed after the update of those orders − all packed after the update
+ *    Batch level is an estimate (earliest expiry first); the SKU total is the real check.
+ *  - One open audit per tab; a second auditor joins it. Stored as a JSON file in Drive,
+ *    report in the "PackProof Audit" book (tabs: Audit Log, Packed, one tab per audit).
+ * ========================================================================= */
+var AUD_TABS_ = ['FG', 'MM', 'PM'], AUD_KEEP_TABS_ = 24, AUD_LIST_MAX_ = 40, AUD_PEND_DAYS_ = 90;
+var AUD_LOG_HEAD_ = ['Audit ID', 'Tab', 'Shuru', 'Shuru kiya', 'Sheet update', 'Hisaab', 'Status', 'Submit', 'Rows', 'Gini', 'Barabar', 'Kam', 'Zyada', 'SKU kam (qty)', 'SKU zyada (qty)', 'Band kiya'];
+var AUD_PACK_HEAD_ = ['Audit ID', 'DOC', 'SKU', 'Qty', 'Pack time', 'Shelf (andaza)', 'Batch (andaza)', 'Vendor Batch (andaza)'];
+// Not AuthErr_: a wrong role must not log the phone out, only refuse.
+function needAudit_(u) { if (u.role !== 'admin' && u.role !== 'auditor') throw new Error('Sirf Auditor / Admin audit kar sakta hai'); }
+function skuKey_(x) { return String(x == null ? '' : x).toUpperCase().replace(/\s+/g, ''); }
+function numOf_(v) { if (typeof v === 'number') return v; var n = parseFloat(String(v == null ? '' : v).replace(/,/g, '').trim()); return isFinite(n) ? n : NaN; }
+function timeOf_(v) {
+  if (v instanceof Date) return [v.getHours(), v.getMinutes(), v.getSeconds()];
+  var m = String(v || '').match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/); return m ? [+m[1], +m[2], m[3] == null ? -1 : +m[3]] : null;
+}
+// Sheet date + time -> ms. Times without seconds mean "some time in that minute".
+function dayTime_(dv, tv) { var d = parseSheetDate_(dv); if (!d) return 0; var t = timeOf_(tv); if (t) d.setHours(t[0], t[1], Math.max(0, t[2] || 0), 0); return d.getTime(); }
+// A pack time from the log: the END of its second / minute, so a count made in the
+// same second as the pack is treated as "before the pack" (the item was still on the shelf).
+function packTime_(dv, tv) {
+  var ms = dayTime_(dv, tv), t = timeOf_(tv); if (!ms) return 0;
+  if (tv instanceof Date) { var sec = tv.getSeconds(); return ms + (sec ? 999 : 59999); }
+  return ms + (t && t[2] >= 0 ? 999 : 59999);
+}
+function dayStart_(ms) { var d = new Date(ms); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); }
+function expMs_(s) { var d = parseSheetDate_(s); return d ? d.getTime() : 9e15; }
+function audList_() { return getJSON_('PP_AUDITS', []) || []; }
+function audListSave_(l) { setJSON_('PP_AUDITS', l.slice(0, AUD_LIST_MAX_)); }
+function audFolder_() {
+  try { return getOrCreateChild_(DriveApp.getFolderById(DEFAULT_FOLDER_ID), 'PackProof Audit', false); } catch (e) { return DriveApp.getRootFolder(); }
+}
+function audRead_(fileId) {
+  var hit = chunkGet_('aud:' + fileId);
+  if (hit) { try { return JSON.parse(hit); } catch (e) {} }
+  var a = JSON.parse(DriveApp.getFileById(fileId).getBlob().getDataAsString());
+  chunkPut_('aud:' + fileId, JSON.stringify(a), 21600);
+  return a;
+}
+function audWrite_(a) {
+  var str = JSON.stringify(a);
+  if (a.f) DriveApp.getFileById(a.f).setContent(str);
+  else { a.f = audFolder_().createFile('Audit ' + a.id + '.json', '{}').getId(); str = JSON.stringify(a); DriveApp.getFileById(a.f).setContent(str); }
+  chunkPut_('aud:' + a.f, str, 21600);
+}
+function audEntry_(id) { return audList_().filter(function (x) { return x.id === id; })[0] || null; }
+function audBook_() {
+  var props = P_(), id = props.getProperty('PP_AUDIT_BOOK_ID'), ss = null;
+  if (id) { try { ss = SpreadsheetApp.openById(id); } catch (e) { ss = null; } }
+  if (!ss) {
+    ss = SpreadsheetApp.create('PackProof Audit');
+    props.setProperty('PP_AUDIT_BOOK_ID', ss.getId());
+    try { DriveApp.getFileById(ss.getId()).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) {}
+    var first = ss.getSheets()[0]; first.setName('Audit Log');
+    first.getRange(1, 1, 1, AUD_LOG_HEAD_.length).setValues([AUD_LOG_HEAD_]).setFontWeight('bold'); first.setFrozenRows(1);
+  }
+  return ss;
+}
+
+// Reads one tab of the inventory sheet. Columns are found by name (order can change).
+function invRead_(tab) {
+  var s = settings_();
+  if (!s.inventorySheetId) throw new Error('Inventory sheet set nahi hai (Admin > Order Sheet & App Settings)');
+  var ss;
+  try { ss = SpreadsheetApp.openById(s.inventorySheetId); } catch (e) { throw new Error('Inventory sheet nahi khuli — ' + myEmail_() + ' ke saath Viewer share karo'); }
+  var sh = tabByName_(ss, tab);
+  if (!sh) throw new Error('Inventory sheet me "' + tab + '" tab nahi mila');
+  var last = sh.getLastRow(), lc = Math.min(sh.getLastColumn(), 30);
+  if (last < 1 || lc < 1) throw new Error('"' + tab + '" tab khaali hai');
+  var vals = sh.getRange(1, 1, last, lc).getValues(), hd = vals[0].map(normHead_);
+  var c = { sku: findCol_(hd, [/^SKUCODE$/, /^SKU/]), name: findCol_(hd, [/^ITEMNAME/, /^NAME$/, /^PRODUCT/, /^ITEM/]),
+    shelf: findCol_(hd, [/^SHELF/, /^BIN/, /^LOCATION/]), batch: findCol_(hd, [/^BATCH$/, /^BATCHCODE/, /^BATCHNO/]),
+    type: findCol_(hd, [/^TYPE$/, /^INVENTORYTYPE/]), atp: findCol_(hd, [/^AVAILABLE/, /^ATP/, /^QTY$/, /^QUANTITY/]),
+    exp: findCol_(hd, [/^BATCHEXPIRY/, /^EXPIRY/]), vb: findCol_(hd, [/^VENDORBATCH/]), img: findCol_(hd, [/^IMAGE/]),
+    pend: findCol_(hd, [/^PENDENCY/]) };
+  if (c.sku < 0 || c.atp < 0) throw new Error('"' + tab + '" tab me "Sku Code" aur "Available (ATP)" column nahi mila');
+  var rows = [], byK = {}, bad = [], skipped = 0;
+  for (var i = 1; i < vals.length; i++) {
+    var r = vals[i], sku = String(r[c.sku] == null ? '' : r[c.sku]).trim().toUpperCase();
+    if (!sku) continue;
+    if (c.type >= 0) { var ty = String(r[c.type] || '').trim().toUpperCase(); if (ty && ty.indexOf('GOOD') < 0) { skipped++; continue; } }
+    var q = numOf_(r[c.atp]);
+    if (!isFinite(q)) { bad.push({ row: i + 1, sku: sku, v: String(r[c.atp]).slice(0, 20) }); q = 0; }
+    var shelf = c.shelf >= 0 ? String(r[c.shelf] || '').trim().toUpperCase() : '';
+    var batch = c.batch >= 0 ? String(r[c.batch] || '').trim() : '';
+    var k = shelf + '|' + skuKey_(sku) + '|' + batch;
+    var pend = c.pend >= 0 ? numOf_(r[c.pend]) : NaN;
+    if (byK[k]) { byK[k].q += q; if (isFinite(pend)) byK[k].pn = (byK[k].pn || 0) + pend; continue; }
+    var img = c.img >= 0 ? String(r[c.img] || '').trim() : '';
+    var o = { k: k, sh: shelf, s: sku, n: c.name >= 0 ? cellStr_(r[c.name]).slice(0, 90) : '', b: batch,
+      vb: c.vb >= 0 ? cellStr_(r[c.vb]).slice(0, 40) : '', e: c.exp >= 0 ? cellStr_(r[c.exp]) : '', q: q };
+    if (isFinite(pend)) o.pn = pend;
+    if (/^https:\/\//.test(img)) o.im = img.slice(0, 300);
+    byK[k] = o; rows.push(o);
+  }
+  rows.sort(function (a, b) { return a.sh.localeCompare(b.sh, undefined, { numeric: true }) || a.s.localeCompare(b.s) || expMs_(a.e) - expMs_(b.e); });
+  var ver = contentVer_(JSON.stringify(rows.map(function (x) { return [x.k, x.q, x.pn]; })));
+  return { rows: rows, bad: bad, skipped: skipped, hasPend: c.pend >= 0, ver: ver, fileId: s.inventorySheetId };
+}
+// When did the sheet's DATA last change? (opening it or formatting doesn't count)
+function invSeen_(tab, inv) {
+  var seen = getJSON_('PP_INV_SEEN', {}) || {}, x = seen[tab], now = Date.now();
+  if (x && x.v === inv.ver) return x.at;
+  var at = now;
+  try { var lu = DriveApp.getFileById(inv.fileId).getLastUpdated().getTime(); if (lu && lu <= now) at = lu; } catch (e) {}
+  if (x && x.at && at < x.at) at = now;   // data changed after our last look: it can't be older than that
+  seen[tab] = { v: inv.ver, at: at };
+  setJSON_('PP_INV_SEEN', seen);
+  return at;
+}
+
+// Order sheet: DOC -> {c: created ms, l: {SKU: qty}}, DOCs packed, pack day (PACKING tab).
+function audOrders_() {
+  var s = settings_(), ss = SpreadsheetApp.openById(s.orderSheetId), tabs = packTabs_(ss);
+  if (!tabs.data) throw new Error('Order sheet me DATA tab nahi mila');
+  var done = {}, packDay = {}, docs = {};
+  if (tabs.pi && tabs.pi.getLastRow() > 1) {
+    var pc = piCols_(headIdx_(tabs.pi));
+    if (pc.doc >= 0 && pc.packing >= 0) tailRows_(tabs.pi, Math.max(pc.doc, pc.packing) + 1, SCAN_PI_ROWS_).forEach(function (r) {
+      var d = canonDoc_(r[pc.doc]); if (d && /^done$/i.test(String(r[pc.packing]).trim())) done[d] = 1;
+    });
+  }
+  if (tabs.packing && tabs.packing.getLastRow() > 1) tailRows_(tabs.packing, 2, SCAN_PI_ROWS_).forEach(function (r) {
+    var d = canonDoc_(r[1]); if (!d) return; done[d] = 1;
+    var pd = parseSheetDate_(r[0]); if (pd && (!packDay[d] || pd < packDay[d])) packDay[d] = pd;
+  });
+  var dc = dataCols_(headIdx_(tabs.data));
+  if (dc.doc < 0 || dc.sku < 0 || dc.qty < 0) throw new Error('DATA tab me DOC No. / SKU / Qty column nahi mila');
+  tailRows_(tabs.data, Math.max(dc.doc, dc.sku, dc.qty, dc.date, dc.time) + 1, SCAN_DATA_ROWS_).forEach(function (r) {
+    var d = canonDoc_(r[dc.doc]); if (!d) return;
+    var o = docs[d] || (docs[d] = { c: dc.date >= 0 ? dayTime_(r[dc.date], dc.time >= 0 ? r[dc.time] : '') : 0, l: {} });
+    var k = skuKey_(r[dc.sku]); if (!k) return;
+    var q = numOf_(r[dc.qty]); if (isFinite(q)) o.l[k] = (o.l[k] || 0) + q;
+  });
+  return { done: done, packDay: packDay, docs: docs };
+}
+// Pack Log (PackProof): DOC -> {t: first pack time, l: {SKU: qty}} (a repeated submit is not counted twice).
+function packLogByDoc_() {
+  var out = {}, id = P_().getProperty('PP_LOG_SHEET_ID'); if (!id) return out;
+  var sh = null; try { sh = SpreadsheetApp.openById(id).getSheetByName('Pack Log'); } catch (e) {}
+  if (!sh) return out;
+  tailRows_(sh, 7, 100000).forEach(function (r) {
+    var d = canonDoc_(r[3]); if (!d) return;
+    var t = packTime_(r[0], r[1]); if (!t) return;
+    var x = out[d];
+    if (!x || t < x.t) x = out[d] = { t: t, l: {} };
+    if (t !== x.t) return;
+    var k = skuKey_(r[5]), q = numOf_(r[6]); if (k && isFinite(q)) x.l[k] = (x.l[k] || 0) + q;
+  });
+  return out;
+}
+// Everything packed after the sheet update (sMs) up to untilMs.
+//   ev:  [{d, s, q, t, c, nt}]  (nt = time not known, PACKING tab only)
+//   amb: DOCs packed on the same day as the sheet update but not by PackProof (time unknown: not counted)
+function audPacked_(sMs, untilMs, o) {
+  o = o || audOrders_();
+  var pl = packLogByDoc_(), ev = [], amb = [], sDay = dayStart_(sMs);
+  Object.keys(pl).forEach(function (d) {
+    var x = pl[d]; if (x.t <= sMs || x.t > untilMs) return;
+    var c = o.docs[d] ? o.docs[d].c : 0;
+    Object.keys(x.l).forEach(function (k) { ev.push({ d: d, s: k, q: x.l[k], t: x.t, c: c }); });
+  });
+  Object.keys(o.done).forEach(function (d) {
+    if (pl[d]) return;
+    var pd = o.packDay[d], od = o.docs[d]; if (!pd || !od) return;
+    var pt = pd.getTime(); if (pt < sDay || pt > untilMs) return;
+    if (pt === sDay) { var q = 0; Object.keys(od.l).forEach(function (k) { q += od.l[k]; }); amb.push({ d: d, pd: fmt_(pd, 'dd-MM-yyyy'), q: q, l: od.l }); return; }
+    Object.keys(od.l).forEach(function (k) { ev.push({ d: d, s: k, q: od.l[k], t: pt, c: od.c, nt: 1 }); });
+  });
+  ev.sort(function (a, b) { return a.t - b.t || a.d.localeCompare(b.d); });
+  return { ev: ev, amb: amb };
+}
+// Pending (not packed) order qty per SKU, of orders made before the sheet update.
+function audPendingBefore_(sMs, o) {
+  var out = {}, from = sMs - AUD_PEND_DAYS_ * 864e5;
+  Object.keys(o.docs).forEach(function (d) {
+    if (o.done[d]) return;
+    var x = o.docs[d]; if (x.c && (x.c > sMs || x.c < from)) return;
+    Object.keys(x.l).forEach(function (k) { out[k] = (out[k] || 0) + x.l[k]; });
+  });
+  return out;
+}
+
+function auditHome(token) {
+  return api_(token, false, function (u) {
+    needAudit_(u);
+    var l = audList_().map(function (x) { return { id: x.id, tab: x.tab, st: x.st, at: x.at, by: x.by, sheetAt: x.sheetAt, n: x.n || 0, done: x.done || 0, sum: x.sum || null }; });
+    var book = P_().getProperty('PP_AUDIT_BOOK_ID');
+    return ok_({ list: l, tabs: AUD_TABS_, admin: u.role === 'admin', book: book ? 'https://docs.google.com/spreadsheets/d/' + book + '/edit' : '' });
+  });
+}
+// Start an audit of one tab (or join the one already open for it).
+function auditStart(token, tab) {
+  return api_(token, false, function (u) {
+    needAudit_(u);
+    tab = String(tab || '').trim().toUpperCase();
+    if (AUD_TABS_.indexOf(tab) < 0) return fail_('Tab galat hai');
+    var open = audList_().filter(function (x) { return x.tab === tab && x.st === 'open'; })[0];
+    if (open) return ok_({ audit: audForCount_(audRead_(open.f)), joined: true });
+    // Slow reads before the lock.
+    var inv = invRead_(tab);
+    if (!inv.rows.length) return fail_('"' + tab + '" tab me koi GOOD_INVENTORY row nahi mili');
+    var now = Date.now(), sheetAt = invSeen_(tab, inv), mode = inv.hasPend ? 'pend' : 'data', pend = {};
+    if (mode === 'pend') {
+      // Pendency per SKU: the same number on every batch row = count once, different numbers = add up.
+      var seen = {};
+      inv.rows.forEach(function (r) { var k = skuKey_(r.s); if (r.pn == null) return; (seen[k] = seen[k] || []).push(r.pn); });
+      Object.keys(seen).forEach(function (k) { var a = seen[k], same = a.every(function (v) { return v === a[0]; }); pend[k] = same ? a[0] : a.reduce(function (p, q) { return p + q; }, 0); });
+    } else {
+      pend = audPendingBefore_(sheetAt, audOrders_());
+    }
+    return withLock_(20000, function () {
+      var l = audList_(), again = l.filter(function (x) { return x.tab === tab && x.st === 'open'; })[0];
+      if (again) return ok_({ audit: audForCount_(audRead_(again.f)), joined: true });
+      var id = fmt_(new Date(now), 'yyyyMMdd-HHmm') + '-' + tab;
+      if (l.some(function (x) { return x.id === id; })) id += '-' + Math.floor(Math.random() * 90 + 10);
+      var a = { id: id, tab: tab, st: 'open', at: now, by: u.name, sheetAt: sheetAt, mode: mode, pend: pend,
+        rows: inv.rows, bad: inv.bad, skipped: inv.skipped, counts: {}, extra: [], f: '' };
+      audWrite_(a);
+      l.unshift({ id: id, tab: tab, st: 'open', at: now, by: u.name, sheetAt: sheetAt, f: a.f, n: inv.rows.length, done: 0 });
+      audListSave_(l);
+      return ok_({ audit: audForCount_(a), joined: false });
+    });
+  });
+}
+// What the auditor's phone gets: NO expected numbers (blind count).
+function audForCount_(a) {
+  return { id: a.id, tab: a.tab, st: a.st, at: a.at, by: a.by, sheetAt: a.sheetAt, mode: a.mode,
+    rows: a.rows.map(function (r) { return { k: r.k, sh: r.sh, s: r.s, n: r.n, b: r.b, vb: r.vb, e: r.e, im: r.im || '' }; }),
+    counts: a.counts, extra: a.extra, bad: a.bad || [], skipped: a.skipped || 0 };
+}
+function auditGet(token, id) {
+  return api_(token, false, function (u) {
+    needAudit_(u);
+    var e = audEntry_(id); if (!e) return fail_('Audit nahi mila');
+    return ok_({ audit: audForCount_(audRead_(e.f)) });
+  });
+}
+// Save counts. counts = {rowKey: [qty, countedAtMs]} (qty null = remove); extra = [{k, sh, s, b, q, at}] (q null = remove)
+function auditSave(token, id, counts, extra) {
+  return api_(token, false, function (u) {
+    needAudit_(u);
+    var e = audEntry_(id); if (!e) return fail_('Audit nahi mila');
+    return withLock_(20000, function () {
+      var a = audRead_(e.f);
+      if (a.st !== 'open') return fail_('Ye audit submit ho chuka hai', 'NOT_OPEN');
+      var now = Date.now(), keys = {}; a.rows.forEach(function (r) { keys[r.k] = 1; });
+      function when(t) { t = Number(t) || now; return Math.min(now, Math.max(a.at, t)); }
+      Object.keys(counts || {}).forEach(function (k) {
+        if (!keys[k]) return;
+        var v = counts[k]; if (!Array.isArray(v)) v = [v, now];
+        if (v[0] === null || v[0] === '') { delete a.counts[k]; return; }
+        var q = numOf_(v[0]); if (!isFinite(q) || q < 0 || q > 1e7) return;
+        a.counts[k] = { q: Math.round(q * 100) / 100, at: when(v[1]), by: u.name };
+      });
+      (Array.isArray(extra) ? extra : []).slice(0, 300).forEach(function (x) {
+        if (!x || !x.k) return;
+        var k = 'x:' + String(x.k).replace(/^x:/, '').slice(0, 24);
+        a.extra = a.extra.filter(function (y) { return y.k !== k; });
+        if (x.q === null || x.q === '') return;
+        var q = numOf_(x.q), sku = String(x.s || '').trim().toUpperCase().slice(0, 60);
+        if (!sku || !isFinite(q) || q < 0 || q > 1e7) return;
+        a.extra.push({ k: k, sh: String(x.sh || '').trim().toUpperCase().slice(0, 30), s: sku, b: String(x.b || '').trim().slice(0, 40), q: Math.round(q * 100) / 100, at: when(x.at), by: u.name });
+      });
+      audWrite_(a);
+      var l = audList_(); l.forEach(function (x) { if (x.id === id) x.done = Object.keys(a.counts).length; }); audListSave_(l);
+      return ok_({ saved: Object.keys(a.counts).length, extra: a.extra.length });
+    });
+  });
+}
+// The difference report. Per SKU = real check; per batch = estimate (earliest expiry first).
+function audReport_(a) {
+  var tMax = a.at;
+  Object.keys(a.counts).forEach(function (k) { if (a.counts[k].at > tMax) tMax = a.counts[k].at; });
+  a.extra.forEach(function (x) { if (x.at > tMax) tMax = x.at; });
+  var o = audOrders_(), pk = audPacked_(a.sheetAt, tMax, o);
+  var skus = {}, order = [];
+  a.rows.forEach(function (r) {
+    var k = skuKey_(r.s), x = skus[k];
+    if (!x) { x = skus[k] = { s: r.s, n: r.n, atp: 0, rows: [], cnt: 0, counted: 0, rowsCounted: 0, t: 0, extra: 0 }; order.push(k); }
+    x.atp += r.q; x.rows.push(r);
+    var c = a.counts[r.k]; if (c) { x.counted += c.q; x.rowsCounted++; if (c.at > x.t) x.t = c.at; }
+  });
+  a.extra.forEach(function (e) { var x = skus[skuKey_(e.s)]; if (x) { x.counted += e.q; x.extra += e.q; if (e.at > x.t) x.t = e.at; } });
+  // Orders made before the sheet update but packed between the update and the audit start (mode "data").
+  var preStart = {};
+  if (a.mode === 'data') pk.ev.forEach(function (e) { if (e.t <= a.at && (!e.c || e.c <= a.sheetAt)) preStart[e.s] = (preStart[e.s] || 0) + e.q; });
+  var packedRows = [];
+  order.forEach(function (k) {
+    var x = skus[k], base = x.atp + (a.pend[k] || 0) + (preStart[k] || 0), packed = 0, t = x.t || tMax;
+    var mine = pk.ev.filter(function (e) { return e.s === k && e.t <= t; });
+    mine.forEach(function (e) { packed += e.q; });
+    x.pend = (a.pend[k] || 0) + (preStart[k] || 0); x.packed = packed; x.exp = Math.round((base - packed) * 100) / 100;
+    x.partial = x.rowsCounted > 0 && x.rowsCounted < x.rows.length;
+    x.none = x.rowsCounted === 0 && !x.extra;
+    // Batch estimate: start from ATP per row, then add / take the rest earliest expiry first.
+    var rs = x.rows.slice().sort(function (p, q) { return expMs_(p.e) - expMs_(q.e) || p.sh.localeCompare(q.sh); });
+    var cap = rs.map(function (r) { return r.q; }), net = x.exp - x.atp;
+    if (net > 0) cap[0] += net;
+    else for (var i = 0; i < rs.length && net < 0; i++) { var take = Math.min(cap[i], -net); if (i === rs.length - 1) take = -net; cap[i] -= take; net += take; }
+    rs.forEach(function (r, i) { r._exp = Math.round(cap[i] * 100) / 100; });
+    // Packed list with the batch it most likely came from.
+    var pool = rs.map(function (r) { return { r: r, left: r.q + 0 }; }); if (pool.length) pool[0].left += x.pend;
+    mine.forEach(function (e) {
+      var p = pool.filter(function (y) { return y.left > 0; })[0] || pool[pool.length - 1];
+      if (p) p.left -= e.q;
+      packedRows.push({ d: e.d, s: x.s, q: e.q, t: e.t, nt: e.nt ? 1 : 0, sh: p ? p.r.sh : '', b: p ? p.r.b : '', vb: p ? p.r.vb : '' });
+    });
+  });
+  var rows = [], sum = { rows: a.rows.length, counted: 0, match: 0, short: 0, over: 0, skuShort: 0, skuOver: 0, skuShortQty: 0, skuOverQty: 0, skuMatch: 0, skuPartial: 0, skuNone: 0 };
+  a.rows.forEach(function (r) {
+    var c = a.counts[r.k], x = skus[skuKey_(r.s)], row = { k: r.k, sh: r.sh, s: r.s, n: r.n, b: r.b, vb: r.vb, e: r.e, atp: r.q, exp: r._exp };
+    if (c) {
+      row.cnt = c.q; row.diff = Math.round((c.q - r._exp) * 100) / 100; row.by = c.by; row.at = c.at; sum.counted++;
+      if (row.diff === 0) sum.match++; else if (row.diff < 0) sum.short++; else sum.over++;
+    }
+    rows.push(row); delete r._exp; void x;
+  });
+  a.extra.forEach(function (e) { rows.push({ k: e.k, sh: e.sh, s: e.s, n: (skus[skuKey_(e.s)] || {}).n || '', b: e.b, vb: '', e: '', atp: 0, exp: 0, cnt: e.q, diff: e.q, by: e.by, at: e.at, x: 1 }); });
+  var skuRows = order.map(function (k) {
+    var x = skus[k], d = x.none ? null : Math.round((x.counted - x.exp) * 100) / 100;
+    if (x.none) sum.skuNone++; else if (x.partial) sum.skuPartial++;
+    if (d !== null && !x.partial) { if (d === 0) sum.skuMatch++; else if (d < 0) { sum.skuShort++; sum.skuShortQty += -d; } else { sum.skuOver++; sum.skuOverQty += d; } }
+    return { s: x.s, n: x.n, atp: x.atp, pend: x.pend, packed: x.packed, exp: x.exp, cnt: x.none ? null : x.counted, diff: d, partial: x.partial ? 1 : 0 };
+  });
+  // Extra SKUs found on the shelf that are not in the sheet at all.
+  a.extra.forEach(function (e) { if (!skus[skuKey_(e.s)]) skuRows.push({ s: e.s, n: '', atp: 0, pend: 0, packed: 0, exp: 0, cnt: e.q, diff: e.q, partial: 0, nosheet: 1 }); });
+  sum.skuShortQty = Math.round(sum.skuShortQty * 100) / 100; sum.skuOverQty = Math.round(sum.skuOverQty * 100) / 100;
+  return { at: Date.now(), tMax: tMax, sum: sum, skus: skuRows, rows: rows, packed: packedRows, amb: pk.amb.slice(0, 200) };
+}
+function audTime_(ms) { return ms ? fmt_(new Date(ms), 'dd-MM-yyyy HH:mm') : ''; }
+function audWriteBook_(a) {
+  var ss = audBook_(), rp = a.report, name = 'A ' + a.id;
+  var sh = ss.getSheetByName(name) || ss.insertSheet(name);
+  sh.clear();
+  var out = [];
+  out.push(['Audit ' + a.id + ' · ' + a.tab + ' · shuru ' + audTime_(a.at) + ' (' + a.by + ') · sheet update ' + audTime_(a.sheetAt) + ' · hisaab: ' + (a.mode === 'pend' ? 'ATP + Pendency − Packed' : 'ATP + pending orders − Packed'), '', '', '', '', '', '', '', '', '', '', '', '']);
+  out.push(['SKU ke hisaab se (pakka)', '', '', '', '', '', '', '', '', '', '', '', '']);
+  out.push(['SKU', 'Item', 'ATP (sheet)', 'Pending / Pendency', 'Packed (sheet ke baad)', 'Expected', 'Counted', 'Difference', 'Status', '', '', '', '']);
+  rp.skus.forEach(function (x) {
+    out.push([x.s, x.n, x.atp, x.pend, x.packed, x.exp, x.cnt == null ? '' : x.cnt, x.diff == null ? '' : x.diff,
+      x.nosheet ? 'Sheet me nahi' : x.cnt == null ? 'Nahi gina' : x.partial ? 'Adhura gina' : x.diff === 0 ? 'Barabar' : x.diff < 0 ? 'Kam' : 'Zyada', '', '', '', '']);
+  });
+  out.push(['', '', '', '', '', '', '', '', '', '', '', '', '']);
+  out.push(['Shelf + Batch ke hisaab se (Expected andaza: pehle jaldi expire hone wala batch)', '', '', '', '', '', '', '', '', '', '', '', '']);
+  out.push(['Shelf', 'SKU', 'Item', 'Batch', 'Vendor Batch', 'Expiry', 'ATP (sheet)', 'Expected (andaza)', 'Counted', 'Difference', 'Status', 'Gina', 'Time']);
+  rp.rows.forEach(function (r) {
+    out.push([r.sh, r.s, r.n, r.b, r.vb, r.e, r.atp, r.exp, r.cnt == null ? '' : r.cnt, r.diff == null ? '' : r.diff,
+      r.x ? 'List se bahar' : r.cnt == null ? 'Nahi gina' : r.diff === 0 ? 'Barabar' : r.diff < 0 ? 'Kam' : 'Zyada', r.by || '', audTime_(r.at)]);
+  });
+  ensureRows_(sh, out.length + 5);
+  sh.getRange(1, 1, out.length, 13).setValues(out);
+  sh.getRange(1, 1).setFontWeight('bold'); sh.getRange(3, 1, 1, 9).setFontWeight('bold'); sh.getRange(rp.skus.length + 6, 1, 1, 13).setFontWeight('bold');
+  sh.setFrozenRows(0);
+  // Packed list (shared tab, one block per audit).
+  var pk = ss.getSheetByName('Packed');
+  if (!pk) { pk = ss.insertSheet('Packed'); pk.getRange(1, 1, 1, AUD_PACK_HEAD_.length).setValues([AUD_PACK_HEAD_]).setFontWeight('bold'); pk.setFrozenRows(1); }
+  if (rp.packed.length) {
+    var pr = rp.packed.map(function (p) { return [a.id, p.d, p.s, p.q, p.nt ? fmt_(new Date(p.t), 'dd-MM-yyyy') + ' (time nahi)' : audTime_(p.t), p.sh, p.b, p.vb]; });
+    var r0 = pk.getLastRow() + 1; ensureRows_(pk, r0 + pr.length);
+    pk.getRange(r0, 1, pr.length, AUD_PACK_HEAD_.length).setNumberFormat('@').setValues(pr);
+  }
+  // Audit Log row.
+  var lg = ss.getSheetByName('Audit Log');
+  if (!lg) { lg = ss.insertSheet('Audit Log', 0); lg.getRange(1, 1, 1, AUD_LOG_HEAD_.length).setValues([AUD_LOG_HEAD_]).setFontWeight('bold'); lg.setFrozenRows(1); }
+  audLogRow_(lg, a);
+  // Keep the book small: only the newest audit tabs.
+  var tabs = ss.getSheets().filter(function (x) { return /^A \d{8}-/.test(x.getName()); });
+  tabs.sort(function (p, q) { return q.getName().localeCompare(p.getName()); });
+  tabs.slice(AUD_KEEP_TABS_).forEach(function (x) { try { ss.deleteSheet(x); } catch (e) {} });
+  return ss.getUrl() + '#gid=' + sh.getSheetId();
+}
+function audLogRow_(lg, a) {
+  var s = a.report ? a.report.sum : {}, row = [a.id, a.tab, audTime_(a.at), a.by, audTime_(a.sheetAt), a.mode === 'pend' ? 'ATP + Pendency' : 'ATP + pending orders',
+    a.st === 'closed' ? 'Band' : a.st === 'submitted' ? 'Submit' : 'Khula', audTime_(a.subAt), s.rows || 0, s.counted || 0, s.match || 0, s.short || 0, s.over || 0,
+    s.skuShort ? s.skuShort + ' (' + s.skuShortQty + ')' : 0, s.skuOver ? s.skuOver + ' (' + s.skuOverQty + ')' : 0, a.closedBy ? a.closedBy + ' · ' + audTime_(a.closedAt) : ''];
+  var last = lg.getLastRow(), at = -1;
+  if (last > 1) { var f = lg.getRange(2, 1, last - 1, 1).createTextFinder(a.id).matchEntireCell(true).findNext(); if (f) at = f.getRow(); }
+  if (at > 0) lg.getRange(at, 1, 1, row.length).setValues([row]); else lg.appendRow(row);
+}
+// partial = true: rows not counted are left out ("aaj nahi gini").
+function auditSubmit(token, id, partial) {
+  return api_(token, false, function (u) {
+    needAudit_(u);
+    var e = audEntry_(id); if (!e) return fail_('Audit nahi mila');
+    var a0 = audRead_(e.f);
+    if (a0.st !== 'open') return ok_({ report: a0.report, url: a0.url || '', st: a0.st });
+    var left = a0.rows.filter(function (r) { return !a0.counts[r.k]; });
+    if (left.length && !partial) return ok_({ uncounted: left.length, need: true });
+    if (left.length === a0.rows.length && !a0.extra.length) return fail_('Ek bhi row nahi gini');
+    var rep = audReport_(a0);   // slow (reads the order sheet): before the lock
+    var a = withLock_(20000, function () {
+      var x = audRead_(e.f);
+      if (x.st !== 'open') return x;
+      if (Object.keys(x.counts).length !== Object.keys(a0.counts).length || x.extra.length !== a0.extra.length) { rep = audReport_(x); }
+      x.st = 'submitted'; x.subAt = Date.now(); x.subBy = u.name; x.report = rep;
+      audWrite_(x);
+      var l = audList_(); l.forEach(function (y) { if (y.id === id) { y.st = 'submitted'; y.done = Object.keys(x.counts).length; y.sum = rep.sum; } }); audListSave_(l);
+      return x;
+    });
+    var url = '';
+    try { url = audWriteBook_(a); a.url = url; audWrite_(a); } catch (err) { url = ''; }
+    return ok_({ report: a.report, url: url, st: a.st });
+  });
+}
+function auditReport(token, id) {
+  return api_(token, false, function (u) {
+    needAudit_(u);
+    var e = audEntry_(id); if (!e) return fail_('Audit nahi mila');
+    var a = audRead_(e.f);
+    if (a.st === 'open') return fail_('Audit abhi chal raha hai — submit ke baad report', 'OPEN');
+    return ok_({ report: a.report, url: a.url || '', st: a.st, id: a.id, tab: a.tab, at: a.at, by: a.by, sheetAt: a.sheetAt, mode: a.mode,
+      subAt: a.subAt, subBy: a.subBy, closedBy: a.closedBy || '', closedAt: a.closedAt || 0 });
+  });
+}
+// Admin: report seen, differences fixed in Uniware.
+function auditClose(token, id) {
+  return api_(token, true, function (u) {
+    var e = audEntry_(id); if (!e) return fail_('Audit nahi mila');
+    var a = withLock_(20000, function () {
+      var x = audRead_(e.f);
+      if (x.st !== 'submitted') return x;
+      x.st = 'closed'; x.closedBy = u.name; x.closedAt = Date.now(); audWrite_(x);
+      var l = audList_(); l.forEach(function (y) { if (y.id === id) y.st = 'closed'; }); audListSave_(l);
+      return x;
+    });
+    try { var lg = audBook_().getSheetByName('Audit Log'); if (lg) audLogRow_(lg, a); } catch (err) {}
+    return ok_({ st: a.st });
+  });
+}
+// Admin: throw away an audit that was started by mistake (only while open).
+function auditCancel(token, id) {
+  return api_(token, true, function () {
+    return withLock_(20000, function () {
+      var l = audList_(), e = l.filter(function (x) { return x.id === id; })[0];
+      if (!e) return fail_('Audit nahi mila');
+      if (e.st !== 'open') return fail_('Submit hua audit hataya nahi ja sakta');
+      try { DriveApp.getFileById(e.f).setTrashed(true); } catch (err) {}
+      try { C_().remove('aud:' + e.f + ':n'); } catch (err) {}
+      audListSave_(l.filter(function (x) { return x.id !== id; }));
+      return ok_({});
+    });
   });
 }

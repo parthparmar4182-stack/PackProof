@@ -16,6 +16,10 @@ SCR.sheetcfg = {
       var stt = h('input', { class: 'inp', value: s.statusTab || '', placeholder: 'Auto (jis tab me DOC No. + TOTAL BOX ho)' });
       var rsf = h('input', { class: 'inp', value: s.reshipFolderId ? 'https://drive.google.com/drive/folders/' + s.reshipFolderId : '', placeholder: 'Reship photos ka Drive folder link' });
       var rss = h('input', { class: 'inp', value: s.reshipSheetId ? 'https://docs.google.com/spreadsheets/d/' + s.reshipSheetId + '/edit' : '', placeholder: 'Khali = app khud "PackProof Reship Log" banayega' });
+      var mfInit = s.manifestDriveId ? 'https://drive.google.com/drive/folders/' + s.manifestDriveId : '';
+      var mff = h('input', { class: 'inp', value: mfInit, placeholder: 'Khali = purani jagah (Storage > Courier Manifests)' });
+      var invInit = s.inventorySheetId ? 'https://docs.google.com/spreadsheets/d/' + s.inventorySheetId + '/edit' : '';
+      var invf = h('input', { class: 'inp', value: invInit, placeholder: 'Uniware inventory sheet link (FG / MM tab)' });
       var gal = !!s.allowGallery;
       var galT = h('button', { class: 'tog' + (gal ? ' on' : ''), onclick: function () { gal = !gal; galT.classList.toggle('on', gal); } });
       var dtab = h('input', { class: 'inp', value: s.dataTab || '', placeholder: 'DATA (DOC No. · SKU · Qty)' });
@@ -46,15 +50,27 @@ SCR.sheetcfg = {
         h('div', { class: 'hint', style: { margin: '0 0 10px' } }, 'Reship ki photos is alag folder me jayengi (andar Doc → Date folder). Record alag Google Sheet me.'),
         h('label', { class: 'lb' }, 'Reship Drive folder'), rsf,
         h('label', { class: 'lb' }, 'Reship log Google Sheet (optional)'), rss));
+      b.appendChild(h('div', { class: 'card' }, h('h3', null, '🚚 Courier manifest folder'),
+        h('div', { class: 'hint', style: { margin: '0 0 10px' } }, 'Saari manifest photos is folder me jayengi (andar Date → Courier). Folder ' + (r.me || 'script wale account') + ' ke saath Editor share hona chahiye. Folder na khule to manifest purani jagah save hogi aur Storage screen par alert aayega.'),
+        h('label', { class: 'lb' }, 'Manifest Drive folder'), mff));
+      b.appendChild(h('div', { class: 'card' }, h('h3', null, '📋 Inventory sheet (Audit)'),
+        h('div', { class: 'hint', style: { margin: '0 0 10px' } }, 'Uniware wali sheet (FG / MM tab). App ise sirf padhta hai, kabhi badalta nahi. ' + (r.me || 'Script wale account') + ' ke saath Viewer share kaafi hai.'),
+        h('label', { class: 'lb' }, 'Inventory sheet link'), invf));
       b.appendChild(h('div', { class: 'card' }, h('h3', null, 'Photo rules'),
         h('div', { class: 'sw', style: { borderBottom: 0 } }, h('span', null, 'Packers Gallery se purani photo upload kar sakein'), galT),
         h('div', { class: 'hint', style: { margin: 0 } }, 'Band rakhna best hai: proof hamesha live camera se hoga aur photo phone ki Gallery me save nahi hogi.')));
       b.appendChild(h('button', { class: 'btn btn-p', onclick: function () {
         busy('Save…');
-        api('adminSaveSettings', { docPrefix: px.value, orderSheet: sl.value, orderTab: ot.value, statusTab: stt.value, allowGallery: gal, reshipFolder: rsf.value.trim(), reshipSheet: rss.value.trim(),
-          dataTab: dtab.value, piTab: ptab.value, packingTab: ktab.value, writePI: wpi }).then(function (x) {
+        var data = { docPrefix: px.value, orderSheet: sl.value, orderTab: ot.value, statusTab: stt.value, allowGallery: gal, reshipFolder: rsf.value.trim(), reshipSheet: rss.value.trim(),
+          dataTab: dtab.value, piTab: ptab.value, packingTab: ktab.value, writePI: wpi };
+        // Sent only when changed: each one is checked on the server (folder write test / sheet open).
+        if (mff.value.trim() !== mfInit) data.manifestFolder = mff.value.trim();
+        if (invf.value.trim() !== invInit) data.inventorySheet = invf.value.trim();
+        api('adminSaveSettings', data).then(function (x) {
           unbusy();
           if (!x.ok) { toast(x.error, true); return; }
+          mfInit = x.settings.manifestDriveId ? 'https://drive.google.com/drive/folders/' + x.settings.manifestDriveId : '';
+          invInit = x.settings.inventorySheetId ? 'https://docs.google.com/spreadsheets/d/' + x.settings.inventorySheetId + '/edit' : '';
           var sheetChanged = (x.settings.orderSheetId || '') !== (s.orderSheetId || '') || ['dataTab', 'piTab', 'packingTab'].some(function (k) { return (x.settings[k] || '') !== (s[k] || ''); });
           s = x.settings;
           if (sheetChanged) { S.pidx = null; ls.set('pp4_pidx', null); S.packDone = {}; ls.set('pp4_packdone', {}); S.disp = null; ls.set('pp5_disp', null); syncPackIndex(true); toast('✅ Nayi sheet connect ho gayi — list reload ho rahi hai'); }

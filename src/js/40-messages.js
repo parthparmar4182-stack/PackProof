@@ -70,31 +70,42 @@ function msgBtn() { return h('button', { class: 'ib bell msg-b', 'aria-label': '
 function syncMessages(quiet) {
   if (!online() || !hasGAS() || !S.sess) return Promise.resolve();
   if (MSG.busy) return MSG.busy;
-  var lastNotified = ls.get('pp5_msg_nt', 0);
   return MSG.busy = api('getMessages', S.msgs.since || 0).then(function (r) {
     if (!r || !r.ok) return;
-    var have = {}; S.msgs.list.forEach(function (x) { have[x.i] = 1; });
-    var fresh = (r.msgs || []).filter(function (x) { return !have[x.i]; });
-    if (!fresh.length) return;
-    S.msgs.list = S.msgs.list.concat(fresh).sort(function (a, b) { return a.ts - b.ts; });
-    S.msgs.since = Math.max(S.msgs.since || 0, fresh[fresh.length - 1].ts);
-    msgSave();
-    // Notify only for messages from the other side that were never notified on this phone.
-    var incoming = fresh.filter(function (x) { return (isAdmin() ? x.r !== 'admin' : x.r === 'admin') && x.ts > lastNotified && x.ts > (S.msgs.seen[x.t] || 0); });
-    if (incoming.length) {
-      var x = incoming[incoming.length - 1];
-      if (!(S.screen === 'messages' && MSG.open === x.t && !document.hidden))
-        notify('💬 ' + (isAdmin() ? x.n : 'Admin (' + x.n + ')'), x.x.slice(0, 120), { go: 'messages', tag: 'msg-' + x.t, kind: 'info', toastBody: true });
-      ls.set('pp5_msg_nt', x.ts);
-    }
-    if (S.screen === 'messages') drawMessages();
+    takeMessages(r.msgs);
   }).then(function () { MSG.busy = null; updateMsgBadge(); }, function () { MSG.busy = null; });
+}
+// New messages, from getMessages or from the 15-second list sync (same request).
+function takeMessages(list) {
+  var lastNotified = ls.get('pp5_msg_nt', 0);
+  var have = {}; S.msgs.list.forEach(function (x) { have[x.i] = 1; });
+  var fresh = (list || []).filter(function (x) { return !have[x.i]; });
+  if (!fresh.length) return;
+  S.msgs.list = S.msgs.list.concat(fresh).sort(function (a, b) { return a.ts - b.ts; });
+  S.msgs.since = Math.max(S.msgs.since || 0, fresh[fresh.length - 1].ts);
+  msgSave();
+  // Notify only for messages from the other side that were never notified on this phone.
+  var incoming = fresh.filter(function (x) { return (isAdmin() ? x.r !== 'admin' : x.r === 'admin') && x.ts > lastNotified && x.ts > (S.msgs.seen[x.t] || 0); });
+  if (incoming.length) {
+    var x = incoming[incoming.length - 1];
+    if (!(S.screen === 'messages' && MSG.open === x.t && !document.hidden))
+      notify('💬 ' + (isAdmin() ? x.n : 'Admin (' + x.n + ')'), x.x.slice(0, 120), { go: 'messages', tag: 'msg-' + x.t, kind: 'info', toastBody: true });
+    ls.set('pp5_msg_nt', x.ts);
+  }
+  if (S.screen === 'messages') drawMessages();
 }
 function msgLoop() {
   clearTimeout(MSG.timer);
-  // Chat open: 12 s. App open: 60 s. App in background: 2 min (so a phone notification can still come).
+  // Chat open: 12 s. App in background: 2 min (so a phone notification can still come).
+  // App open on any other screen: messages come with the 15-second list sync, no extra request.
   var every = document.hidden ? 120000 : S.screen === 'messages' ? 12000 : 60000;
-  MSG.timer = setTimeout(function () { if (S.sess) { syncMessages(); if (!document.hidden) checkNoPhoto(); } msgLoop(); }, every);
+  MSG.timer = setTimeout(function () {
+    if (S.sess) {
+      if (document.hidden || S.screen === 'messages' || !PIDX.msgOk || Date.now() - (PIDX.last || 0) > 45000) syncMessages();
+      if (!document.hidden) checkNoPhoto();
+    }
+    msgLoop();
+  }, every);
 }
 document.addEventListener('visibilitychange', function () { if (!document.hidden && S.sess) { syncMessages(); msgLoop(); } });
 

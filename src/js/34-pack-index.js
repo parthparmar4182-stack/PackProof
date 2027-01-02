@@ -12,8 +12,12 @@ function syncPackIndex(force, fresh) {
   if (!online() || !hasGAS() || !S.sess) return Promise.resolve(S.pidx);
   if (PIDX.busy) return PIDX.busy;
   if (!force && !fresh && Date.now() - PIDX.last < 12000) return Promise.resolve(S.pidx);
-  PIDX.busy = api('getPackIndex', S.pidx && !force ? S.pidx.ver : '', !!fresh).then(function (r) {
+  // Chat messages ride along in the same request (one call instead of two).
+  var msgSince = S.msgs ? (S.msgs.since || 0) : '';
+  PIDX.busy = api('getPackIndex', S.pidx && !force ? S.pidx.ver : '', !!fresh, msgSince).then(function (r) {
     PIDX.busy = null; PIDX.last = Date.now();
+    if (r.ok) PIDX.msgOk = Array.isArray(r.msgs);   // an older server doesn't send them: the chat loop polls instead
+    if (r.ok && r.msgs && typeof takeMessages === 'function') { try { takeMessages(r.msgs); updateMsgBadge(); } catch (e) {} }
     if (!r.ok) {
       // Sheet problem must never block photos: say it once in a while, keep everything else working.
       if (!r.net && r.code !== 'AUTH' && Date.now() - (PIDX.warnedAt || 0) > 10 * 60e3) {

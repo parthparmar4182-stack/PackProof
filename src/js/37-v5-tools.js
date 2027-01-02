@@ -44,13 +44,21 @@ function applyRoleUI() {
   document.body.setAttribute('data-role', r);
   var bs = nav.querySelectorAll('button'), n = 0;
   for (var i = 0; i < bs.length; i++) {
-    var g = bs[i].getAttribute('data-go'), show = r === 'dispatch' ? (g === 'home' || g === 'dispatch') : g !== 'dispatch';
+    var g = bs[i].getAttribute('data-go'), show = r === 'dispatch' ? (g === 'home' || g === 'dispatch') : r === 'auditor' ? g === 'home' : g !== 'dispatch';
     bs[i].classList.toggle('nhide', !show); if (show) n++;
   }
   nav.style.setProperty('--nn', n);
 }
 var DISPATCH_OK = { home: 1, dispatch: 1, profile: 1, boxsize: 1, messages: 1 };
-function roleAllows(name) { return myRole() !== 'dispatch' || !!DISPATCH_OK[name] || !S.sess; }
+var AUDITOR_OK = { home: 1, audit: 1, audcount: 1, audrep: 1, profile: 1, boxsize: 1, messages: 1 };
+function roleAllows(name) {
+  if (!S.sess) return true;
+  var r = myRole();
+  if (r === 'dispatch') return !!DISPATCH_OK[name];
+  if (r === 'auditor') return !!AUDITOR_OK[name];
+  if (r !== 'admin' && (name === 'audit' || name === 'audcount' || name === 'audrep' || name === 'photomiss')) return false;
+  return true;
+}
 
 /* ---------- Box size search ---------- */
 SCR.boxsize = {
