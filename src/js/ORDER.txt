@@ -37,4 +37,6 @@
 38-admin-products.js
 39-dispatch.js
 40-messages.js
+41-audit.js
+42-v6-admin.js
 32-boot.js

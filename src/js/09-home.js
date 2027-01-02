@@ -28,6 +28,7 @@ function renderHome() {
   var b = clear($('home-body'));
   applyRoleUI();
   if (u.role === 'dispatch') { renderDispatchHome(b, u); return; }
+  if (u.role === 'auditor') { renderAuditorHome(b, u); return; }
   // ---- Hero: live packing overview from the order sheet ----
   var ring = progressRing();
   b.appendChild(h('div', { class: 'hx' },

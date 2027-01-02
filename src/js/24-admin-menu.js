@@ -19,6 +19,9 @@ SCR.admin = {
       ['boxes', '#0F766E', 'Products (Master data)', 'SKU, naam, case size, dimension, EAN, photo · Excel import', function () { go('products'); }],
       ['listcheck', '#D97706', 'Training videos (+ optional checklist)', 'Naye logon ke liye 5 tak video · checklist abhi OFF hai', packSettingsSheet]
     ]);
+    menu('Inventory', [
+      ['listcheck', '#0F766E', 'Inventory audit', 'Shelf ke hisaab se ginti · farak ki report', function () { go('audit'); }]
+    ]);
     menu('Dispatch', [
       ['truck', '#7C3AED', 'Dispatch check', 'Packed hai par dispatch nahi hua — floor par check', function () { go('dispatch'); }]
     ]);
@@ -26,12 +29,14 @@ SCR.admin = {
       ['chart', '#1FA38A', 'Overview', 'Total / complete / pending orders, qty, SKUs', function () { go('overview'); }],
       ['chart', '#8E6CCF', 'Manager Dashboard', 'Aaj / 7 din / 30 din, packer leaderboard', function () { go('dash'); }],
       ['search', '#E07A5F', 'Order Lookup & PDF', 'Kisi bhi order ki saari photos + PDF proof', function () { S.lookupDoc = ''; go('lookup'); }],
+      ['camera', '#E5484D', 'Photo missing report', 'Kisi bhi tareekh ke beech: pack hua par photo / checklist nahi', function () { go('photomiss'); }],
       ['listcheck', '#C2185B', 'Missing Proof Check', 'Doc list paste karo — bina photo wale lal', function () { go('recon'); }],
       ['sheet', '#00838F', 'Upload Log Sheet', 'Har order ki ek row', function () { openSheetUrl('getLogSheetUrl'); }],
       ['truck', '#6D4C41', 'Manifest Log Sheet', 'Har manifest ki ek row', function () { openSheetUrl('getManifestLogSheetUrl'); }],
       ['refresh', '#C2185B', 'Reship Log Sheet', 'Har reship ki ek row', function () { openSheetUrl('getReshipLogSheetUrl'); }]
     ]);
     menu('Maintenance', [
+      ['chart', '#3D5A80', 'Server speed', 'Har kaam kitna time le raha hai (pichhla 1 ghanta)', serverSpeedSheet],
       ['wrench', '#D4A017', 'Galat Doc folder theek karo', '"DOC-PI8138" jaise folders ko "DOC-PI-8138" me merge karo', repairFolders]
     ]);
   }

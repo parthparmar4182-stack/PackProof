@@ -52,7 +52,9 @@ function makeEnv(opts) {
   const DriveApp = {
     _drive: drive, _Folder: Folder, Access: {}, Permission: {},
     getFolderById: id => { const f = drive.folders[id]; if (!f) throw new Error('No item with the given ID could be found'); return f.api; },
-    getFileById: id => { const f = drive.files[id] || Object.values(drive.files).find(x => x.ssid === id); if (!f) throw new Error('No file'); return f.api; },
+    getFileById: id => { const f = drive.files[id] || Object.values(drive.files).find(x => x.ssid === id);
+      if (!f && opts.mod && opts.mod[id]) return { getLastUpdated: () => opts.mod[id]() };
+      if (!f) throw new Error('No file'); return f.api; },
     getRootFolder: () => root.api, createFolder: n => root.api.createFolder(n),
     getStorageUsed: () => drive.used, getStorageLimit: () => drive.limit,
     continueFolderIterator: () => iter([])
@@ -94,14 +96,15 @@ function makeEnv(opts) {
     }
     const api = { getName: () => sh.name, setName: n => { sh.name = n; }, getLastRow: () => sh.rows.length, getLastColumn: () => width(), getMaxRows: () => Math.max(1000, sh.rows.length), getMaxColumns: () => Math.max(26, width()),
       getRange: (r, c, nr, nc) => Range(r, c, nr, nc), getDataRange: () => Range(1, 1, sh.rows.length || 1, width() || 1),
-      appendRow: row => { sh.rows.push(row.slice()); }, setFrozenRows: () => {}, setColumnWidth: () => {}, _rows: sh.rows, getParent: () => api._book };
+      appendRow: row => { sh.rows.push(row.slice()); }, clear: () => { sh.rows.length = 0; return api; }, getSheetId: () => sh.sid || (sh.sid = Math.floor(Math.random() * 1e9)), insertRowsAfter: () => api, setFrozenRows: () => {}, setColumnWidth: () => {}, _rows: sh.rows, getParent: () => api._book };
     sh.api = api; return api;
   }
   function Book(name, sheets) {
     const b = { id: nid(), name, sheets };
     const api = { getId: () => b.id, getName: () => b.name, getUrl: () => 'https://docs.google.com/spreadsheets/d/' + b.id, getSheets: () => b.sheets,
       getSheetByName: n => b.sheets.find(s => s.getName() === n) || null,
-      insertSheet: n => { const sh = Sheet(n, []); sh._book = api; b.sheets.push(sh); return sh; } };
+      insertSheet: (n, at) => { const sh = Sheet(n, []); sh._book = api; if (at === 0) b.sheets.unshift(sh); else b.sheets.push(sh); return sh; },
+      deleteSheet: sh => { const i = b.sheets.indexOf(sh); if (i >= 0) b.sheets.splice(i, 1); } };
     b.sheets.forEach(sh => { sh._book = api; });
     b.api = api; return b;
   }
@@ -109,7 +112,7 @@ function makeEnv(opts) {
   Object.keys(books).forEach(id => { const bk = Book(books[id].name, books[id].sheets.map(s => Sheet(s.name, s.rows))); bk.id = id; bookById[id] = bk; });
   const SpreadsheetApp = {
     openById: id => { const b = bookById[id]; if (!b) throw new Error('Spreadsheet not found ' + id); return b.api; },
-    create: n => { const b = Book(n, [Sheet('Sheet1', [])]); bookById[b.id] = b; drive.files[b.id] = { id: b.id, name: n, api: { setSharing: () => {} }, ssid: b.id }; return b.api; },
+    create: n => { const b = Book(n, [Sheet('Sheet1', [])]); bookById[b.id] = b; drive.files[b.id] = { id: b.id, name: n, api: { setSharing: () => {}, getLastUpdated: () => new Date() }, ssid: b.id }; return b.api; },
     _books: bookById
   };
   const Utilities = {
